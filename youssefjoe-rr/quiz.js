@@ -309,7 +309,7 @@
     };
     try { fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lead), keepalive: true }).catch(() => {}); } catch (err) { /* ignore */ }
     const msg = `السلام عليكم، أنا ${name}. عملت "اخترلي بايك":\nالميزانية: ${a.budget}\nالخبرة: ${a.exp}\nالاستخدام: ${a.use}\nالشكل: ${a.cat}\nالمكان: ${a.region}\nمحتاج: ${a.needs}` + (picks ? `\n\nالنتيجة: ${picks}` : "");
-    window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`, "_blank");
+    sendWA(WHATSAPP, msg);
   }
 
   // ---------- wiring ----------

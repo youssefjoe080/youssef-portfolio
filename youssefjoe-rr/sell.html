@@ -186,18 +186,18 @@
         }
         const lines = [
           "السلام عليكم، عندي بايك عايز أبيعه:",
-          `🏍️ النوع: ${d.bike.trim()}`,
-          `📅 الموديل: ${digits(d.year).trim()}`,
-          `🔢 العداد: ${d.km ? digits(d.km).trim() + " كم" : "—"}`,
-          `📍 مكان المعاينة: ${d.city.trim()}`,
-          `🔧 الحالة: ${d.opened}${d.opened === "حالل" && d.opened_what ? " — " + d.opened_what.trim() : ""}`,
-          `📄 الرخصة: ${d.license}`,
-          `🛠️ مصاريف: ${d.needs}${d.needs === "محتاج" && d.needs_what ? " — " + d.needs_what.trim() : ""}`,
-          `💰 السعر النهائي: ${priceK(d.price)} ألف`,
+          `- النوع: ${d.bike.trim()}`,
+          `- الموديل: ${digits(d.year).trim()}`,
+          `- العداد: ${d.km ? digits(d.km).trim() + " كم" : "—"}`,
+          `- مكان المعاينة: ${d.city.trim()}`,
+          `- الحالة: ${d.opened}${d.opened === "حالل" && d.opened_what ? " — " + d.opened_what.trim() : ""}`,
+          `- الرخصة: ${d.license}`,
+          `- مصاريف: ${d.needs}${d.needs === "محتاج" && d.needs_what ? " — " + d.needs_what.trim() : ""}`,
+          `- السعر النهائي: ${priceK(d.price)} ألف`,
         ];
-        if (d.notes && d.notes.trim()) lines.push(`📝 تفاصيل: ${d.notes.trim()}`);
-        lines.push("", "هبعتلك صور البايك دلوقتي 👇");
-        window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(lines.join("\n"))}`, "_blank");
+        if (d.notes && d.notes.trim()) lines.push(`- تفاصيل: ${d.notes.trim()}`);
+        lines.push("", "هبعتلك صور البايك دلوقتي.");
+        sendWA(SELL_WHATSAPP, lines.join("\n"));
       });
     })();
   </script>
