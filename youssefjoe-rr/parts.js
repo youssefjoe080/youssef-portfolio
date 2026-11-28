@@ -102,7 +102,7 @@ const PARTS = [
       <table class="ss-table"><thead><tr><th>المقاس</th><th>${d.unit} (سم)</th></tr></thead>
         <tbody>${d.rows.map(([sz, cm]) => `<tr><td><b>${sz}</b></td><td dir="ltr">${cm}</td></tr>`).join("")}</tbody></table>
       <p class="ss-tip">💡 ${d.tip}</p>
-      <p class="ss-note">المقاسات تقريبية وبتختلف شوية من موديل للتاني. ابعتلنا القياس وإحنا نأكدلك المقاس المتاح.</p>
+      <p class="ss-note">المقاسات تقريبية وبتختلف شوية من موديل للتاني. ابعتلنا القياس وإحنا نأكدلك المقاس المتاح.<br><b>مهم:</b> جرّب المقاس وقت الاستلام، لأن مفيش استرجاع أو استبدال بعد الاستلام.</p>
       <a class="btn btn-wa" target="_blank" rel="noopener" href="${wa(`السلام عليكم، عايز ${p.name} (كود ${p.code}).\nقياس ${d.unit}: ___ سم\nإيه المقاس المناسب ليا ومتاح؟`)}">${WA_ICON} ابعت القياس على واتساب</a>
     </div>`;
     sizeBox.classList.add("open");
@@ -204,6 +204,7 @@ const PARTS = [
     viewer.querySelector(".pv-title").textContent = `#${p.code} — ${p.name}`;
     viewer.querySelector(".pv-n").textContent = `1 / ${p.photos}`;
     viewer.querySelector(".pv-cta").innerHTML = `<b>${p.was ? `<s class="was">${fmt(p.was)}</s> ` : ""}${p.price ? (p.priceMax ? "من " + fmt(p.price) + " لـ " + fmt(p.priceMax) : fmt(p.price)) + " ج.م" : ""}</b><a class="btn btn-wa" target="_blank" rel="noopener" href="${wa(`السلام عليكم، عايز قطعة غيار كود ${p.code} — ${p.name}`)}">${WA_ICON} اطلبها على واتساب</a>${sizeKind(p) ? `<button type="button" class="btn btn-ghost pv-size">📏 المقاس</button>` : ""}`;
+    viewer.querySelector(".pv-cta").insertAdjacentHTML("beforeend", `<small class="pv-policy">🔒 افحص القطعة وقت الاستلام — مفيش استرجاع أو استبدال بعد الاستلام إلا في عيوب الصناعة.</small>`);
     const pvs = viewer.querySelector(".pv-size");
     if (pvs) pvs.onclick = () => openSize(p);
     viewer.classList.add("open");

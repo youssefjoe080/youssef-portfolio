@@ -887,3 +887,7 @@ footer .container { display: flex; justify-content: space-between; flex-wrap: wr
 .ss-card .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .ss-card .btn svg { width: 18px; height: 18px; }
 .pv-cta .pv-size { color: var(--text); }
+.gear-policy { font-size: .8rem; color: var(--muted); line-height: 1.6; background: rgba(255,255,255,.03); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; margin: -6px 0 18px; }
+.gear-policy b { color: #d4d4dc; }
+.pv-cta { flex-wrap: wrap; }
+.pv-policy { flex: 1 1 100%; color: var(--muted); font-size: .78rem; }
