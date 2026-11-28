@@ -282,7 +282,7 @@
       // بانر العروض + العداد التنازلي
       const onBikesPage = !!$("#grid");
       const saleCount = bikes.filter((b) => b.was).length;
-      if (saleCount) {
+      if (saleCount && document.body.dataset.page !== "parts") {
         const bar = document.createElement("div");
         bar.className = "sale-bar";
         bar.innerHTML = `<a class="container sale-inner" href="bikes.html?sale=1">

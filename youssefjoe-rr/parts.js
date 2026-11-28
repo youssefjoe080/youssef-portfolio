@@ -234,40 +234,37 @@ const PARTS = [
   }
 
   const catsEl = document.getElementById("partsChips");
-  const bikesEl = document.getElementById("partsBikes");
+  const bikeSel = document.getElementById("partsBike");
   const sortEl = document.getElementById("partsSort");
 
-  function chip(label, count, active, onClick, extra = "") {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "pchip" + (active ? " active" : "") + extra;
-    b.innerHTML = `${label}<span class="n">${count}</span>`;
-    b.onclick = onClick;
-    return b;
-  }
-
+  // أقسام كـ"كروت" صغيرة بصف واحد بيتسحب
   function renderChips() {
     if (catsEl) {
       const pool = filtered("cat");
       catsEl.innerHTML = "";
-      catsEl.appendChild(chip("🧰 الكل", pool.length, !state.cat, () => { state.cat = ""; update(); }));
+      const tile = (icon, label, n, active, onClick) => {
+        const t = document.createElement("button");
+        t.type = "button";
+        t.className = "gcat" + (active ? " active" : "");
+        t.innerHTML = `<span class="gi">${icon}</span><b>${label}</b><small>${n} قطعة</small>`;
+        t.onclick = onClick;
+        catsEl.appendChild(t);
+      };
+      tile("🧰", "الكل", pool.length, !state.cat, () => { state.cat = ""; update(); });
       [...new Set(parts.map((p) => p.category).filter(Boolean))].sort((a, b) => catRank(a) - catRank(b)).forEach((c) => {
         const n = pool.filter((p) => p.category === c).length;
         if (!n && state.cat !== c) return;
-        catsEl.appendChild(chip(`${catIcon(c)} ${c}`, n, state.cat === c, () => { state.cat = state.cat === c ? "" : c; update(); }));
+        tile(catIcon(c), esc(c), n, state.cat === c, () => { state.cat = state.cat === c ? "" : c; update(); });
       });
       const a = catsEl.querySelector(".active");
       if (a && userActed) catsEl.scrollTo({ left: a.offsetLeft - catsEl.clientWidth / 2 + a.offsetWidth / 2, behavior: "smooth" });
     }
-    if (bikesEl) {
+    if (bikeSel) {
       const pool = filtered("bike");
-      bikesEl.innerHTML = `<span class="pbikes-label">🏍️ لبايك:</span>`;
-      bikesEl.appendChild(chip("الكل", pool.length, !state.bike, () => { state.bike = ""; update(); }, " sm"));
-      BIKES.forEach((b) => {
-        const n = pool.filter((p) => p._bike === b.key).length;
-        if (!n) return;
-        bikesEl.appendChild(chip(b.label, n, state.bike === b.key, () => { state.bike = state.bike === b.key ? "" : b.key; update(); }, " sm"));
-      });
+      const opts = BIKES.filter((b) => b.key !== "uni").map((b) => [b, pool.filter((p) => p._bike === b.key).length]).filter(([, n]) => n);
+      bikeSel.innerHTML = `<option value="">🏍️ كل البايكات</option>` + opts.map(([b, n]) => `<option value="${b.key}">${b.label} (${n})</option>`).join("");
+      bikeSel.value = state.bike;
+      bikeSel.hidden = !opts.length;
     }
   }
 
@@ -277,24 +274,60 @@ const PARTS = [
     list.forEach((p) => g.appendChild(card(p)));
     return g;
   }
+  function rail(list) {
+    const r = document.createElement("div");
+    r.className = "parts-rail";
+    list.forEach((p) => r.appendChild(card(p)));
+    return r;
+  }
+
+  // طقم الرايدر: أرخص خوذة + أرخص جوانتي + ماسك (سعر حقيقي = مجموعهم)
+  function kitCard() {
+    const avail = parts.filter((p) => p.price && p.status !== "out");
+    const cheapest = (re) => avail.filter((p) => re.test(p.name)).sort((a, b) => a.price - b.price)[0];
+    const h = cheapest(/^خوذة/), g = cheapest(/^جوانتي/), m = cheapest(/^ماسك/);
+    if (!h || !g || !m) return null;
+    const total = h.price + g.price + m.price;
+    const el = document.createElement("div");
+    el.className = "gear-kit";
+    el.innerHTML = `
+      <div class="gk-pics" aria-hidden="true">
+        <img src="${src(h, 1)}" alt="" loading="lazy" /><img src="${src(g, 1)}" alt="" loading="lazy" /><img src="${src(m, 1)}" alt="" loading="lazy" />
+      </div>
+      <div class="gk-text">
+        <span class="gk-tag">🛡️ طقم الرايدر</span>
+        <h2>خوذة + جوانتي + ماسك</h2>
+        <p>كل اللي محتاجه قبل ما تركب، في طلب واحد. اختار الموديلات اللي تعجبك.</p>
+        <div class="gk-price"><small>يبدأ من</small> ${fmt(total)} <small>ج.م</small></div>
+        <div class="gk-actions">
+          <a class="btn btn-wa" target="_blank" rel="noopener" href="${wa("السلام عليكم، عايز طقم الرايدر (خوذة + جوانتي + ماسك). ساعدني أختار المقاسات والموديلات.")}">${WA_ICON} اطلب الطقم</a>
+          <button type="button" class="btn btn-ghost gk-browse">اختار بنفسك</button>
+        </div>
+      </div>`;
+    el.querySelector(".gk-browse").onclick = () => { state.cat = "سيفتي"; update(); document.getElementById("parts").scrollIntoView({ behavior: "smooth" }); };
+    return el;
+  }
 
   function render() {
     const list = filtered().sort(SORTS[state.sort] || SORTS.new);
     root.innerHTML = "";
     root.className = "parts-results";
-    const grouped = !state.cat && !state.q.trim() && state.sort === "new";
+    const grouped = !state.cat && !state.q.trim() && !state.bike && state.sort === "new";
+    const c = document.getElementById("partsCount");
+    if (c) c.innerHTML = grouped ? "" : `<b>${list.length}</b> قطعة${state.cat ? ` في ${esc(state.cat)}` : ""}${state.q.trim() ? ` لـ "${esc(state.q.trim())}"` : ""}`;
     if (!list.length) {
-      root.insertAdjacentHTML("beforeend", `<div class="parts-empty">مفيش قطع بالبحث ده 🤷‍♂️ — جرّب كلمة تانية أو اطلبها مني تحت.</div>`);
+      root.insertAdjacentHTML("beforeend", `<div class="parts-empty">مفيش قطع بالبحث ده. جرّب كلمة تانية، أو اطلبها مني وأنا أجيبهالك.</div>`);
     } else if (grouped) {
+      const kit = kitCard();
+      if (kit) root.appendChild(kit);
       const cats = [...new Set(list.map((p) => p.category || "أخرى"))].sort((a, b) => catRank(a) - catRank(b));
-      cats.forEach((c) => {
-        const items = list.filter((p) => (p.category || "أخرى") === c);
+      cats.forEach((cat) => {
+        const items = list.filter((p) => (p.category || "أخرى") === cat);
         const sec = document.createElement("section");
         sec.className = "parts-group";
-        sec.innerHTML = `<div class="parts-group-head"><h2>${catIcon(c)} ${esc(c)} <span>${items.length}</span></h2>${items.length > PREVIEW ? `<button type="button" class="parts-more">عرض الكل (${items.length}) ←</button>` : ""}</div>`;
-        const btn = sec.querySelector(".parts-more");
-        if (btn) btn.onclick = () => { state.cat = c; update(); document.getElementById("parts").scrollIntoView({ behavior: "smooth" }); };
-        sec.appendChild(grid(items.slice(0, PREVIEW)));
+        sec.innerHTML = `<div class="parts-group-head"><h2>${catIcon(cat)} ${esc(cat)}</h2><button type="button" class="parts-more">الكل (${items.length}) ←</button></div>`;
+        sec.querySelector(".parts-more").onclick = () => { state.cat = cat; update(); document.getElementById("parts").scrollIntoView({ behavior: "smooth" }); };
+        sec.appendChild(rail(items));
         root.appendChild(sec);
       });
     } else {
@@ -302,8 +335,6 @@ const PARTS = [
     }
     const req = grid([]); req.appendChild(requestCard()); req.classList.add("parts-req-row");
     root.appendChild(req);
-    const c = document.getElementById("partsCount");
-    if (c) c.textContent = `${list.length} قطعة`;
   }
 
   let userActed = false;
@@ -316,6 +347,7 @@ const PARTS = [
     let t; q.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { state.q = q.value; update(); }, 150); });
   }
   if (sortEl) { sortEl.value = state.sort; sortEl.onchange = () => { state.sort = sortEl.value; update(); }; }
+  if (bikeSel) bikeSel.onchange = () => { state.bike = bikeSel.value; update(); };
 
   update();
 })();
