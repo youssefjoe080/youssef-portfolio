@@ -73,6 +73,41 @@ const PARTS = [
   const catIcon = (c) => (CATS.find((x) => x.key === c) || {}).icon || "🔧";
   const catRank = (c) => { const i = CATS.findIndex((x) => x.key === c); return i < 0 ? 99 : i; };
 
+  // 🔥 الأكثر مبيعًا (حسب كلام يوسف) · ⭐ ترشيح YJ (اختيارات المحل)
+  const BEST = [276, 332, 344];
+  const PICKS = [335, 340, 337, 283];
+  const badgeOf = (p) => BEST.includes(p.code) ? "best" : PICKS.includes(p.code) ? "pick" : "";
+
+  // دليل المقاسات (تقريبي) — للخوذ والجوانتيات
+  const sizeKind = (p) => /^خوذة/.test(p.name) ? "helmet" : /^جوانتي/.test(p.name) ? "glove" : "";
+  const SIZES = {
+    helmet: { title: "مقاس الخوذة", how: "لف شريط قياس (مازورة خياطة) حوالين راسك، فوق الحواجب بصباع وفوق الودان، في أعرض حتة في الراس.", unit: "محيط الراس", rows: [["XS", "53 – 54"], ["S", "55 – 56"], ["M", "57 – 58"], ["L", "59 – 60"], ["XL", "61 – 62"], ["XXL", "63 – 64"]], tip: "الخوذة الصح بتبقى مزنوقة شوية أول ما تلبسها ومش بتتحرك لو هزيت راسك. لو بين مقاسين خد الأصغر." },
+    glove: { title: "مقاس الجوانتي", how: "لف المازورة حوالين كف إيدك (الإيد اللي بتكتب بيها) من تحت الصوابع، من غير الصباع الكبير.", unit: "محيط الكف", rows: [["S", "18 – 20"], ["M", "20 – 22"], ["L", "22 – 24"], ["XL", "24 – 26"], ["XXL", "26 – 28"]], tip: "الجوانتي الصح بيبقى مظبوط على الصوابع من غير ما يضغط، وأطراف الصوابع مش فاضية." },
+  };
+  let sizeBox;
+  function openSize(p) {
+    const k = sizeKind(p), d = SIZES[k];
+    if (!d) return;
+    if (!sizeBox) {
+      sizeBox = document.createElement("div");
+      sizeBox.className = "size-sheet";
+      document.body.appendChild(sizeBox);
+      sizeBox.addEventListener("click", (e) => { if (e.target === sizeBox || e.target.closest(".ss-x")) sizeBox.classList.remove("open"); });
+    }
+    sizeBox.innerHTML = `<div class="ss-card" role="dialog" aria-label="${d.title}">
+      <button class="ss-x" aria-label="قفل">×</button>
+      <span class="ss-tag">📏 دليل المقاسات</span>
+      <h3>${d.title}</h3>
+      <p class="ss-how">${d.how}</p>
+      <table class="ss-table"><thead><tr><th>المقاس</th><th>${d.unit} (سم)</th></tr></thead>
+        <tbody>${d.rows.map(([sz, cm]) => `<tr><td><b>${sz}</b></td><td dir="ltr">${cm}</td></tr>`).join("")}</tbody></table>
+      <p class="ss-tip">💡 ${d.tip}</p>
+      <p class="ss-note">المقاسات تقريبية وبتختلف شوية من موديل للتاني. ابعتلنا القياس وإحنا نأكدلك المقاس المتاح.</p>
+      <a class="btn btn-wa" target="_blank" rel="noopener" href="${wa(`السلام عليكم، عايز ${p.name} (كود ${p.code}).\nقياس ${d.unit}: ___ سم\nإيه المقاس المناسب ليا ومتاح؟`)}">${WA_ICON} ابعت القياس على واتساب</a>
+    </div>`;
+    sizeBox.classList.add("open");
+  }
+
   // البايك المناسب: من خانة fits
   const BIKES = [
     { key: "vr300", label: "فيجوري VR300", test: (f) => /vigory|فيجوري/i.test(f) },
@@ -128,7 +163,8 @@ const PARTS = [
     const box = document.createElement("div");
     box.className = "part-media";
     const last = p.status === "in" && p.qty === 1;
-    box.innerHTML = `<span class="pill pill-code">#${p.code}</span>${p.was ? `<span class="part-sale">🔥 خصم ${CAT_SALE.pct}%</span>` : ""}${last ? `<span class="part-flag">آخر قطعة</span>` : p.status === "out" ? `<span class="part-flag out">خلصت</span>` : p.status === "order" ? `<span class="part-flag order">تحت الطلب</span>` : ""}<div class="part-ph">${ICON}<small>${esc(p.category || "قطعة غيار")}</small></div>`;
+    const bd = badgeOf(p);
+    box.innerHTML = `${bd ? `<span class="part-badge ${bd}">${bd === "best" ? "🔥 الأكثر مبيعًا" : "⭐ ترشيح YJ"}</span>` : ""}<span class="pill pill-code">#${p.code}</span>${p.was ? `<span class="part-sale">🔥 خصم ${CAT_SALE.pct}%</span>` : ""}${last ? `<span class="part-flag">آخر قطعة</span>` : p.status === "out" ? `<span class="part-flag out">خلصت</span>` : p.status === "order" ? `<span class="part-flag order">تحت الطلب</span>` : ""}<div class="part-ph">${ICON}<small>${esc(p.category || "قطعة غيار")}</small></div>`;
     if (p.photos > 0) {
       const img = new Image();
       img.alt = p.name;
@@ -167,7 +203,9 @@ const PARTS = [
     tr.innerHTML = Array.from({ length: p.photos }, (_, i) => `<div class="pv-slide"><img src="${src(p, i + 1)}" alt="${esc(p.name)}" loading="lazy" /></div>`).join("");
     viewer.querySelector(".pv-title").textContent = `#${p.code} — ${p.name}`;
     viewer.querySelector(".pv-n").textContent = `1 / ${p.photos}`;
-    viewer.querySelector(".pv-cta").innerHTML = `<b>${p.was ? `<s class="was">${fmt(p.was)}</s> ` : ""}${p.price ? (p.priceMax ? "من " + fmt(p.price) + " لـ " + fmt(p.priceMax) : fmt(p.price)) + " ج.م" : ""}</b><a class="btn btn-wa" target="_blank" rel="noopener" href="${wa(`السلام عليكم، عايز قطعة غيار كود ${p.code} — ${p.name}`)}">${WA_ICON} اطلبها على واتساب</a>`;
+    viewer.querySelector(".pv-cta").innerHTML = `<b>${p.was ? `<s class="was">${fmt(p.was)}</s> ` : ""}${p.price ? (p.priceMax ? "من " + fmt(p.price) + " لـ " + fmt(p.priceMax) : fmt(p.price)) + " ج.م" : ""}</b><a class="btn btn-wa" target="_blank" rel="noopener" href="${wa(`السلام عليكم، عايز قطعة غيار كود ${p.code} — ${p.name}`)}">${WA_ICON} اطلبها على واتساب</a>${sizeKind(p) ? `<button type="button" class="btn btn-ghost pv-size">📏 المقاس</button>` : ""}`;
+    const pvs = viewer.querySelector(".pv-size");
+    if (pvs) pvs.onclick = () => openSize(p);
     viewer.classList.add("open");
     document.body.style.overflow = "hidden";
     tr.scrollLeft = 0;
@@ -191,11 +229,14 @@ const PARTS = [
       <h3 title="${esc(p.name)}">${esc(p.name)}</h3>
       <div class="part-fit">🏍️ ${esc(shortFits(p))}${p.location ? ` · 📍 ${esc(p.location)}` : ""}</div>
       ${p.notes ? `<p class="part-notes">${esc(p.notes)}</p>` : ""}
+      ${sizeKind(p) ? `<button type="button" class="size-link">📏 دليل المقاسات</button>` : ""}
       <div class="part-foot">
         <div class="price">${p.was ? `<s class="was">${fmt(p.was)}</s>` : ""}${p.price ? (p.priceMax ? "<small>من</small> " + fmt(p.price) + "–" + fmt(p.priceMax) : fmt(p.price)) + "<small>ج.م</small>" : "<small>السعر على واتساب</small>"}</div>
         <a class="part-buy" target="_blank" rel="noopener" aria-label="اطلب ${esc(p.name)} على واتساب" href="${wa(`السلام عليكم، عايز قطعة غيار كود ${p.code} — ${p.name}`)}">${WA_ICON}<span>${p.status === "out" ? "اسأل" : "اطلب"}</span></a>
       </div>`;
     el.appendChild(body);
+    const sl = body.querySelector(".size-link");
+    if (sl) sl.onclick = () => openSize(p);
     return el;
   }
 
@@ -320,6 +361,14 @@ const PARTS = [
     } else if (grouped) {
       const kit = kitCard();
       if (kit) root.appendChild(kit);
+      const featured = [...BEST, ...PICKS].map((c) => list.find((p) => p.code === c)).filter(Boolean);
+      if (featured.length) {
+        const sec = document.createElement("section");
+        sec.className = "parts-group";
+        sec.innerHTML = `<div class="parts-group-head"><h2>⭐ مختارات YJ</h2></div>`;
+        sec.appendChild(rail(featured));
+        root.appendChild(sec);
+      }
       const cats = [...new Set(list.map((p) => p.category || "أخرى"))].sort((a, b) => catRank(a) - catRank(b));
       cats.forEach((cat) => {
         const items = list.filter((p) => (p.category || "أخرى") === cat);
