@@ -921,8 +921,12 @@ footer .container { display: flex; justify-content: space-between; flex-wrap: wr
 .specs .spec-money { color: #facc15; background: rgba(234,179,8,.10); border-color: rgba(234,179,8,.40); }
 .specs span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* footer: TikTok link */
-.foot-tiktok { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-weight: 700; border: 1px solid var(--line); background: rgba(255,255,255,.04); border-radius: 999px; padding: 6px 14px 6px 12px; transition: .2s; }
-.foot-tiktok svg { width: 18px; height: 18px; flex: 0 0 auto; filter: drop-shadow(1.5px 1.5px 0 #ff0050) drop-shadow(-1.5px -1.5px 0 #00f2ea); }
-.foot-tiktok b { font-weight: 800; }
-.foot-tiktok:hover { border-color: rgba(255,255,255,.25); background: rgba(255,255,255,.08); }
+/* footer: social links */
+.foot-social { display: inline-flex; align-items: center; gap: 8px; }
+.foot-social .fs-label { color: var(--muted); font-size: .85rem; font-weight: 700; margin-inline-end: 2px; }
+.foot-social .fs { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--text); transition: .2s; }
+.foot-social .fs svg { width: 20px; height: 20px; }
+.foot-social .fs:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.25); }
+.foot-social .tt svg { filter: drop-shadow(1.5px 1.5px 0 #ff0050) drop-shadow(-1.5px -1.5px 0 #00f2ea); }
+.foot-social .ig:hover { background: linear-gradient(45deg, #f58529, #dd2a7b 50%, #8134af); border-color: transparent; }
+.foot-social .fb:hover { background: #1877f2; border-color: transparent; }
