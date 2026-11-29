@@ -13,6 +13,18 @@ const dir = path.join(root, "images", "bikes");
 const cardsDir = path.join(dir, "cards");
 await mkdir(cardsDir, { recursive: true });
 
+// صورة الكارت 480×600: البايك في الصور الطولية بيبقى في النص اللي تحت غالبًا (فوقه سما/بيوت)،
+// فبنقص من فوق أكتر من تحت (60% من الزيادة من فوق) بدل "attention" اللي ساعات بيختار البيت.
+async function cardFrom(src, out) {
+  const img = sharp(src).rotate();
+  const { width, height } = await img.metadata();
+  const W = 480, H = 600;
+  const scale = Math.max(W / width, H / height);
+  const rw = Math.round(width * scale), rh = Math.round(height * scale);
+  const left = Math.round((rw - W) / 2), top = Math.round((rh - H) * 0.6);
+  await sharp(src).rotate().resize(rw, rh).extract({ left, top, width: W, height: H }).webp({ quality: 75 }).toFile(out);
+}
+
 const fresh = async (src, out) => {
   try { return (await stat(out)).mtimeMs >= (await stat(src)).mtimeMs; } catch { return false; }
 };
@@ -41,7 +53,7 @@ for (const [code, set] of [...byCode].sort((a, b) => a[0] - b[0])) {
   const src = path.join(dir, first);
   const out = path.join(cardsDir, `${code}.webp`);
   if (await fresh(src, out)) continue;
-  await sharp(src).rotate().resize(480, 600, { fit: "cover", position: "attention" }).webp({ quality: 75 }).toFile(out);
+  await cardFrom(src, out);
   cards++;
 }
 await writeFile(path.join(dir, "index.json"), JSON.stringify(index) + "\n");
