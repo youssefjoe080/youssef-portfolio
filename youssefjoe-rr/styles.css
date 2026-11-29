@@ -920,3 +920,9 @@ footer .container { display: flex; justify-content: space-between; flex-wrap: wr
 .specs .spec-neutral { color: #b4b4c0; background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); }
 .specs .spec-money { color: #facc15; background: rgba(234,179,8,.10); border-color: rgba(234,179,8,.40); }
 .specs span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* footer: TikTok link */
+.foot-tiktok { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-weight: 700; border: 1px solid var(--line); background: rgba(255,255,255,.04); border-radius: 999px; padding: 6px 14px 6px 12px; transition: .2s; }
+.foot-tiktok svg { width: 18px; height: 18px; flex: 0 0 auto; filter: drop-shadow(1.5px 1.5px 0 #ff0050) drop-shadow(-1.5px -1.5px 0 #00f2ea); }
+.foot-tiktok b { font-weight: 800; }
+.foot-tiktok:hover { border-color: rgba(255,255,255,.25); background: rgba(255,255,255,.08); }
