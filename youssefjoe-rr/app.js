@@ -63,24 +63,51 @@
     const state = { q: "", type: "all", brand: "", budget: "", sort: "new", sale: false };
 
     // ---------- photos ----------
+    // images/bikes/index.json (from `npm run images`) = { code: عدد الصور } — لو موجود بنعرف عدد الصور من الأول
+    // ونطلب webp على طول. لو مش موجود الموقع بيشتغل عادي بالـ jpg.
+    let PHOTO_INDEX = null;
+    const photoIndexReady = fetch("images/bikes/index.json", { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : null)).then((j) => { PHOTO_INDEX = j; }).catch(() => {});
     function photoSrc(code, i, ext = 0) { return `images/bikes/${code}-${i}.${EXTS[ext]}`; }
+    function photoSrcCard(code) { return `images/bikes/cards/${code}.webp`; }
+    // ترتيب المحاولة لصورة رقم i: webp الأول وبعده jpg/jpeg/png
+    function photoChain(code, i) {
+      const jpg = ["jpg", "jpeg", "png"].map((e) => `images/bikes/${code}-${i}.${e}`);
+      if (PHOTO_INDEX && !PHOTO_INDEX[code]) return [...jpg, `images/bikes/${code}-${i}.webp`]; // مفيش webp للبايك ده
+      return [`images/bikes/${code}-${i}.webp`, ...jpg];
+    }
     function placeholder(b) {
       return `<div class="ph"><div>
         <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="42" r="10"/><circle cx="50" cy="42" r="10"/><path d="M14 42h14l8-14h10l4 14"/><path d="M36 28l-6-8h-6"/><path d="M44 20h6"/></svg>
         <b>${title(b)}</b><small>الصور على واتساب — كود ${b.code}</small></div></div>`;
     }
-    // try jpg → jpeg → png → webp, then placeholder
-    function imgWithFallback(b, i, onFail) {
+    // يجرب لينكات بالترتيب لحد ما واحد يشتغل، وبعدها onFail
+    function imgChain(urls, alt, onFail, opts = {}) {
       const img = new Image();
-      img.alt = `${title(b)} ${b.year || ""}`;
-      img.loading = "lazy";
-      let ext = 0;
-      img.onerror = () => { ext++; if (ext < EXTS.length) img.src = photoSrc(b.code, i, ext); else onFail(img); };
-      img.src = photoSrc(b.code, i, 0);
+      img.alt = alt;
+      img.loading = opts.loading || "lazy";
+      img.decoding = "async";
+      if (opts.width) { img.width = opts.width; img.height = opts.height; }
+      let k = 0;
+      img.onerror = () => { k++; if (k < urls.length) img.src = urls[k]; else onFail(img); };
+      img.src = urls[0];
       return img;
+    }
+    function imgWithFallback(b, i, onFail) {
+      return imgChain(EXTS.map((_, e) => photoSrc(b.code, i, e)), `${title(b)} ${b.year || ""}`, onFail);
     }
 
     // ---------- render ----------
+    const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    // حالة الرخصة من حقل license
+    function licenseChip(lic) {
+      const t = String(lic || "").trim();
+      if (!t || t === "—") return "";
+      if (/منتهية/.test(t)) return `<span class="spec-warn">رخصة منتهية</span>`;
+      if (/سارية|سنة|سنين|سنتين|شهور|هتتجدد|لحد|حتى/.test(t)) return `<span class="spec-ok">رخصة سارية</span>`;
+      if (/إفراج|افراج/.test(t)) return `<span class="spec-neutral">إفراج</span>`;
+      return "";
+    }
     function card(b) {
       const el = document.createElement("article");
       el.className = "card";
@@ -97,6 +124,8 @@
             <span>${b.cc}cc</span>
             ${b.km !== "—" ? `<span>${b.km} كم</span>` : ""}
             ${b.location !== "—" ? `<span>📍 ${b.location}</span>` : ""}
+            ${licenseChip(b.license)}
+            ${b.needs ? `<span class="spec-money" title="${esc(b.needs)}">محتاج مصاريف</span>` : ""}
           </div>
           <div class="card-foot">
             <div class="price">${b.was ? `<s class="was">${fmt(b.was)}</s>` : ""}${fmt(b.price)}<small>ألف ج.م</small></div>
@@ -104,7 +133,8 @@
           </div>
         </div>`;
       const media = el.querySelector(".card-media");
-      media.prepend(imgWithFallback(b, 1, (img) => img.replaceWith(Object.assign(document.createElement("div"), { innerHTML: placeholder(b) }).firstElementChild)));
+      const cardUrls = [photoSrcCard(b.code), ...["jpg", "jpeg", "png", "webp"].map((e) => `images/bikes/${b.code}-1.${e}`)];
+      media.prepend(imgChain(cardUrls, `${title(b)} ${b.year || ""}`, (img) => img.replaceWith(Object.assign(document.createElement("div"), { innerHTML: placeholder(b) }).firstElementChild), { width: 480, height: 600 }));
       el.addEventListener("click", (e) => { if (!e.target.closest("a")) openBike(b.code); });
       el.addEventListener("keydown", (e) => { if (e.key === "Enter") openBike(b.code); });
       return el;
@@ -168,17 +198,37 @@
       prev.onclick = () => go(idx() - 1);
       next.onclick = () => go(idx() + 1);
       let raf; track.addEventListener("scroll", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(sync); });
-      let loaded = 0, pending = MAX_PHOTOS;
-      const done = () => { if (--pending === 0 && loaded === 0) main.innerHTML = placeholder(b); };
-      for (let i = 1; i <= MAX_PHOTOS; i++) {
+      const alt = `${title(b)} ${b.year || ""}`;
+      const openCode = b.code;
+      // شريحة لصورة رقم i — لو فشلت في كل الصيغ: تتشال فورًا (ومع probe: نوقف اللي بعدها)
+      const addSlide = (i, probe) => {
         const slide = document.createElement("div"); slide.className = "slide";
-        const thumb = document.createElement("img"); thumb.alt = ""; thumb.style.display = "none";
-        const img = imgWithFallback(b, i, () => { slide.remove(); thumb.remove(); sync(); done(); });
-        img.loading = "eager";
-        img.addEventListener("load", () => { loaded++; thumb.src = img.src; thumb.style.display = ""; sync(); done(); });
+        const thumb = document.createElement("img"); thumb.alt = ""; thumb.decoding = "async";
+        const urls = photoChain(b.code, i);
+        // عدد الصور معروف (index) → المصغرة تاخد نفس اللينك (نفس الطلب، من الكاش). غير كده تستنى الصورة تحمّل
+        if (probe) thumb.style.display = "none"; else thumb.src = urls[0];
+        const img = imgChain(urls, alt, () => {
+          slide.remove(); thumb.remove();
+          if (!track.children.length) main.innerHTML = placeholder(b);
+          sync();
+        }, { loading: i === 1 ? "eager" : "lazy" });
+        if (i === 1) img.fetchPriority = "high";
+        img.addEventListener("load", () => {
+          if (thumb.src !== img.src) thumb.src = img.src;
+          thumb.style.display = ""; sync();
+          if (probe && i < MAX_PHOTOS && $("#modal").classList.contains("open") && main.dataset.code == openCode) addSlide(i + 1, true);
+        });
         thumb.addEventListener("click", () => go([...thumbs.children].indexOf(thumb)));
         slide.appendChild(img); track.appendChild(slide); thumbs.appendChild(thumb);
-      }
+        sync();
+      };
+      main.dataset.code = b.code;
+      photoIndexReady.then(() => {
+        if (main.dataset.code != openCode) return;
+        const n = PHOTO_INDEX && PHOTO_INDEX[b.code];
+        if (n) { for (let i = 1; i <= Math.min(n, MAX_PHOTOS); i++) addSlide(i, false); }
+        else addSlide(1, true); // مفيش index: نجرب 1 وبعدين 2... ونقف عند أول صورة مش موجودة
+      });
       sync();
 
       const msg = `السلام عليكم، عايز أستفسر عن بايك كود ${b.code} — ${title(b)} ${b.year || ""}`;

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://youssefjoe-rr.vercel.app/sitemap.xml
