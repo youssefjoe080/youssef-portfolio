@@ -203,6 +203,11 @@
           <button class="btn btn-ghost" id="share" title="مشاركة">مشاركة</button>
         </div>
         <p class="note">اطلب صور وفيديو إضافي على واتساب — ابعت الكود #${b.code}</p>`;
+      // شريط ثابت تحت الشاشة على الموبايل: السعر + زرار واتساب (نفس الرسالة)
+      let cta = document.getElementById("modalCta");
+      if (!cta) { cta = document.createElement("div"); cta.id = "modalCta"; cta.className = "modal-cta"; document.body.appendChild(cta); }
+      cta.innerHTML = `<div class="mc-price">${b.was ? `<s>${fmt(b.was)}</s>` : ""}<b>${fmt(b.price)}</b><small>ألف ج.م</small></div>
+        <a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(msg)}">اسأل عن البايك ده على واتساب</a>`;
       $("#mInfo .close").onclick = closeBike;
       $("#share").onclick = () => shareBike(b);
       $("#modal").classList.add("open");

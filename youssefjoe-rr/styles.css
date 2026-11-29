@@ -891,3 +891,24 @@ footer .container { display: flex; justify-content: space-between; flex-wrap: wr
 .gear-policy b { color: #d4d4dc; }
 .pv-cta { flex-wrap: wrap; }
 .pv-policy { flex: 1 1 100%; color: var(--muted); font-size: .78rem; }
+
+/* hero live-count badge is a link to bikes page */
+.hero a.badge { cursor: pointer; }
+
+/* bike modal: sticky WhatsApp bar on mobile (desktop unchanged) */
+.modal-cta { display: none; }
+@media (max-width: 767px) {
+  .modal.open ~ .modal-cta {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 105;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(12,12,15,.96); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--line); box-shadow: 0 -10px 30px rgba(0,0,0,.5);
+  }
+  .modal-cta .mc-price { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+  .modal-cta .mc-price s { color: var(--muted); font-size: .8rem; text-decoration-color: var(--accent); }
+  .modal-cta .mc-price b { font-size: 1.35rem; font-weight: 900; }
+  .modal-cta .mc-price small { color: var(--muted); font-size: .75rem; }
+  .modal-cta .btn { flex: 1; justify-content: center; text-align: center; padding: 12px 10px; font-size: .9rem; max-width: 260px; }
+  .modal-info { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
