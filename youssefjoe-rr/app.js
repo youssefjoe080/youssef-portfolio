@@ -60,6 +60,12 @@
       ...b,
       _hay: norm([b.code, "code" + b.code, b.brand, b.model, b.model.replace(/\s/g, ""), b.year, b.cc, b.type, TYPES[b.type], BRAND_AR[b.brand], b.location].join(" ")),
     }));
+    // YJ Value Picks (valuePicks.js) — اختياري: لو الملف مش محمّل الموقع شغال عادي
+    const VP = {};
+    if (typeof VALUE_PICKS !== "undefined") VALUE_PICKS.forEach((v) => { if (v && v.code && v.min >= 0 && v.max >= v.min) VP[v.code] = v; });
+    const VP_NOTE = typeof VALUE_NOTE !== "undefined" ? VALUE_NOTE : "";
+    const vpRange = (v) => `أقل من متوسط السوق بحوالي <bdi dir="ltr">${v.min}–${v.max}%</bdi>`;
+    const vpList = () => bikes.filter((b) => VP[b.code] && b.status === "available").sort((a, b) => VP[b.code].max - VP[a.code].max || VP[b.code].min - VP[a.code].min);
     const state = { q: "", type: "all", brand: "", budget: "", sort: "new", sale: false };
 
     // ---------- photos ----------
@@ -116,9 +122,11 @@
         <div class="card-media">
           <span class="pill pill-code">#${b.code}</span>
           ${b.status !== "available" ? `<span class="pill pill-status ${b.status}">${b.status === "sold" ? "اتباع" : "محجوز"}</span>` : ""}
+          ${VP[b.code] && VP[b.code].report ? `<span class="pill pill-checked">✓ مكشوف عليه</span>` : ""}
           ${b.was ? `<span class="pill pill-sale">🔥 خصم ${fmt(b.was - b.price)},000</span>` : ""}
         </div>
         <div class="card-body">
+          ${VP[b.code] ? `<div class="vp-badge"><span class="vp-tag">💎 اختيارات YJ</span><span>${vpRange(VP[b.code])}</span></div>` : ""}
           <div class="card-title"><h3>${title(b)}</h3><span class="year">${b.year || ""}</span></div>
           <div class="specs">
             <span>${b.cc}cc</span>
@@ -239,6 +247,11 @@
         <h2>${title(b)} ${b.year || ""}</h2>
         <div class="modal-price">${b.was ? `<s class="was">${fmt(b.was)}</s>` : ""}<b>${fmt(b.price)}</b><small>ألف جنيه — قابل للتفاوض</small></div>
         ${b.was ? `<div class="sale-note">🔥 عرض لفترة محدودة — باقي <b data-countdown="${b.saleUntil}">—</b></div>` : ""}
+        ${VP[b.code] ? `<div class="vp-box">
+          <div class="vp-badge"><span class="vp-tag">💎 اختيارات YJ</span><span>${vpRange(VP[b.code])}</span>${VP[b.code].report ? `<span class="vp-checked">✓ مكشوف عليه</span>` : ""}</div>
+          <p class="vp-note">${esc(VP_NOTE)}</p>
+          ${VP[b.code].report ? `<a class="vp-report" href="${esc(VP[b.code].report)}" target="_blank" rel="noopener"><img src="${esc(VP[b.code].report)}" alt="تقرير الكشف — كود ${b.code}" loading="lazy" /><span>تقرير الكشف — اضغط للتكبير</span></a>` : ""}
+        </div>` : ""}
         <div class="kv">
           <div><small>الموديل</small><b>${b.year || "—"}</b></div>
           <div><small>السعة</small><b>${b.cc}cc</b></div>
@@ -320,6 +333,17 @@
       if (offers) {
         const list = avail.filter((b) => b.was).sort((a, b) => a.saleUntil - b.saleUntil);
         if (list.length) { list.forEach((b) => offers.appendChild(card(b))); $("#offersSec").hidden = false; }
+      }
+      // YJ Value Picks: شريط في الرئيسية + الصفحة المستقلة value.html
+      const vpRail = $("#valuePicks"), vpGrid = $("#vgrid");
+      if (vpRail || vpGrid) {
+        const list = vpList();
+        if (vpRail && list.length) { list.forEach((b) => vpRail.appendChild(card(b))); $("#valueSec").hidden = false; }
+        if (vpGrid) {
+          setText("#vpCount", list.length);
+          if (list.length) list.forEach((b) => vpGrid.appendChild(card(b)));
+          else vpGrid.innerHTML = `<div class="empty" style="grid-column:1/-1"><h3>مفيش اختيارات متاحة دلوقتي</h3><p>البايكات بتتضاف أول ما نلاقي فرصة سعرها أقل من السوق.</p></div>`;
+        }
       }
       const types = $("#types");
       if (types) {

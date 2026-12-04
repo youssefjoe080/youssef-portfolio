@@ -53,6 +53,7 @@
       <ul class="nav-links">
         <li><a href="/" data-nav="home">الرئيسية</a></li>
         <li><a href="bikes.html" data-nav="bikes">البايكات</a></li>
+        <li><a href="value.html" data-nav="value">اختيارات YJ</a></li>
         <li><a href="#quiz" data-quiz>اخترلي بايك</a></li>
         <li><a href="parts.html" data-nav="parts">قطع الغيار</a></li>
         <li><a href="sell.html" data-nav="sell">بيع بايكك</a></li>
@@ -127,6 +128,18 @@
         <a href="bikes.html?sale=1">شوف الكل ←</a>
       </div>
       <div class="rail" id="offers"></div>
+    </div>
+  </section>
+
+  <!-- YJ VALUE PICKS -->
+  <section class="section rail-sec" id="valueSec" hidden>
+    <div class="container">
+      <div class="rail-head">
+        <h2>💎 اختيارات YJ <small class="vp-sub">سعر أقل من السوق</small></h2>
+        <a href="value.html">شوف الكل ←</a>
+      </div>
+      <div class="rail" id="valuePicks"></div>
+      <p class="vp-note vp-note-rail">المقارنة بأسعار الطلب المعلنة في السوق وتختلف حسب الحالة والكيلومترات. ده مش وعد بعائد ولا توقع لسعر مستقبلي.</p>
     </div>
   </section>
 
@@ -283,6 +296,7 @@
   <div class="toast" id="toast"></div>
 
   <script src="bikes.js"></script>
+  <script src="valuePicks.js"></script>
   <script src="app.js"></script>
   <script src="quiz.js"></script>
 </body>
