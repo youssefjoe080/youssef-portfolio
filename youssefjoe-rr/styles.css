@@ -947,4 +947,4 @@ footer .container { display: flex; justify-content: space-between; flex-wrap: wr
 .vp-note-head { position: relative; font-size: .8rem !important; max-width: 560px !important; border: 1px solid rgba(240,180,41,.25); background: rgba(240,180,41,.06); border-radius: 12px; padding: 8px 12px; margin-top: 14px !important; }
 .vp-how { color: var(--muted); font-size: .85rem; text-align: center; max-width: 640px; margin: 26px auto 12px; }
 .vp-all { display: flex; width: fit-content; margin: 0 auto 40px; }
-.vp-badge bdi { white-space: nowrap; unicode-bidi: isolate; }
+.vp-pct { display: inline-block; direction: ltr; unicode-bidi: embed; unicode-bidi: isolate; white-space: nowrap; }
