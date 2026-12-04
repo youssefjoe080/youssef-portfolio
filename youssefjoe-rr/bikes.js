@@ -33,8 +33,11 @@ const BIKES = [
   { code: 24, brand: "Honda", model: "Steed 400", year: 1995, type: "cruiser", cc: 400, km: "—", location: "سوهاج", license: "منتهية — مرور الجيزة", price: 53, status: "available",
     features: ["محتاج عمرة", "لقطة للي فاهم وعايز يعملها على نضافة"] },
 
-  { code: 26, brand: "Suzuki", model: "Burgman 650", year: 2006, type: "scooter", cc: 650, km: "—", location: "السويس", license: "هتتجدد سنة للمشتري", price: 185, status: "available",
-    features: ["الموتور ما اتحلش", "مش محتاج جنيه مصاريف", "فردة قدام جديدة", "سيستم شكمان تعديل", "مرايات ضم"] },
+  { code: 26, brand: "Suzuki", model: "Burgman 650", year: 2006, type: "scooter", cc: 650, km: "—", location: "السويس", license: "هتتجدد سنة للمشتري", price: 185, status: "available", inspected: "20/11/2026", report: "images/reports/26.jpg",
+    needs: "طقم أويل سيل مساعد + مستر واسطوانة خلفي + تيل خلفي + خرطوم زيت + جوانات + فيبر + غيار زيت وفلتر",
+    features: ["مكشوف عليه — تقرير فحص بتاريخ 20/11/2026", "الموتور ما اتحلش", "فردة قدام جديدة", "سيستم شكمان تعديل", "مرايات ضم",
+      "محتاج طقم أويل سيل مساعد", "محتاج مستر خلفي + اسطوانة (ديسك) خلفي + تيل خلفي", "محتاج خرطوم مغذي زيت + بعض الجوانات",
+      "بعض الكسور في الفيبر + محتاج فيبرة الفانوس الخلفي", "الضم محتاج صيانة", "محتاج غيار زيت + فلتر"] },
 
   { code: 28, brand: "Honda", model: "Hornet 600", year: 2004, type: "naked", cc: 600, km: "53,700", location: "المنصورة", license: "3 سنين إلا 3 شهور", price: 200, status: "available",
     features: ["السعر فيه تفاوض", "الموتور ما اتحلش", "رش بسيط في التنك متعمول كويس"] },

@@ -122,7 +122,7 @@
         <div class="card-media">
           <span class="pill pill-code">#${b.code}</span>
           ${b.status !== "available" ? `<span class="pill pill-status ${b.status}">${b.status === "sold" ? "اتباع" : "محجوز"}</span>` : ""}
-          ${VP[b.code] && VP[b.code].report ? `<span class="pill pill-checked">✓ مكشوف عليه</span>` : ""}
+          ${b.inspected || (VP[b.code] && VP[b.code].report) ? `<span class="pill pill-checked">✓ مكشوف عليه</span>` : ""}
           ${b.was ? `<span class="pill pill-sale">🔥 خصم ${fmt(b.was - b.price)},000</span>` : ""}
         </div>
         <div class="card-body">
@@ -251,6 +251,10 @@
           <div class="vp-badge"><span class="vp-tag">💎 اختيارات YJ</span><span>${vpRange(VP[b.code])}</span>${VP[b.code].report ? `<span class="vp-checked">✓ مكشوف عليه</span>` : ""}</div>
           <p class="vp-note">${esc(VP_NOTE)}</p>
           ${VP[b.code].report ? `<a class="vp-report" href="${esc(VP[b.code].report)}" target="_blank" rel="noopener"><img src="${esc(VP[b.code].report)}" alt="تقرير الكشف — كود ${b.code}" loading="lazy" /><span>تقرير الكشف — اضغط للتكبير</span></a>` : ""}
+        </div>` : ""}
+        ${b.inspected ? `<div class="vp-box">
+          <div class="insp-badge">✓ مكشوف عليه — تقرير فحص بتاريخ <span class="vp-pct" dir="ltr">${esc(b.inspected)}</span></div>
+          ${b.report ? `<a class="vp-report" href="${esc(b.report)}" target="_blank" rel="noopener"><img src="${esc(b.report)}" alt="تقرير الفحص — كود ${b.code}" loading="lazy" /><span>تقرير الفحص — اضغط للتكبير</span></a>` : ""}
         </div>` : ""}
         <div class="kv">
           <div><small>الموديل</small><b>${b.year || "—"}</b></div>
