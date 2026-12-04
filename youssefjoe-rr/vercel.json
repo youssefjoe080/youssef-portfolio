@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/b/:code", "destination": "/api/b?code=:code" },
+    { "source": "/sitemap.xml", "destination": "/api/sitemap" }
+  ]
+}

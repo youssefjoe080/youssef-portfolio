@@ -1,0 +1,10 @@
+{
+  "name": "youssefjoe-rr",
+  "private": true,
+  "scripts": {
+    "images": "node tools/optimize-images.mjs"
+  },
+  "devDependencies": {
+    "sharp": "^0.33.5"
+  }
+}
