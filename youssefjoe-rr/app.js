@@ -64,7 +64,7 @@
     const VP = {};
     if (typeof VALUE_PICKS !== "undefined") VALUE_PICKS.forEach((v) => { if (v && v.code && v.min >= 0 && v.max >= v.min) VP[v.code] = v; });
     const VP_NOTE = typeof VALUE_NOTE !== "undefined" ? VALUE_NOTE : "";
-    const vpRange = (v) => `أقل من متوسط السوق بحوالي <span class="vp-pct" dir="ltr">\u200E${v.min}–${v.max}%\u200E</span>`;
+    const vpRange = (v) => `أقل من متوسط السوق بحوالي <span class="vp-pct" dir="ltr">${v.min}%</span> إلى <span class="vp-pct" dir="ltr">${v.max}%</span>`;
     const vpList = () => bikes.filter((b) => VP[b.code] && b.status === "available").sort((a, b) => VP[b.code].max - VP[a.code].max || VP[b.code].min - VP[a.code].min);
     const state = { q: "", type: "all", brand: "", budget: "", sort: "new", sale: false };
 
