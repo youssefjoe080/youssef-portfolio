@@ -12,7 +12,6 @@ const VALUE_PICKS = [
   { code: 24,  min: 20, max: 30 },
   { code: 45,  min: 10, max: 20 },
   { code: 8,   min: 10, max: 15 },
-  { code: 55,  min: 8,  max: 15 },
   { code: 63,  min: 8,  max: 15 },
   { code: 177, min: 5,  max: 12 },
   // كود 7: مستني تأكيد — ما يتنشرش لسه
