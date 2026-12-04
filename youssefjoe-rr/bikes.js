@@ -101,8 +101,6 @@ const BIKES = [
   { code: 79, brand: "Honda", model: "Hornet 600", year: 2008, type: "naked", cc: 600, km: "42,000", location: "المنصورة", license: "إفراج 2026", price: 310, status: "available",
     features: ["فابريكا بالكامل", "الموتور ما اتحلش مسمار", "مش محتاجة جنيه مصروف"] },
 
-  { code: 82, brand: "Honda", model: "Hornet 600", year: 2005, type: "naked", cc: 600, km: "—", location: "الفيوم", license: "3 سنين إلا 3 شهور — مرور الفيوم", price: 180, status: "available",
-    features: ["الموتور ما اتحلش (ولا وشوش)", "راشة بالكامل", "المساعدين الأمامي والأسطوانة محتاجين شغل"] },
 
   { code: 83, brand: "Suzuki", model: "GSX-S1000", year: 2016, type: "naked", cc: 1000, km: "37,000", location: "السويس", license: "3 سنين — مرور السويس", price: 490, status: "available",
     features: ["ستوك", "سيرفس حديث", "فابريكا بدون خدوش", "الفيبر أوريجنال"] },
