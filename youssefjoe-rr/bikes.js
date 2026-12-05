@@ -59,8 +59,6 @@ const BIKES = [
   { code: 41, brand: "Honda", model: "Hornet 600", year: 2004, type: "naked", cc: 600, km: "61,500", location: "السويس", license: "سنة ونص — مرور السويس", price: 140, status: "available",
     features: ["وشين صيانة فقط", "فردتين جداد", "تعديلات خارجية كتير", "شكمان ستوك", "مش محتاجة جنيه مصروف"] },
 
-  { code: 44, brand: "Kawasaki", model: "Z1000", year: 2018, type: "naked", cc: 1000, km: "20,000", location: "المعتمدية", license: "سنتين ونص — مرور العجوزة", price: 760, status: "available",
-    features: ["أول مالك من الإفراج", "الموتور ما اتحلش مسمار", "علبتين تعديل", "فردتين كاوتش جداد", "طقم آلات جر جديد"] },
 
   { code: 45, brand: "Honda", model: "Hornet 600 ABS", year: 2008, type: "naked", cc: 600, km: "49,000", location: "المنصورة", license: "سنة و5 شهور — مرور القاهرة", price: 240, status: "available",
     features: ["السعر فيه تفاوض", "شكمان Akrapovic", "راك + إسكرينة", "Belly Pan + Tank Side Covers + Rear Hugger", "مرايات وحامل موبايل JDR", "فردتين جداد", "وشين صيانة فقط — الموتور سليم"] },
