@@ -4,7 +4,7 @@
 //   المفاتيح بتيجي من متغيرات البيئة في Vercel عن طريق /api/config:
 //     NEXT_PUBLIC_SUPABASE_URL  و  NEXT_PUBLIC_SUPABASE_ANON_KEY
 //   لو مش موجودين: زرار جوجل بيبقى مقفول ومكتوب تحته «الدخول بجوجل هيتفعل قريب».
-// - بيانات كل مستخدم في جدول rider_data (صف واحد لكل مستخدم) — شوف supabase/rider_data.sql
+// - بيانات كل مستخدم في جدول rider_data (صف واحد لكل مستخدم) — شوف supabase/rider_data.sql في جذر الريبو
 // - الحساب التجريبي: /account?demo=1 أو زرار «جرّب حساب تجريبي» — بياناته ثابتة والتعديل عليه مش بيتحفظ.
 (function () {
   const root = document.getElementById("acc");

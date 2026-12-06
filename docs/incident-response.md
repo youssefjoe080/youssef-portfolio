@@ -27,7 +27,7 @@
 | | • Google OAuth: اعمل Client Secret جديد وحطه في Supabase | Google Cloud → Credentials · Supabase → Auth → Providers → Google |
 | | • Vercel deploy hook: امسحه واعمل واحد جديد | Vercel → Settings → Git → Deploy Hooks |
 | 15–30 | لو الثغرة في الكود: **رجّع لآخر نسخة سليمة** (Vercel → Deployments → Promote/Rollback) أو اقفل الـ endpoint | Vercel |
-| 15–30 | لو التسريب من Supabase: اتأكد RLS شغالة (شغّل `supabase/security-check.sql` الجزء 1) | Supabase SQL Editor |
+| 15–30 | لو التسريب من Supabase: اتأكد RLS شغالة (شغّل `supabase/security-check.sql` (في جذر الريبو) الجزء 1) | Supabase SQL Editor |
 | 30–45 | لو حد عنده صلاحية مش المفروض: شيله (Vercel / Notion / Supabase / GitHub) وغيّر الباسوردات وفعّل 2FA | كل الداشبوردات |
 | 45–60 | احفظ الأدلة: لوجز Vercel (Runtime Logs)، لوجز Supabase (Logs → Auth / API)، سجل تعديلات Notion | نزّلهم وحطهم في فولدر خاص بتاريخ الحادثة |
 
