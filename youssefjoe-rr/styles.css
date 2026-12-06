@@ -1050,3 +1050,4 @@ input.ltr { display: block; text-align: right; }
 .acc-mini select, .acc-mini input { background: var(--bg); }
 .acc-item .ai-main small { line-height: 1.6; }
 .acc-out { color: var(--text); }
+.sell-done .sd-small { font-size: .82rem; margin-top: 4px; }
