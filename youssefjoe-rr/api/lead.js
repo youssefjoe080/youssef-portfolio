@@ -122,39 +122,95 @@ function writable(rt) {
 }
 const chunks = (s, n = 1900) => { const out = []; for (let i = 0; i < s.length; i += n) out.push(s.slice(i, i + n)); return out; };
 
+// ---------- validation ----------
+const ALLOWED_ORIGINS = ["https://youssefjoe-rr.vercel.app"];
+const PREVIEW_ORIGIN = /^https:\/\/youssefjoe-rr-[a-z0-9-]+-yyjj2054-6316s-projects\.vercel\.app$/; // لينكات الـ preview بتاعتنا
+const MAX_BODY = 2048;          // bytes
+const MAX_NAME = 60;
+const MAX_TEXT = 500;
+const DEDUPE_MS = 10 * 60 * 1000; // نفس الرقم خلال 10 دقايق → مفيش ليد جديد
+const FIELDS = new Set(["source", "name", "phone", "website", "model", "budget", "experience", "use", "type", "city", "needs", "picks", "marketing_consent", "consent_at"]);
+const TEXT_FIELDS = ["source", "model", "budget", "experience", "use", "type", "city", "needs", "picks"];
+
+function originOk(req) {
+  const h = req.headers || {};
+  let o = h.origin;
+  if (!o && h.referer) { try { o = new URL(h.referer).origin; } catch (e) { o = ""; } }
+  return !!o && (ALLOWED_ORIGINS.includes(o) || PREVIEW_ORIGIN.test(o));
+}
+const fail = (res, code) => res.status(code).json({ ok: false, error: "حصلت مشكلة، جرّب تاني." }); // رسالة عامة بس
+
+// بترجع { data } لو سليم، أو null لو فيه أي حاجة غلط
+function validate(b) {
+  if (!b || typeof b !== "object" || Array.isArray(b)) return null;
+  for (const k of Object.keys(b)) if (!FIELDS.has(k)) return null;           // أي حقل غريب → رفض
+  const out = {};
+  const name = typeof b.name === "string" ? b.name.trim() : "";
+  if (!name || name.length > MAX_NAME) return null;
+  out.name = name;
+  const phone = normalizePhone(typeof b.phone === "string" ? b.phone : "");
+  if (!/^01[0125][0-9]{8}$/.test(phone)) return null;
+  out.phone = phone;
+  out.rawPhone = String(b.phone).replace(/[^\d+]/g, "");
+  for (const k of TEXT_FIELDS) {
+    let v = b[k];
+    if (v == null || v === "") continue;
+    if (Array.isArray(v)) { if (!v.every((x) => typeof x === "string")) return null; v = v.join("، "); }
+    if (typeof v !== "string" && typeof v !== "number") return null;
+    v = String(v).trim();
+    if (v.length > MAX_TEXT) return null;
+    out[k] = v;
+  }
+  const mc = b.marketing_consent;
+  if (mc != null && ![true, false, "1", "0", "true", "false", ""].includes(mc)) return null;
+  out.consent = mc === true || mc === "1" || mc === "true";
+  if (b.consent_at != null && (typeof b.consent_at !== "string" || b.consent_at.length > 40 || isNaN(Date.parse(b.consent_at)))) return null;
+  return out;
+}
+
 // ---------- handler ----------
 module.exports = async (req, res) => {
-  if (req.method !== "POST") return res.status(405).json({ ok: false });
-  if (!process.env.NOTION_TOKEN) return res.status(500).json({ ok: false, error: "missing token" });
+  if (req.method === "OPTIONS") { res.statusCode = 204; return res.end(); }
+  if (req.method !== "POST") return fail(res, 405);
+  if (!originOk(req)) return fail(res, 403);
+  const len = Number((req.headers || {})["content-length"] || 0);
+  if (len > MAX_BODY) return fail(res, 413);
+  if (!process.env.NOTION_TOKEN) { console.error("[lead] NOTION_TOKEN missing"); return fail(res, 500); }
 
   let b = req.body || {};
-  if (typeof b === "string") { try { b = JSON.parse(b); } catch { b = {}; } }
+  if (typeof b === "string") { if (Buffer.byteLength(b) > MAX_BODY) return fail(res, 413); try { b = JSON.parse(b); } catch { return fail(res, 400); } }
+  else if (Buffer.byteLength(JSON.stringify(b)) > MAX_BODY) return fail(res, 413);
 
-  if (b.website) return res.status(200).json({ ok: true }); // bot filled the hidden field
-  const name = String(b.name || "").trim().slice(0, 60);
-  const rawPhone = String(b.phone || "").trim();
-  const phone = normalizePhone(rawPhone);
-  if (!name || !isEgyptMobile(phone)) return res.status(400).json({ ok: false, error: "invalid" });
+  if (b && b.website) return res.status(200).json({ ok: true }); // honeypot مليان → نرد عادي ومنعملش ليد
+  const v = validate(b);
+  if (!v) return fail(res, 400);
+  const { name, phone } = v;
 
-  const line = (label, v) => (v ? `${label}: ${String(v).slice(0, 200)}` : null);
+  const line = (label, x) => (x ? `${label}: ${x}` : null);
   const notes = [
-    line("من", b.source),
-    line("النوع", b.type || "—"),
-    line("الميزانية", b.budget || "—"),
-    line("الخبرة", b.experience),
-    line("الاستخدام", b.use || "—"),
-    line("المحافظة", b.city || "—"),
-    line("محتاج", b.needs),
-    line("اترشحله", b.picks),
+    line("من", v.source),
+    line("النوع", v.type || "—"),
+    line("الميزانية", v.budget || "—"),
+    line("الخبرة", v.experience),
+    line("الاستخدام", v.use || "—"),
+    line("المحافظة", v.city || "—"),
+    line("محتاج", v.needs),
+    line("اترشحله", v.picks),
   ].filter(Boolean).join("\n");
-  const sourceVal = b.source ? `الموقع — ${String(b.source).slice(0, 40)}` : "الموقع";
-  const modelVal = b.model || `${b.type || ""} — ${b.budget || ""}`;
+  const sourceVal = v.source ? `الموقع — ${v.source.slice(0, 40)}` : "الموقع";
+  const modelVal = v.model || `${v.type || ""} — ${v.budget || ""}`;
   // موافقة التسويق اختيارية — بنسجّلها بس لو العميل علّم عليها (ووقتها بوقت السيرفر)
-  const consent = b.marketing_consent === true || b.marketing_consent === "1" || b.marketing_consent === "true";
+  const consent = v.consent;
   const consentProps = consent ? { [P.consent]: { checkbox: true }, [P.consentAt]: { date: { start: new Date().toISOString() } } } : {};
 
   try {
-    const { rows, via } = await findByPhone(phone, rawPhone.replace(/[^\d+]/g, ""));
+    const { rows, via } = await findByPhone(phone, v.rawPhone);
+
+    // نفس الرقم اتعمله/اتحدّثله ليد من أقل من 10 دقايق → منعملش حاجة جديدة
+    if (rows.some((pg) => Date.now() - Date.parse(pg.last_edited_time || pg.created_time || 0) < DEDUPE_MS)) {
+      console.log(`[lead] DUPLICATE within 10 min phone=${mask(phone)} — skipped`);
+      return res.status(200).json({ ok: true, result: "duplicate" });
+    }
 
     if (rows.length) {
       // ---------- UPDATE (never touches الحالة) ----------
@@ -202,8 +258,8 @@ module.exports = async (req, res) => {
     console.log(`[lead] CREATED new row ${created.id} phone=${mask(phone)}`);
     return res.status(200).json({ ok: true, result: "created" });
   } catch (e) {
-    console.error("[lead] notion error", e.message, JSON.stringify(e.detail || {}));
-    return res.status(502).json({ ok: false });
+    console.error("[lead] notion error", e.message, (e.detail && e.detail.code) || "");
+    return fail(res, 502);
   }
 };
 
