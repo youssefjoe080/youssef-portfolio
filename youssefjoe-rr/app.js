@@ -143,7 +143,7 @@
         </div>`;
       const media = el.querySelector(".card-media");
       const cardUrls = [photoSrcCard(b.code), ...["jpg", "jpeg", "png", "webp"].map((e) => `images/bikes/${b.code}-1.${e}`)];
-      media.prepend(imgChain(cardUrls, `${title(b)} ${b.year || ""}`, (img) => img.replaceWith(Object.assign(document.createElement("div"), { innerHTML: placeholder(b) }).firstElementChild), { width: 480, height: 600 }));
+      media.prepend(imgChain(cardUrls, `${title(b)} ${b.year || ""} — كود ${b.code}`, (img) => img.replaceWith(Object.assign(document.createElement("div"), { innerHTML: placeholder(b) }).firstElementChild), { width: 480, height: 600 }));
       el.addEventListener("click", (e) => { if (!e.target.closest("a")) openBike(b.code); });
       el.addEventListener("keydown", (e) => { if (e.key === "Enter") openBike(b.code); });
       return el;
@@ -207,16 +207,18 @@
       prev.onclick = () => go(idx() - 1);
       next.onclick = () => go(idx() + 1);
       let raf; track.addEventListener("scroll", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(sync); });
-      const alt = `${title(b)} ${b.year || ""}`;
+      const alt = `${title(b)} ${b.year || ""} — كود ${b.code}`;
       const openCode = b.code;
       // شريحة لصورة رقم i — لو فشلت في كل الصيغ: تتشال فورًا (ومع probe: نوقف اللي بعدها)
       const addSlide = (i, probe) => {
         const slide = document.createElement("div"); slide.className = "slide";
-        const thumb = document.createElement("img"); thumb.alt = ""; thumb.decoding = "async";
+        const thumb = document.createElement("img"); thumb.alt = `${alt} — صورة ${i}`; thumb.decoding = "async";
+        thumb.tabIndex = 0; thumb.setAttribute("role", "button");
+        thumb.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); thumb.click(); } });
         const urls = photoChain(b.code, i);
         // عدد الصور معروف (index) → المصغرة تاخد نفس اللينك (نفس الطلب، من الكاش). غير كده تستنى الصورة تحمّل
         if (probe) thumb.style.display = "none"; else thumb.src = urls[0];
-        const img = imgChain(urls, alt, () => {
+        const img = imgChain(urls, `${alt} — صورة ${i}`, () => {
           slide.remove(); thumb.remove();
           if (!track.children.length) main.innerHTML = placeholder(b);
           sync();
@@ -280,6 +282,8 @@
       $("#share").onclick = () => shareBike(b);
       $("#modal").classList.add("open");
       $("#modal").setAttribute("aria-hidden", "false");
+      $("#modal .modal-box").setAttribute("aria-label", `${title(b)} ${b.year || ""} — كود ${b.code}`);
+      if (!bikeTrap) bikeTrap = trapFocus($("#modal .modal-box"));
       document.body.style.overflow = "hidden";
       $("#modal").scrollTop = 0;
       if (location.hash !== `#bike-${b.code}`) {
@@ -288,7 +292,9 @@
         else history.replaceState(null, "", `#bike-${b.code}`);
       }
     }
+    let bikeTrap = null;
     function hideBike() {
+      if (bikeTrap) { bikeTrap(); bikeTrap = null; }
       $("#modal").classList.remove("open");
       $("#modal").setAttribute("aria-hidden", "true");
       document.body.style.overflow = "";
@@ -308,6 +314,35 @@
         toast("اتنسخ لينك البايك ✓");
       } catch (e) { /* user cancelled */ }
     }
+    // ---------- accessibility helpers ----------
+    // فوكس جوه المودال: Tab بيلف جواه، والفوكس بيرجع للعنصر اللي فتحه لما يتقفل
+    window.trapFocus = function (box) {
+      const prev = document.activeElement;
+      const sel = 'a[href],button:not([disabled]),input:not([type="hidden"]):not([tabindex="-1"]),select,textarea,[tabindex]:not([tabindex="-1"])';
+      const items = () => [...box.querySelectorAll(sel)].filter((e) => e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+      const onKey = (e) => {
+        if (e.key !== "Tab") return;
+        const f = items(); if (!f.length) return;
+        const first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !box.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && (document.activeElement === last || !box.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+      };
+      document.addEventListener("keydown", onKey);
+      setTimeout(() => { const f = items(); if (f.length && !box.contains(document.activeElement)) f[0].focus(); }, 30);
+      return () => { document.removeEventListener("keydown", onKey); if (prev && prev.focus && document.contains(prev)) prev.focus(); };
+    };
+    // رسالة خطأ تحت الفورم مربوطة بالخانة (aria-describedby) + aria-invalid
+    window.fieldError = function (input, msg) {
+      const form = input.form || input.closest("form");
+      let p = form.querySelector(".form-err");
+      if (!p) { p = document.createElement("p"); p.className = "form-err"; p.setAttribute("role", "alert"); p.id = "err-" + Math.random().toString(36).slice(2, 8); form.appendChild(p); }
+      p.textContent = msg; p.hidden = false;
+      form.querySelectorAll("[aria-invalid]").forEach((x) => { x.removeAttribute("aria-invalid"); x.removeAttribute("aria-describedby"); });
+      input.setAttribute("aria-invalid", "true"); input.setAttribute("aria-describedby", p.id);
+      input.addEventListener("input", () => { input.removeAttribute("aria-invalid"); input.removeAttribute("aria-describedby"); p.hidden = true; }, { once: true });
+      input.focus();
+      return false;
+    };
     function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 1800); }
 
     // ---------- init ----------
@@ -479,7 +514,8 @@
         e.preventDefault();
         const f = new FormData(e.target);
         const phone = String(f.get("phone") || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^\d+]/g, "");
-        if (!/^(\+?20)?0?1[0125]\d{8}$/.test(phone)) { toast("اكتب رقم موبايل صحيح"); e.target.phone.focus(); return; }
+        if (!String(f.get("name") || "").trim()) return fieldError(e.target.name, "اكتب اسمك");
+        if (!/^(\+?20)?0?1[0125]\d{8}$/.test(phone)) return fieldError(e.target.phone, "اكتب رقم موبايل صحيح (11 رقم يبدأ بـ 01)");
         const lead = Object.fromEntries(f.entries());
         lead.phone = phone;
         // save to Notion in the background — WhatsApp opens right away either way

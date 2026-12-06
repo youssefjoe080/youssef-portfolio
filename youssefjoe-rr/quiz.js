@@ -139,17 +139,18 @@
   if (!root) return;
   const body = root.querySelector(".quiz-body");
   const bar = root.querySelector(".quiz-bar i");
-  let step = 0, ans = { needs: [], use: [] }, lastResults = [];
+  let step = 0, ans = { needs: [], use: [] }, lastResults = [], releaseTrap = null;
 
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   function open() {
     step = 0; ans = { needs: [], use: [] };
-    root.classList.add("open"); document.body.style.overflow = "hidden";
+    root.classList.add("open"); root.setAttribute("aria-hidden", "false"); document.body.style.overflow = "hidden";
     renderStep();
+    releaseTrap = trapFocus(root.querySelector(".quiz-box"));
   }
   function close() {
-    root.classList.remove("open"); document.body.style.overflow = "";
+    root.classList.remove("open"); root.setAttribute("aria-hidden", "true"); document.body.style.overflow = "";
+    if (releaseTrap) { releaseTrap(); releaseTrap = null; }
     if (location.hash === "#quiz") history.replaceState(null, "", location.pathname + location.search);
   }
 
@@ -256,8 +257,8 @@
         <h4>عايز أكلمك وأساعدك تختار؟</h4>
         <p>سيب اسمك ورقمك وهكلمك بنفسي على واتساب بالتفاصيل ومعاد المعاينة.</p>
         <div class="row">
-          <input name="name" required maxlength="60" autocomplete="name" placeholder="اسمك" />
-          <input name="phone" required type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:right" />
+          <input name="name" required maxlength="60" autocomplete="name" placeholder="اسمك" aria-label="اسمك" />
+          <input name="phone" required type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:right" aria-label="رقم موبايلك" />
         </div>
         <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);opacity:0;border:0;padding:0" />
         <label class="consent"><input type="checkbox" name="marketing_consent" value="1" /><span>موافق تستلم مننا عروض على واتساب — اختياري</span></label>
@@ -270,8 +271,8 @@
       <p class="q-sub">بس بيجيلي بايكات كل يوم ومش كلها بتتنزل. سيب رقمك وأنا أدوّرلك على الأنسب ليك.</p>
       <form class="r-lead" novalidate>
         <div class="row">
-          <input name="name" required maxlength="60" autocomplete="name" placeholder="اسمك" />
-          <input name="phone" required type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:right" />
+          <input name="name" required maxlength="60" autocomplete="name" placeholder="اسمك" aria-label="اسمك" />
+          <input name="phone" required type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:right" aria-label="رقم موبايلك" />
         </div>
         <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);opacity:0;border:0;padding:0" />
         <label class="consent"><input type="checkbox" name="marketing_consent" value="1" /><span>موافق تستلم مننا عروض على واتساب — اختياري</span></label>
@@ -301,8 +302,8 @@
     const f = new FormData(e.target);
     const name = String(f.get("name") || "").trim();
     const phone = String(f.get("phone") || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^\d+]/g, "");
-    if (!name) { toast("اكتب اسمك"); e.target.name.focus(); return; }
-    if (!/^(\+?20)?0?1[0125]\d{8}$/.test(phone)) { toast("اكتب رقم موبايل صحيح"); e.target.phone.focus(); return; }
+    if (!name) return fieldError(e.target.name, "اكتب اسمك");
+    if (!/^(\+?20)?0?1[0125]\d{8}$/.test(phone)) return fieldError(e.target.phone, "اكتب رقم موبايل صحيح (11 رقم يبدأ بـ 01)");
     const picks = top.map((r) => `كود ${r.b.code} (${title(r.b)} ${r.b.year || ""})`).join("، ");
     const lead = {
       source: "اخترلي بايك", name, phone, website: f.get("website") || "",

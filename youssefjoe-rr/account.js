@@ -93,9 +93,12 @@
     f.onsubmit = (e) => { e.preventDefault(); const v = Object.fromEntries(new FormData(f).entries()); if (onSubmit(v, f) !== false) { closeSheet(); commit(); } };
     document.body.classList.add("sheet-open");
     requestAnimationFrame(() => sheet.classList.add("open"));
+    if (sheetTrap) sheetTrap();
+    sheetTrap = window.trapFocus ? trapFocus(sheet.querySelector(".as-panel")) : null;
     setTimeout(() => { const first = f.querySelector("input:not([type=date]),select"); if (first && matchMedia("(min-width: 700px)").matches) first.focus(); }, 250);
   }
-  function closeSheet() { if (!sheet) return; sheet.classList.remove("open"); document.body.classList.remove("sheet-open"); }
+  let sheetTrap = null;
+  function closeSheet() { if (!sheet) return; sheet.classList.remove("open"); document.body.classList.remove("sheet-open"); if (sheetTrap) { sheetTrap(); sheetTrap = null; } }
 
   const typeOptions = (sel) => TYPES.map((t) => `<option${t === sel ? " selected" : ""}>${t}</option>`).join("");
   const bikeOptions = (d) => d.bikes.map((b) => `<option value="${b.id}">${esc(b.model)} ${esc(b.year || "")}</option>`).join("");
@@ -340,10 +343,12 @@
     delDlg.classList.remove("busy");
     delDlg.querySelector(".dd-yes").textContent = "أيوه، احذف";
     delDlg.classList.add("open");
+    delTrap = window.trapFocus ? trapFocus(delDlg.querySelector(".dd-box")) : null;
     document.body.classList.add("sheet-open");
     setTimeout(() => delDlg.querySelector(".dd-cancel").focus(), 50);
   }
-  function closeDeleteDialog() { if (!delDlg) return; delDlg.classList.remove("open"); document.body.classList.remove("sheet-open"); }
+  let delTrap = null;
+  function closeDeleteDialog() { if (!delDlg) return; delDlg.classList.remove("open"); document.body.classList.remove("sheet-open"); if (delTrap) { delTrap(); delTrap = null; } }
   async function deleteAccount() {
     const yes = delDlg.querySelector(".dd-yes"), err = delDlg.querySelector(".dd-err");
     const fail = (where, e) => {

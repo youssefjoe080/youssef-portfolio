@@ -1018,7 +1018,7 @@ footer .container { display: flex; justify-content: space-between; flex-wrap: wr
 .gate-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(circle at 100% 50%, color-mix(in srgb, var(--c) 22%, transparent), transparent 60%); }
 .gate-card:hover { border-color: color-mix(in srgb, var(--c) 60%, transparent); box-shadow: 0 14px 40px rgba(0,0,0,.45); }
 .gate-card:active { transform: scale(.98); }
-.gate-card:focus-visible { outline: 2px solid var(--c); outline-offset: 3px; }
+.gate-card:focus-visible { outline-offset: 3px; }
 .gc-buy { --c: #ff2d42; background: linear-gradient(135deg, #e11d2e 0%, #9f1220 100%); border-color: rgba(255,255,255,.1); box-shadow: 0 16px 44px rgba(225,29,46,.35); }
 .gc-buy::after { background: radial-gradient(circle at 100% 0%, rgba(255,255,255,.18), transparent 55%); }
 .gc-sell { --c: var(--gold); }
@@ -1248,3 +1248,10 @@ body.sheet-open { overflow: hidden; }
   .section { padding-top: 40px; }
   .acc-sec { margin-top: 28px; }
 }
+
+/* ===== Accessibility (البند 11) ===== */
+:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px; }
+a:focus:not(:focus-visible), button:focus:not(:focus-visible) { outline: none; }
+.form-err { color: #fca5a5; font-size: .9rem; font-weight: 700; background: rgba(225,29,46,.08); border: 1px solid rgba(225,29,46,.35); border-radius: 10px; padding: 8px 12px; margin: 0; }
+[aria-invalid="true"] { border-color: #ef4444 !important; }
+.thumbs img:focus-visible { outline-offset: 0; }
