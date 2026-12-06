@@ -1220,3 +1220,9 @@ body.sheet-open { overflow: hidden; }
 .dd-yes { background: #b91c1c; border: 0; color: #fff; }
 .dd-yes:hover { background: #991b1b; }
 .del-dlg.busy .dd-actions button { opacity: .6; pointer-events: none; }
+
+/* فوتر: روابط قانونية */
+.foot-legal { display: inline-flex; flex-wrap: wrap; gap: 6px 16px; }
+.foot-legal a { color: var(--muted); font-size: .875rem; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(255,255,255,.2); }
+.foot-legal a:hover { color: var(--text); }
+.gate-page footer { flex: 0 0 auto; }
