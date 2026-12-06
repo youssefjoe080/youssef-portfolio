@@ -311,6 +311,13 @@
 
     // ---------- init ----------
     function init() {
+      // صفحة من غير مودال البايك (البوابة الرئيسية): لينك #bike-N يروح لصفحة البايكات
+      const hasModal = !!$("#modal");
+      if (!hasModal) {
+        const toBike = () => { const mb = location.hash.match(/^#bike-(\d+)/); if (mb) { location.replace("bikes.html" + location.hash); return true; } };
+        if (toBike()) return;
+        window.addEventListener("hashchange", toBike);
+      }
       // روابط قديمة من الصفحة الواحدة (#bikes / #parts / #sell / #match) → الصفحة الجديدة
       const OLD = { "#bikes": "bikes.html", "#match": "bikes.html#match", "#parts": "parts.html", "#sell": "sell.html" };
       if ($("#home") && OLD[location.hash]) { location.replace(OLD[location.hash]); return; }
@@ -387,6 +394,32 @@
       tick(); setInterval(tick, 1000);
 
       const onBikes = !!$("#grid");
+      if (onBikes && !$("#bikesExtras")) {
+        // اتنقلوا من الرئيسية: «مش عارف تختار؟» + قسم السيفتي — أعلى صفحة البايكات
+        const ex = document.createElement("section");
+        ex.id = "bikesExtras"; ex.className = "bikes-extras";
+        ex.innerHTML = `<div class="container be-grid">
+          <button class="quiz-cta" type="button" data-quiz>
+            <span class="qc-icon">🎯</span>
+            <span><b>مش عارف تختار؟</b><small>جاوب على 6 أسئلة وأنا أطلعلك الأنسب ليك</small></span>
+            <span class="qc-arrow">←</span>
+          </button>
+          <a class="safety safety-sm" href="parts.html?cat=%D8%B3%D9%8A%D9%81%D8%AA%D9%8A">
+            <div class="sf-text">
+              <span class="sf-tag">🛡️ قبل ما تركب</span>
+              <h2>السيفتي أهم من <em>البايك</em></h2>
+              <p>خوذ LS2 بشهادة أمان ECE 22.06، جوانتيات بحماية مفاصل، وماسكات. البايك بيتعوض، إنت لأ.</p>
+              <span class="sf-cta">جهّز نفسك ←</span>
+            </div>
+            <div class="sf-pics" aria-hidden="true">
+              <img src="images/parts/335-1.jpg" alt="" loading="lazy" />
+              <img src="images/parts/332-1.jpg" alt="" loading="lazy" />
+              <img src="images/parts/344-1.jpg" alt="" loading="lazy" />
+            </div>
+          </a></div>`;
+        const ph = document.querySelector(".page-head");
+        if (ph) ph.after(ex);
+      }
       if (onBikes) {
       const pq = new URLSearchParams(location.search).get("q");
       if (pq) { state.q = pq; $("#q").value = pq; }
@@ -454,6 +487,7 @@
         sendWA(WHATSAPP, msg);
       });
 
+      if (!hasModal) { document.querySelectorAll("[data-wa]").forEach((a) => a.href = waLink(a.dataset.wa)); return; }
       $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeBike(); });
       document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeBike(); });
       window.addEventListener("popstate", () => {
