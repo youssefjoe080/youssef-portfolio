@@ -1051,3 +1051,9 @@ input.ltr { display: block; text-align: right; }
 .acc-item .ai-main small { line-height: 1.6; }
 .acc-out { color: var(--text); }
 .sell-done .sd-small { font-size: .82rem; margin-top: 4px; }
+.acc-google { width: 100%; max-width: 420px; justify-content: center; gap: 10px; background: #fff; color: #1f1f1f; border: 0; font-weight: 800; padding: 14px 16px; }
+.acc-google svg { width: 22px; height: 22px; }
+.acc-google:hover { background: #f1f1f1; }
+.acc-login .acc-msg { max-width: 420px; margin: 12px auto 0; }
+.acc-loading { text-align: center; color: var(--muted); padding: 60px 0; }
+.acc-demo { color: var(--text); }
