@@ -41,7 +41,9 @@
     };
 
     const $ = (s) => document.querySelector(s);
-    const waLink = (msg) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(decodeURIComponent(msg))}`;
+    // دالة الـ escape الوحيدة لأي نص بيتحط في HTML (سواء من المستخدم أو من bikes.js)
+    const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const waLink = (msg) => { let t = String(msg); try { t = decodeURIComponent(t); } catch (e) { /* نص فيه % عادي */ } return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(t)}`; };
     const title = (b) => `${b.brand} ${b.model}`;
     const fmt = (n) => n.toLocaleString("en-US");
     const norm = (s) => {
@@ -85,7 +87,7 @@
     function placeholder(b) {
       return `<div class="ph"><div>
         <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="42" r="10"/><circle cx="50" cy="42" r="10"/><path d="M14 42h14l8-14h10l4 14"/><path d="M36 28l-6-8h-6"/><path d="M44 20h6"/></svg>
-        <b>${title(b)}</b><small>الصور على واتساب — كود ${b.code}</small></div></div>`;
+        <b>${esc(title(b))}</b><small>الصور على واتساب — كود ${esc(b.code)}</small></div></div>`;
     }
     // يجرب لينكات بالترتيب لحد ما واحد يشتغل، وبعدها onFail
     function imgChain(urls, alt, onFail, opts = {}) {
@@ -104,7 +106,6 @@
     }
 
     // ---------- render ----------
-    const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     // حالة الرخصة من حقل license
     function licenseChip(lic) {
       const t = String(lic || "").trim();
@@ -127,11 +128,11 @@
         </div>
         <div class="card-body">
           ${VP[b.code] ? `<div class="vp-badge"><span class="vp-tag">💎 اختيارات YJ</span><span>${vpRange(VP[b.code])}</span></div>` : ""}
-          <div class="card-title"><h3>${title(b)}</h3><span class="year">${b.year || ""}</span></div>
+          <div class="card-title"><h3>${esc(title(b))}</h3><span class="year">${esc(b.year || "")}</span></div>
           <div class="specs">
-            <span>${b.cc}cc</span>
-            ${b.km !== "—" ? `<span>${b.km} كم</span>` : ""}
-            ${b.location !== "—" ? `<span>📍 ${b.location}</span>` : ""}
+            <span>${esc(b.cc)}cc</span>
+            ${b.km !== "—" ? `<span>${esc(b.km)} كم</span>` : ""}
+            ${b.location !== "—" ? `<span>📍 ${esc(b.location)}</span>` : ""}
             ${licenseChip(b.license)}
             ${b.needs ? `<span class="spec-money" title="${esc(b.needs)}">محتاج مصاريف</span>` : ""}
           </div>
@@ -172,7 +173,7 @@
       const grid = $("#grid");
       if (!grid) return;
       grid.innerHTML = "";
-      $("#count").innerHTML = `<b>${list.length}</b> بايك${state.q ? ` لـ "${state.q.replace(/</g, "")}"` : ""}`;
+      $("#count").innerHTML = `<b>${list.length}</b> بايك${state.q ? ` لـ "${esc(state.q)}"` : ""}`;
       if (!list.length) {
         grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><h3>مفيش نتيجة مطابقة دلوقتي</h3>
           <p>بس ممكن يكون عندي اللي بتدور عليه ومش متنزل. ابعتلي وأنا أدوّرلك.</p><br/>
@@ -244,7 +245,7 @@
         <button class="close" aria-label="إغلاق">×</button>
         <div><span class="pill pill-code" style="position:static;display:inline-block">#${b.code}</span>
           ${b.status !== "available" ? `<span class="pill pill-status ${b.status}" style="position:static;display:inline-block">${b.status === "sold" ? "اتباع" : "محجوز"}</span>` : ""}</div>
-        <h2>${title(b)} ${b.year || ""}</h2>
+        <h2>${esc(title(b))} ${esc(b.year || "")}</h2>
         <div class="modal-price">${b.was ? `<s class="was">${fmt(b.was)}</s>` : ""}<b>${fmt(b.price)}</b><small>ألف جنيه — قابل للتفاوض</small></div>
         ${b.was ? `<div class="sale-note">🔥 عرض لفترة محدودة — باقي <b data-countdown="${b.saleUntil}">—</b></div>` : ""}
         ${VP[b.code] ? `<div class="vp-box">
@@ -257,14 +258,14 @@
           ${b.report ? `<a class="vp-report" href="${esc(b.report)}" target="_blank" rel="noopener"><img src="${esc(b.report)}" alt="تقرير الفحص — كود ${b.code}" loading="lazy" /><span>تقرير الفحص — اضغط للتكبير</span></a>` : ""}
         </div>` : ""}
         <div class="kv">
-          <div><small>الموديل</small><b>${b.year || "—"}</b></div>
-          <div><small>السعة</small><b>${b.cc}cc</b></div>
-          <div><small>العداد</small><b>${b.km}</b></div>
-          <div><small>النوع</small><b>${TYPES[b.type]}</b></div>
-          <div style="grid-column:1/-1"><small>مكان المعاينة</small><b>${b.location}</b></div>
-          <div style="grid-column:1/-1"><small>الرخصة</small><b>${b.license}</b></div>
+          <div><small>الموديل</small><b>${esc(b.year || "—")}</b></div>
+          <div><small>السعة</small><b>${esc(b.cc)}cc</b></div>
+          <div><small>العداد</small><b>${esc(b.km)}</b></div>
+          <div><small>النوع</small><b>${esc(TYPES[b.type] || "")}</b></div>
+          <div style="grid-column:1/-1"><small>مكان المعاينة</small><b>${esc(b.location)}</b></div>
+          <div style="grid-column:1/-1"><small>الرخصة</small><b>${esc(b.license)}</b></div>
         </div>
-        <ul class="feat">${b.features.map((f) => `<li>${f}</li>`).join("")}</ul>
+        <ul class="feat">${(b.features || []).map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
         <div class="modal-actions">
           <a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(msg)}">اسأل عن البايك ده على واتساب</a>
           <button class="btn btn-ghost" id="share" title="مشاركة">مشاركة</button>
@@ -453,7 +454,7 @@
       }
       const brandSel = $("#brand");
       brandSel.innerHTML = `<option value="">كل الماركات</option>` +
-        [...new Set(bikes.map((b) => b.brand))].map((b) => `<option value="${b}">${b}</option>`).join("");
+        [...new Set(bikes.map((b) => b.brand))].map((b) => `<option value="${esc(b)}">${esc(b)}</option>`).join("");
       brandSel.onchange = (e) => { state.brand = e.target.value; render(); };
       $("#budget").onchange = (e) => { state.budget = e.target.value; render(); };
       $("#sort").onchange = (e) => { state.sort = e.target.value; render(); };

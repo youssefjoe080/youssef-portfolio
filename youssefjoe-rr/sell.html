@@ -224,7 +224,7 @@
         let done = document.getElementById("sellDone");
         if (!done) { done = document.createElement("div"); done.id = "sellDone"; done.className = "sell-done"; f.after(done); }
         done.innerHTML = `<div class="sd-ico">✓</div>
-          <h3>شكرًا يا ${d.name.trim().split(/\s+/)[0].replace(/[<>&"']/g, "")}!</h3>
+          <h3>شكرًا يا ${esc(d.name.trim().split(/\s+/)[0])}!</h3>
           <p>فتحنالك واتساب والرسالة مكتوبة فيها كل بيانات البايك. دوس «إرسال» وابعت الصور في نفس الشات، ونرد عليك في أسرع وقت.</p>
           <p class="sd-small">واتساب ما فتحش؟ دوس الزرار ده:</p>
           <button class="btn btn-wa" type="button" id="sellWA">كلمنا على واتساب</button>
