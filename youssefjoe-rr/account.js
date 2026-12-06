@@ -1,42 +1,49 @@
 // ====== حسابي (/account) ======
 // كل الإدخال يدوي. مفيش ربط بأي خدمة تانية.
-// - الدخول بحساب Google عن طريق Supabase (مجاني). الإعدادات في account-config.js.
-//   لو الإعدادات فاضية: زرار جوجل بيقول «لسه بيتجهز» والحساب التجريبي شغال عادي.
+// - الدخول بحساب Google عن طريق Supabase (مجاني).
+//   المفاتيح بتيجي من متغيرات البيئة في Vercel عن طريق /api/config:
+//     NEXT_PUBLIC_SUPABASE_URL  و  NEXT_PUBLIC_SUPABASE_ANON_KEY
+//   لو مش موجودين: زرار جوجل بيبقى مقفول ومكتوب تحته «الدخول بجوجل هيتفعل قريب».
 // - بيانات كل مستخدم في جدول rider_data (صف واحد لكل مستخدم) — شوف supabase/rider_data.sql
-// - الحساب التجريبي: account.html?demo=1 أو زرار «جرّب حساب تجريبي» — بياناته ثابتة والتعديل عليه مش بيتحفظ.
+// - الحساب التجريبي: /account?demo=1 أو زرار «جرّب حساب تجريبي» — بياناته ثابتة والتعديل عليه مش بيتحفظ.
 (function () {
-  const CFG = window.YJ_SUPABASE || {};
-  const READY = !!(CFG.url && CFG.anonKey && window.supabase);
-  const sb = READY ? window.supabase.createClient(CFG.url, CFG.anonKey) : null;
   const root = document.getElementById("acc");
   if (!root) return;
+  const SB_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
 
   const TYPES = ["تغيير زيت", "فلتر", "فرامل", "تجديد رخصة", "كاوتش", "جنزير", "بطارية", "صيانة عامة"];
   const ICON = { "تغيير زيت": "🛢️", "فلتر": "🧽", "فرامل": "🛑", "تجديد رخصة": "📄", "كاوتش": "🛞", "جنزير": "⛓️", "بطارية": "🔋", "صيانة عامة": "🔧" };
   const SOON = [
-    ["🧾", "سجل صيانة موثّق من YJ", "كل صيانة بتتعمل عندنا تتسجل وتتختم — بتفرق في سعر البيع."],
+    ["🧾", "سجل صيانة موثّق من YJ", "كل صيانة عندنا تتسجل وتتختم، وبتفرق في سعر البيع."],
     ["🗺️", "خريطة ميكانيكية متعاقدين", "ميكانيكية موثوقين قريبين منك بأسعار واضحة."],
-    ["🔧", "قطع الغيار المتاحة عندنا", "تعرف القطعة اللي محتاجها موجودة عندنا ولا لأ."],
-    ["📍", "تسجيل المشاوير وتحليل الرحلة", "سجّل مشاويرك واعرف استهلاكك وطريقة سواقتك."],
+    ["🔧", "قطع الغيار المتاحة عندنا", "تعرف القطعة اللي محتاجها موجودة ولا لأ."],
+    ["📍", "تسجيل المشاوير وتحليل الرحلة", "سجّل مشاويرك واعرف طريقة سواقتك."],
   ];
 
   // ---------- helpers ----------
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const digits = (s) => String(s || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
   const num = (s) => { const n = parseInt(digits(s).replace(/[^\d]/g, ""), 10); return isNaN(n) ? null : n; };
-  const fmtKm = (n) => (n == null ? "—" : Number(n).toLocaleString("en-US") + " كم");
+  const fmtKm = (n) => (n == null ? "—" : `<span class="ltr">${Number(n).toLocaleString("en-US")}</span> كم`);
   const uid = () => Math.random().toString(36).slice(2, 9);
-  const iso = (d) => d.toISOString().slice(0, 10);
+  const iso = (d) => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 10); };
+  const today = () => iso(new Date());
   const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
-  const fmtDate = (s) => { if (!s) return "—"; const [y, m, d] = s.split("-"); return `<span class="ltr">${+d}/${+m}/${y}</span>`; };
-  const daysLeft = (s) => Math.round((new Date(s + "T00:00:00") - new Date(iso(new Date()) + "T00:00:00")) / 86400000);
+  const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+  const fmtDate = (s) => { if (!s) return "—"; const [y, m, d] = s.split("-").map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
+  const daysLeft = (s) => Math.round((new Date(s + "T00:00:00") - new Date(today() + "T00:00:00")) / 86400000);
+  const daysTxt = (n) => (n === 0 ? "النهارده" : n === 1 ? "بكرة" : n === 2 ? "بعد يومين" : n <= 10 ? `بعد ${n} أيام` : `بعد ${n} يوم`);
+  const lateTxt = (n) => (n === 1 ? "متأخر يوم" : n === 2 ? "متأخر يومين" : n <= 10 ? `متأخر ${n} أيام` : `متأخر ${n} يوم`);
   const toastMsg = (t) => { if (typeof toast === "function") toast(t); };
+  const loadScript = (src) => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
 
   // ---------- state ----------
-  let user = null;   // مستخدم جوجل الحالي
-  let mine = null;   // بياناته من rider_data
-  let demo = null;   // الحساب التجريبي — في الذاكرة بس
-  let loading = READY;
+  let sb = null;          // Supabase client (لو المفاتيح موجودة)
+  let cfgState = "loading"; // loading | ready | off
+  let user = null;        // مستخدم جوجل الحالي
+  let mine = null;        // بياناته من rider_data
+  let demo = null;        // الحساب التجريبي — في الذاكرة بس
+  let busy = true;        // بنحمّل الإعدادات/بيانات المستخدم
   const empty = () => ({ bikes: [], due: [], log: [] });
 
   async function loadMine() {
@@ -46,7 +53,7 @@
   }
   async function saveMine() {
     const { error } = await sb.from("rider_data").upsert({ user_id: user.id, data: mine, updated_at: new Date().toISOString() });
-    if (error) { console.warn("[account] save", error.message); toastMsg("ما اتحفظش — اتأكد من النت وجرّب تاني"); }
+    if (error) { console.warn("[account] save", error.message); toastMsg("ما اتحفظش، اتأكد من النت وجرّب تاني"); }
   }
 
   function demoData() {
@@ -59,7 +66,7 @@
         { id: uid(), bikeId, type: "تجديد رخصة", date: addDays(75), km: null },
       ],
       log: [
-        { id: uid(), bikeId, date: addDays(-60), type: "تغيير زيت", km: 29000, notes: "زيت 10W-40 + فلتر زيت" },
+        { id: uid(), bikeId, date: addDays(-60), type: "تغيير زيت", km: 29000, notes: "زيت + فلتر زيت" },
         { id: uid(), bikeId, date: addDays(-95), type: "كاوتش", km: 27800, notes: "فردة قدام جديدة" },
       ],
     };
@@ -68,139 +75,220 @@
   const data = () => demo || (user && mine) || null;
   const commit = () => { if (!isDemo() && user) saveMine(); render(); };
 
+  // ---------- bottom sheet (إضافة) ----------
+  let sheet;
+  function openSheet(title, inner, onSubmit) {
+    if (!sheet) {
+      sheet = document.createElement("div");
+      sheet.className = "acc-sheet";
+      sheet.innerHTML = `<div class="as-panel" role="dialog" aria-modal="true"><div class="as-grab" aria-hidden="true"></div><div class="as-head"><b></b><button type="button" class="as-x" aria-label="قفل">×</button></div><form class="form as-form" novalidate></form></div>`;
+      document.body.appendChild(sheet);
+      sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(); });
+      sheet.querySelector(".as-x").onclick = closeSheet;
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
+    }
+    sheet.querySelector(".as-head b").textContent = title;
+    const f = sheet.querySelector(".as-form");
+    f.innerHTML = inner + `<button class="btn btn-primary as-save" type="submit">حفظ</button>`;
+    f.onsubmit = (e) => { e.preventDefault(); const v = Object.fromEntries(new FormData(f).entries()); if (onSubmit(v, f) !== false) { closeSheet(); commit(); } };
+    document.body.classList.add("sheet-open");
+    requestAnimationFrame(() => sheet.classList.add("open"));
+    setTimeout(() => { const first = f.querySelector("input:not([type=date]),select"); if (first && matchMedia("(min-width: 700px)").matches) first.focus(); }, 250);
+  }
+  function closeSheet() { if (!sheet) return; sheet.classList.remove("open"); document.body.classList.remove("sheet-open"); }
+
+  const typeOptions = (sel) => TYPES.map((t) => `<option${t === sel ? " selected" : ""}>${t}</option>`).join("");
+  const bikeOptions = (d) => d.bikes.map((b) => `<option value="${b.id}">${esc(b.model)} ${esc(b.year || "")}</option>`).join("");
+  const bikeField = (d) => (d.bikes.length > 1 ? `<label>الموتوسيكل<select name="bikeId">${bikeOptions(d)}</select></label>` : `<input type="hidden" name="bikeId" value="${d.bikes[0] ? d.bikes[0].id : ""}" />`);
+
+  function addBike() {
+    openSheet("ضيف موتوسيكلك", `
+      <label>الموديل<input name="model" required maxlength="60" placeholder="مثال: Honda Hornet 600" autocomplete="off" /></label>
+      <div class="row">
+        <label>السنة<input name="year" inputmode="numeric" maxlength="4" placeholder="2008" class="ltr" /></label>
+        <label>العداد دلوقتي<input name="km" inputmode="numeric" maxlength="9" placeholder="اختياري" class="ltr" /></label>
+      </div>
+      <label>رقم اللوحة<input name="plate" maxlength="20" placeholder="اختياري" /></label>`, (v, f) => {
+      if (!v.model.trim()) { toastMsg("اكتب الموديل"); f.model.focus(); return false; }
+      const d = data(), y = num(v.year);
+      d.bikes.push({ id: uid(), model: v.model.trim(), year: y ? String(y) : "", plate: v.plate.trim(), km: num(v.km) });
+      toastMsg("اتضاف الموتوسيكل ✓");
+    });
+  }
+  function addDue() {
+    const d = data();
+    openSheet("ميعاد صيانة جاي", `
+      <div class="chips-pick" role="radiogroup">${["تغيير زيت", "فلتر", "فرامل", "تجديد رخصة"].map((t, i) => `<label class="pick"><input type="radio" name="type" value="${t}"${i ? "" : " checked"} /><span>${ICON[t]} ${t}</span></label>`).join("")}
+        <label class="pick pick-more"><select name="typeMore" aria-label="نوع تاني"><option value="">تاني…</option>${TYPES.slice(4).map((t) => `<option>${t}</option>`).join("")}</select></label></div>
+      ${bikeField(d)}
+      <div class="row">
+        <label>التاريخ<input name="date" type="date" required value="${addDays(30)}" /></label>
+        <label>عند عداد<input name="km" inputmode="numeric" maxlength="9" placeholder="اختياري" class="ltr" /></label>
+      </div>`, (v) => {
+      if (!v.date) { toastMsg("اختار التاريخ"); return false; }
+      d.due.push({ id: uid(), bikeId: v.bikeId, type: v.typeMore || v.type, date: v.date, km: num(v.km) });
+      toastMsg("اتضاف الميعاد ✓");
+    });
+  }
+  function addLog(prefType, dueId) {
+    const d = data();
+    openSheet("سجّل صيانة", `
+      <div class="row">
+        <label>النوع<select name="type">${typeOptions(prefType || "تغيير زيت")}</select></label>
+        <label>التاريخ<input name="date" type="date" required value="${today()}" /></label>
+      </div>
+      ${bikeField(d)}
+      <label>الكيلومترات<input name="km" inputmode="numeric" maxlength="9" placeholder="مثال: 29000" class="ltr" /></label>
+      <label>ملاحظات<textarea name="notes" maxlength="300" placeholder="اتغير إيه؟ عند مين؟ بكام؟"></textarea></label>`, (v) => {
+      if (!v.date) { toastMsg("اختار التاريخ"); return false; }
+      const km = num(v.km);
+      d.log.push({ id: uid(), bikeId: v.bikeId, date: v.date, type: v.type, km, notes: v.notes.trim() });
+      const b = d.bikes.find((x) => x.id === v.bikeId);
+      if (b && km != null && (b.km == null || km > b.km)) b.km = km; // آخر عداد معروف
+      if (dueId) d.due = d.due.filter((x) => x.id !== dueId);       // الميعاد اتعمل خلاص
+      toastMsg("اتسجلت الصيانة ✓");
+    });
+  }
+
   // ---------- views ----------
   const G_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2A11.9 11.9 0 0 1 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>`;
-  function viewLogin(msg) {
-    root.innerHTML = `
-      <section class="acc-login">
-        <span class="acc-kicker">حسابي</span>
-        <h1>ادخل بحسابك</h1>
-        <p class="acc-sub">تابع موتوسيكلاتك ومواعيد الصيانة وسجل الصيانة في مكان واحد.</p>
-        <button class="btn acc-google" type="button" id="gLogin">${G_ICON}<span>ادخل بحساب جوجل</span></button>
-        ${msg ? `<p class="acc-msg">${msg}</p>` : ""}
-        <p class="acc-fine">بضغطة واحدة، من غير باسورد ومن غير كود.</p>
-        <div class="acc-or"><span>أو</span></div>
-        <button class="btn btn-ghost acc-demo" type="button" id="tryDemo">جرّب حساب تجريبي</button>
-        <p class="acc-fine">الحساب التجريبي فيه موتوسيكل و3 مواعيد صيانة عشان تشوف الشكل من غير تسجيل.</p>
-      </section>
-      ${soonSection()}`;
-    document.getElementById("gLogin").onclick = async () => {
-      if (!READY) return viewLogin("الدخول بجوجل لسه بيتجهز وهيتفعّل قريب. لحد ما يتفعّل تقدر تجرّب الحساب التجريبي.");
-      const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } });
-      if (error) viewLogin("حصلت مشكلة في الدخول. جرّب تاني.");
-    };
-    document.getElementById("tryDemo").onclick = startDemo;
-  }
-  function viewLoading() { root.innerHTML = `<p class="acc-loading">بنجهّز حسابك…</p>`; }
+  const BIKE_SVG = `<span class="emo">🏍️</span>`;
 
   function soonSection() {
     return `<section class="acc-sec acc-soon">
-      <h2>شغالين عليها</h2>
+      <div class="acc-head"><h2>شغالين عليها</h2></div>
       <div class="soon-grid">${SOON.map(([i, t, d]) => `
         <div class="soon-card" aria-disabled="true"><span class="soon-badge">قريبًا</span><span class="soon-ico">${i}</span><b>${t}</b><small>${d}</small></div>`).join("")}
       </div></section>`;
   }
 
-  function bikeName(d, id) { const b = d.bikes.find((x) => x.id === id); return b ? `<span class="ltr">${esc(b.model)}${b.year ? " " + esc(b.year) : ""}</span>` : "—"; }
-  function bikeOptions(d) { return d.bikes.map((b) => `<option value="${b.id}">${esc(b.model)} ${esc(b.year || "")}</option>`).join(""); }
-  const typeOptions = (sel) => TYPES.map((t) => `<option${t === sel ? " selected" : ""}>${t}</option>`).join("");
+  function viewLogin() {
+    const on = cfgState === "ready";
+    root.innerHTML = `
+      <section class="acc-login">
+        <div class="al-badge" aria-hidden="true">${BIKE_SVG}</div>
+        <h1>حسابك على <span>YJ</span></h1>
+        <p class="acc-sub">موتوسيكلاتك، مواعيد الصيانة الجاية، وسجل الصيانة كله في مكان واحد.</p>
+        <ul class="al-perks">
+          <li><span>🗓️</span>نفكّرك بميعاد الزيت والرخصة</li>
+          <li><span>🧾</span>سجل صيانة يرفع سعر بايكك وقت البيع</li>
+        </ul>
+        <button class="btn acc-google" type="button" id="gLogin"${on ? "" : " disabled aria-disabled=\"true\""}>${G_ICON}<span>ادخل بحساب جوجل</span></button>
+        <p class="acc-fine al-note">${cfgState === "loading" ? "&nbsp;" : on ? "بضغطة واحدة، من غير باسورد." : "الدخول بجوجل هيتفعل قريب"}</p>
+        <div class="acc-or"><span>أو</span></div>
+        <button class="btn acc-demo" type="button" id="tryDemo">شوف حساب تجريبي</button>
+      </section>
+      ${soonSection()}`;
+    document.getElementById("gLogin").onclick = async () => {
+      if (!on) return;
+      const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + "/account" } });
+      if (error) toastMsg("حصلت مشكلة في الدخول، جرّب تاني");
+    };
+    document.getElementById("tryDemo").onclick = startDemo;
+  }
+  function viewLoading() { root.innerHTML = `<div class="acc-loading"><span class="spin" aria-hidden="true"></span>بنجهّز حسابك…</div>`; }
+
+  function topBar() {
+    const meta = (user && user.user_metadata) || {};
+    const name = isDemo() ? "زائر" : String(meta.full_name || meta.name || "").split(" ")[0];
+    const avatar = !isDemo() && meta.avatar_url ? `<img src="${esc(meta.avatar_url)}" alt="" referrerpolicy="no-referrer" />` : `<span>${esc((name || "Y").slice(0, 1))}</span>`;
+    return `<section class="acc-top">
+        <div class="at-av" aria-hidden="true">${avatar}</div>
+        <div class="at-hi"><small>${isDemo() ? "حساب تجريبي" : "أهلًا بيك"}</small><b>${name ? `أهلًا يا ${esc(name)}` : "أهلًا بيك"}</b></div>
+        <button class="at-out" type="button" id="logout" title="${isDemo() ? "اخرج من التجربة" : "تسجيل خروج"}" aria-label="${isDemo() ? "اخرج من التجربة" : "تسجيل خروج"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg></button>
+      </section>
+      ${isDemo() ? `<p class="acc-banner">ده حساب تجريبي للعرض، أي تعديل هنا مش بيتحفظ.</p>` : ""}`;
+  }
+
+  // حساب حقيقي فاضي: أول حاجة «ضيف موتوسيكلك»
+  function viewOnboard() {
+    root.innerHTML = `${topBar()}
+      <section class="acc-onboard">
+        <div class="ob-ico" aria-hidden="true">${BIKE_SVG}</div>
+        <h1>ضيف موتوسيكلك</h1>
+        <p>اكتب الموديل والسنة، وبعدها تقدر تحط مواعيد الزيت والرخصة وتسجّل كل صيانة بتعملها.</p>
+        <button class="btn btn-primary ob-btn" type="button" id="obAdd">+ ضيف موتوسيكلك</button>
+        <small>بياخد أقل من دقيقة</small>
+      </section>`;
+    document.getElementById("obAdd").onclick = addBike;
+    bindLogout();
+  }
+
+  function dueState(x) {
+    if (!x.date) return { cls: "", txt: "" };
+    const n = daysLeft(x.date);
+    if (n < 0) return { cls: "late", txt: lateTxt(-n) };
+    if (n <= 14) return { cls: "near", txt: daysTxt(n) };
+    return { cls: "ok", txt: daysTxt(n) };
+  }
 
   function viewDash() {
     const d = data();
-    const meta = (user && user.user_metadata) || {};
-    const who = isDemo() ? `<span class="acc-chip">حساب تجريبي</span>` : esc(meta.full_name || meta.name || user.email || "");
+    const bikeName = (id) => { const b = d.bikes.find((x) => x.id === id); return b ? `<span class="ltr">${esc(b.model)}</span>` : "—"; };
+    const multi = d.bikes.length > 1;
     const due = [...d.due].sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
     const log = [...d.log].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-    const hasBikes = d.bikes.length > 0;
+    const next = due[0];
+    const ns = next ? dueState(next) : null;
 
-    root.innerHTML = `
-      <section class="acc-top">
-        <div><span class="acc-kicker">حسابي</span><h1>أهلًا${!isDemo() && (user.user_metadata || {}).full_name ? " يا " + esc(String(user.user_metadata.full_name).split(" ")[0]) : " بيك"}</h1><div class="acc-who">${who}</div></div>
-        <button class="btn btn-ghost acc-out" type="button" id="logout">${isDemo() ? "اخرج من التجربة" : "تسجيل خروج"}</button>
+    root.innerHTML = `${topBar()}
+      ${next ? `<section class="acc-next ${ns.cls}">
+        <small>الميعاد الجاي</small>
+        <div class="an-row">
+          <span class="an-ico" aria-hidden="true">${ICON[next.type] || "🔧"}</span>
+          <div class="an-main"><b>${esc(next.type)}</b><span>${fmtDate(next.date)}${next.km != null ? ` · عند ${fmtKm(next.km)}` : ""}${multi ? ` · ${bikeName(next.bikeId)}` : ""}</span></div>
+          <span class="an-when">${ns.txt}</span>
+        </div>
+        <button class="an-done" type="button" data-done="${next.id}">✓ عملتها، سجّلها</button>
+      </section>` : ""}
+
+      <section class="acc-sec">
+        <div class="acc-head"><h2>موتوسيكلاتي</h2><button class="acc-add" type="button" id="addBike">+ ضيف</button></div>
+        <div class="garage">${d.bikes.map((b) => `
+          <div class="g-card">
+            <span class="g-ico" aria-hidden="true">${BIKE_SVG}</span>
+            <div class="g-main"><b class="ltr">${esc(b.model)}</b>
+              <div class="g-chips">${b.year ? `<span>موديل <span class="ltr">${esc(b.year)}</span></span>` : ""}${b.km != null ? `<span>العداد ${fmtKm(b.km)}</span>` : ""}${b.plate ? `<span>لوحة ${esc(b.plate)}</span>` : ""}</div>
+            </div>
+            <button class="ai-del" type="button" data-del="bikes" data-id="${b.id}" aria-label="امسح الموتوسيكل">×</button>
+          </div>`).join("")}</div>
       </section>
-      ${isDemo() ? `<p class="acc-banner">ده حساب تجريبي للعرض — أي تعديل هنا مش بيتحفظ.</p>` : ""}
+
+      <section class="acc-sec">
+        <div class="acc-head"><h2>مواعيد الصيانة الجاية</h2><button class="acc-add" type="button" id="addDue">+ ميعاد</button></div>
+        ${due.length ? `<div class="acc-list">${due.map((x) => { const st = dueState(x); return `
+          <div class="acc-item">
+            <span class="ai-ico" aria-hidden="true">${ICON[x.type] || "🔧"}</span>
+            <div class="ai-main"><b>${esc(x.type)}</b><small>${fmtDate(x.date)}${x.km != null ? ` · عند ${fmtKm(x.km)}` : ""}${multi ? ` · ${bikeName(x.bikeId)}` : ""}</small></div>
+            ${st.txt ? `<span class="due-tag ${st.cls}">${st.txt}</span>` : ""}
+            <button class="ai-del" type="button" data-del="due" data-id="${x.id}" aria-label="امسح">×</button>
+          </div>`; }).join("")}</div>` : `<button class="acc-empty" type="button" id="addDue2">+ ضيف ميعاد الزيت أو الرخصة الجاية</button>`}
+      </section>
+
+      <section class="acc-sec">
+        <div class="acc-head"><h2>سجل الصيانة</h2><button class="acc-add" type="button" id="addLog">+ سجّل</button></div>
+        ${log.length ? `<ol class="timeline">${log.map((x) => `
+          <li>
+            <span class="tl-dot" aria-hidden="true">${ICON[x.type] || "🔧"}</span>
+            <div class="tl-body"><div class="tl-top"><b>${esc(x.type)}</b><button class="ai-del" type="button" data-del="log" data-id="${x.id}" aria-label="امسح">×</button></div>
+              <small>${fmtDate(x.date)}${x.km != null ? ` · ${fmtKm(x.km)}` : ""}${multi ? ` · ${bikeName(x.bikeId)}` : ""}</small>
+              ${x.notes ? `<p>${esc(x.notes)}</p>` : ""}</div>
+          </li>`).join("")}</ol>` : `<button class="acc-empty" type="button" id="addLog2">+ سجّل أول صيانة عملتها</button>`}
+      </section>
 
       <section class="acc-sub-card">
+        <span class="sc-ico" aria-hidden="true">⭐</span>
         <div><small>حالة الاشتراك</small><b>مش مفعل</b></div>
-        <span class="sub-dot" aria-hidden="true"></span>
-      </section>
-
-      <section class="acc-sec">
-        <div class="acc-head"><h2>🏍️ موتوسيكلاتي</h2><button class="acc-add" type="button" data-open="bikeForm">+ ضيف موتوسيكل</button></div>
-        ${hasBikes ? `<div class="acc-list">${d.bikes.map((b) => `
-          <div class="acc-item bike-item">
-            <div class="ai-main"><b class="ltr-name">${esc(b.model)}</b><small>موديل ${esc(b.year || "—")}${b.plate ? ` · لوحة ${esc(b.plate)}` : ""}${b.km != null ? ` · العداد ${fmtKm(b.km)}` : ""}</small></div>
-            <button class="ai-del" type="button" data-del="bikes" data-id="${b.id}" aria-label="امسح">×</button>
-          </div>`).join("")}</div>` : `<p class="acc-empty">لسه مضفتش موتوسيكل.</p>`}
-        <form class="form acc-mini" id="bikeForm" hidden>
-          <div class="row">
-            <label>الموديل<input name="model" required maxlength="60" placeholder="مثال: Honda Hornet 600" /></label>
-            <label>السنة<input name="year" inputmode="numeric" maxlength="4" placeholder="2008" class="ltr" /></label>
-          </div>
-          <div class="row">
-            <label>رقم اللوحة (اختياري)<input name="plate" maxlength="20" placeholder="اختياري" /></label>
-            <label>العداد دلوقتي (اختياري)<input name="km" inputmode="numeric" maxlength="9" placeholder="مثال: 29500" class="ltr" /></label>
-          </div>
-          <div class="acc-actions"><button class="btn btn-primary" type="submit">حفظ</button><button class="acc-link" type="button" data-close="bikeForm">إلغاء</button></div>
-        </form>
-      </section>
-
-      <section class="acc-sec">
-        <div class="acc-head"><h2>🗓️ مواعيد الصيانة الجاية</h2>${hasBikes ? `<button class="acc-add" type="button" data-open="dueForm">+ ضيف ميعاد</button>` : ""}</div>
-        ${due.length ? `<div class="acc-list">${due.map((x) => {
-          const left = x.date ? daysLeft(x.date) : null;
-          const st = left == null ? "" : left < 0 ? `<span class="due-tag late">متأخر ${-left} يوم</span>` : left <= 14 ? `<span class="due-tag near">باقي ${left} يوم</span>` : `<span class="due-tag">باقي ${left} يوم</span>`;
-          return `<div class="acc-item">
-            <span class="ai-ico">${ICON[x.type] || "🔧"}</span>
-            <div class="ai-main"><b>${esc(x.type)}</b><small>${fmtDate(x.date)}${x.km != null ? ` · عند ${fmtKm(x.km)}` : ""} · ${bikeName(d, x.bikeId)}</small></div>
-            ${st}
-            <button class="ai-del" type="button" data-del="due" data-id="${x.id}" aria-label="امسح">×</button>
-          </div>`; }).join("")}</div>` : `<p class="acc-empty">${hasBikes ? "مفيش مواعيد. ضيف ميعاد الزيت أو الرخصة الجاية." : "ضيف موتوسيكل الأول عشان تحط مواعيد الصيانة."}</p>`}
-        <form class="form acc-mini" id="dueForm" hidden>
-          <div class="row">
-            <label>النوع<select name="type">${typeOptions("تغيير زيت")}</select></label>
-            <label>الموتوسيكل<select name="bikeId">${bikeOptions(d)}</select></label>
-          </div>
-          <div class="row">
-            <label>التاريخ<input name="date" type="date" required /></label>
-            <label>عند عداد (اختياري)<input name="km" inputmode="numeric" maxlength="9" placeholder="مثال: 32000" class="ltr" /></label>
-          </div>
-          <div class="acc-actions"><button class="btn btn-primary" type="submit">حفظ</button><button class="acc-link" type="button" data-close="dueForm">إلغاء</button></div>
-        </form>
-      </section>
-
-      <section class="acc-sec">
-        <div class="acc-head"><h2>🧾 سجل الصيانة</h2>${hasBikes ? `<button class="acc-add" type="button" data-open="logForm">+ سجّل صيانة</button>` : ""}</div>
-        ${log.length ? `<div class="acc-list">${log.map((x) => `
-          <div class="acc-item">
-            <span class="ai-ico">${ICON[x.type] || "🔧"}</span>
-            <div class="ai-main"><b>${esc(x.type)}</b><small>${fmtDate(x.date)}${x.km != null ? ` · ${fmtKm(x.km)}` : ""} · ${bikeName(d, x.bikeId)}</small>${x.notes ? `<p class="ai-notes">${esc(x.notes)}</p>` : ""}</div>
-            <button class="ai-del" type="button" data-del="log" data-id="${x.id}" aria-label="امسح">×</button>
-          </div>`).join("")}</div>` : `<p class="acc-empty">لسه مفيش صيانة متسجلة.</p>`}
-        <form class="form acc-mini" id="logForm" hidden>
-          <div class="row">
-            <label>التاريخ<input name="date" type="date" required /></label>
-            <label>النوع<select name="type">${typeOptions("تغيير زيت")}</select></label>
-          </div>
-          <div class="row">
-            <label>الكيلومترات<input name="km" inputmode="numeric" maxlength="9" placeholder="مثال: 29000" class="ltr" /></label>
-            <label>الموتوسيكل<select name="bikeId">${bikeOptions(d)}</select></label>
-          </div>
-          <label>ملاحظات<textarea name="notes" maxlength="300" placeholder="مثال: زيت 10W-40 + فلتر"></textarea></label>
-          <div class="acc-actions"><button class="btn btn-primary" type="submit">حفظ</button><button class="acc-link" type="button" data-close="logForm">إلغاء</button></div>
-        </form>
       </section>
 
       ${soonSection()}`;
 
-    // open/close the add forms
-    root.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => {
-      const f = document.getElementById(b.dataset.open); f.hidden = false;
-      const dt = f.querySelector('input[type="date"]'); if (dt && !dt.value) dt.value = iso(new Date());
-      f.querySelector("input,select").focus();
-    });
-    root.querySelectorAll("[data-close]").forEach((b) => b.onclick = () => { document.getElementById(b.dataset.close).hidden = true; });
-    // delete
+    document.getElementById("addBike").onclick = addBike;
+    document.getElementById("addDue").onclick = addDue;
+    document.getElementById("addLog").onclick = () => addLog();
+    const a2 = document.getElementById("addDue2"); if (a2) a2.onclick = addDue;
+    const l2 = document.getElementById("addLog2"); if (l2) l2.onclick = () => addLog();
+    root.querySelectorAll("[data-done]").forEach((b) => b.onclick = () => { const x = d.due.find((y) => y.id === b.dataset.done); if (x) addLog(x.type, x.id); });
     root.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => {
       const list = b.dataset.del, id = b.dataset.id;
       if (!confirm(list === "bikes" ? "تمسح الموتوسيكل ده ومواعيده وسجله؟" : "تمسح ده؟")) return;
@@ -208,46 +296,43 @@
       if (list === "bikes") { d.due = d.due.filter((x) => x.bikeId !== id); d.log = d.log.filter((x) => x.bikeId !== id); }
       commit();
     });
-    // add
-    const onAdd = (id, fn) => { const f = document.getElementById(id); f.addEventListener("submit", (e) => { e.preventDefault(); const v = Object.fromEntries(new FormData(f).entries()); if (fn(v) !== false) commit(); }); };
-    onAdd("bikeForm", (v) => {
-      if (!v.model.trim()) { toastMsg("اكتب الموديل"); return false; }
-      const y = num(v.year);
-      d.bikes.push({ id: uid(), model: v.model.trim(), year: y ? String(y) : "", plate: v.plate.trim(), km: num(v.km) });
-      toastMsg("اتضاف الموتوسيكل ✓");
-    });
-    onAdd("dueForm", (v) => {
-      if (!v.date) { toastMsg("اختار التاريخ"); return false; }
-      d.due.push({ id: uid(), bikeId: v.bikeId, type: v.type, date: v.date, km: num(v.km) });
-      toastMsg("اتضاف الميعاد ✓");
-    });
-    onAdd("logForm", (v) => {
-      if (!v.date) { toastMsg("اختار التاريخ"); return false; }
-      const km = num(v.km);
-      d.log.push({ id: uid(), bikeId: v.bikeId, date: v.date, type: v.type, km, notes: v.notes.trim() });
-      const b = d.bikes.find((x) => x.id === v.bikeId);
-      if (b && km != null && (b.km == null || km > b.km)) b.km = km; // آخر عداد معروف
-      toastMsg("اتسجلت الصيانة ✓");
-    });
+    bindLogout();
+  }
+
+  function bindLogout() {
     document.getElementById("logout").onclick = async () => {
       if (isDemo()) { demo = null; history.replaceState(null, "", location.pathname); }
-      else { await sb.auth.signOut(); user = null; mine = null; }
-      render();
+      else { try { await sb.auth.signOut(); } catch (e) { /* ignore */ } user = null; mine = null; }
+      render(); window.scrollTo(0, 0);
     };
   }
 
   function startDemo() { demo = demoData(); history.replaceState(null, "", location.pathname + "?demo=1"); render(); window.scrollTo(0, 0); }
-  function render() { if (data()) viewDash(); else if (loading) viewLoading(); else viewLogin(); }
+  function render() {
+    const d = data();
+    if (d) return d.bikes.length ? viewDash() : viewOnboard();
+    if (busy) return viewLoading();
+    viewLogin();
+  }
 
+  // ---------- start ----------
   if (new URLSearchParams(location.search).get("demo") === "1") demo = demoData();
   render();
-  if (READY) {
+
+  (async () => {
+    let cfg = null;
+    try { const r = await fetch("/api/config", { cache: "no-store" }); if (r.ok) cfg = await r.json(); } catch (e) { /* offline / local */ }
+    if (!cfg || !cfg.url || !cfg.anonKey) { cfgState = "off"; busy = false; if (!data()) render(); return; }
+    try { if (!window.supabase) await loadScript(SB_LIB); } catch (e) { cfgState = "off"; busy = false; if (!data()) render(); return; }
+    sb = window.supabase.createClient(cfg.url, cfg.anonKey);
+    cfgState = "ready";
     const onUser = async (u) => {
-      if (u && (!user || user.id !== u.id)) { user = u; loading = true; render(); await loadMine(); }
+      if (u && (!user || user.id !== u.id)) { user = u; busy = true; if (!demo) render(); await loadMine(); }
       else if (!u) { user = null; mine = null; }
-      loading = false; render();
+      busy = false; if (!demo) render();
     };
-    sb.auth.getSession().then(({ data: { session } }) => onUser(session && session.user));
-    sb.auth.onAuthStateChange((_e, session) => onUser(session && session.user));
-  }
+    const { data: { session } } = await sb.auth.getSession();
+    await onUser(session && session.user);
+    sb.auth.onAuthStateChange((_e, s) => onUser(s && s.user));
+  })();
 })();
