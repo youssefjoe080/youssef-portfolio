@@ -1,0 +1,7 @@
+# أسرار ومتغيرات بيئة — عمرها ما تترفع
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+node_modules/
