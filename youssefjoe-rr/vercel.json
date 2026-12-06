@@ -1,6 +1,24 @@
 {
   "rewrites": [
-    { "source": "/b/:code", "destination": "/api/b?code=:code" },
-    { "source": "/sitemap.xml", "destination": "/api/sitemap" }
+    {
+      "source": "/b/:code",
+      "destination": "/api/b?code=:code"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/bikes",
+      "destination": "/bikes.html"
+    },
+    {
+      "source": "/sell",
+      "destination": "/sell.html"
+    },
+    {
+      "source": "/account",
+      "destination": "/account.html"
+    }
   ]
 }
