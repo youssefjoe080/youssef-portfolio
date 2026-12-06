@@ -209,9 +209,11 @@
         <p>اكتب الموديل والسنة، وبعدها تقدر تحط مواعيد الزيت والرخصة وتسجّل كل صيانة بتعملها.</p>
         <button class="btn btn-primary ob-btn" type="button" id="obAdd">+ ضيف موتوسيكلك</button>
         <small>بياخد أقل من دقيقة</small>
-      </section>`;
+      </section>
+      ${deleteSection()}`;
     document.getElementById("obAdd").onclick = addBike;
     bindLogout();
+    bindDelete();
   }
 
   function dueState(x) {
@@ -281,7 +283,8 @@
         <div><small>حالة الاشتراك</small><b>مش مفعل</b></div>
       </section>
 
-      ${soonSection()}`;
+      ${soonSection()}
+      ${deleteSection()}`;
 
     document.getElementById("addBike").onclick = addBike;
     document.getElementById("addDue").onclick = addDue;
@@ -297,6 +300,68 @@
       commit();
     });
     bindLogout();
+    bindDelete();
+  }
+
+  // ---------- حذف الحساب (للمستخدم المسجل بس — مش للحساب التجريبي) ----------
+  function deleteSection() {
+    if (isDemo() || !user || !sb) return "";
+    return `<section class="acc-delete">
+        <button class="del-btn" type="button" id="delAcc">حذف الحساب</button>
+        <small>هيتشال حسابك وكل بياناتك نهائياً ومش هينفع نرجّعها.</small>
+      </section>`;
+  }
+  function bindDelete() {
+    const btn = document.getElementById("delAcc");
+    if (btn) btn.onclick = openDeleteDialog;
+  }
+  let delDlg;
+  function openDeleteDialog() {
+    if (!delDlg) {
+      delDlg = document.createElement("div");
+      delDlg.className = "del-dlg";
+      delDlg.innerHTML = `<div class="dd-box" role="alertdialog" aria-modal="true" aria-labelledby="ddTitle" aria-describedby="ddText">
+          <div class="dd-ico" aria-hidden="true">!</div>
+          <h3 id="ddTitle">متأكد إنك عايز تحذف حسابك؟</h3>
+          <p id="ddText">ده هيشيل حساب جوجل بتاعك وكل موتوسيكلاتك وسجل الصيانة. مش هينفع نرجّعها.</p>
+          <p class="dd-err" role="alert" hidden>حصلت مشكلة، حسابك مااتحذفش. جرب تاني.</p>
+          <div class="dd-actions">
+            <button class="dd-cancel" type="button">إلغاء</button>
+            <button class="dd-yes" type="button">أيوه، احذف</button>
+          </div>
+        </div>`;
+      document.body.appendChild(delDlg);
+      delDlg.addEventListener("click", (e) => { if (e.target === delDlg && !delDlg.classList.contains("busy")) closeDeleteDialog(); });
+      delDlg.querySelector(".dd-cancel").onclick = closeDeleteDialog;
+      delDlg.querySelector(".dd-yes").onclick = deleteAccount;
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && delDlg.classList.contains("open") && !delDlg.classList.contains("busy")) closeDeleteDialog(); });
+    }
+    delDlg.querySelector(".dd-err").hidden = true;
+    delDlg.classList.remove("busy");
+    delDlg.querySelector(".dd-yes").textContent = "أيوه، احذف";
+    delDlg.classList.add("open");
+    document.body.classList.add("sheet-open");
+    setTimeout(() => delDlg.querySelector(".dd-cancel").focus(), 50);
+  }
+  function closeDeleteDialog() { if (!delDlg) return; delDlg.classList.remove("open"); document.body.classList.remove("sheet-open"); }
+  async function deleteAccount() {
+    const yes = delDlg.querySelector(".dd-yes"), err = delDlg.querySelector(".dd-err");
+    const fail = (where, e) => {
+      console.warn("[account] delete failed at", where, e && (e.message || e));
+      delDlg.classList.remove("busy"); yes.textContent = "أيوه، احذف"; err.hidden = false;
+    };
+    err.hidden = true; delDlg.classList.add("busy"); yes.textContent = "بنحذف…";
+    // 1) بيانات المستخدم من rider_data
+    try { const { error } = await sb.from("rider_data").delete().eq("user_id", user.id); if (error) return fail("rider_data", error); }
+    catch (e) { return fail("rider_data", e); }
+    // 2) الحساب نفسه (الفنكشن موجودة في الداتابيز)
+    try { const { error } = await sb.rpc("delete_my_account"); if (error) return fail("rpc", error); }
+    catch (e) { return fail("rpc", e); }
+    // 3) خروج وتحويل للرئيسية
+    try { const { error } = await sb.auth.signOut(); if (error) return fail("signOut", error); }
+    catch (e) { return fail("signOut", e); }
+    user = null; mine = null;
+    location.href = "/";
   }
 
   function bindLogout() {
