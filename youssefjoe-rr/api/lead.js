@@ -20,6 +20,8 @@ const P = {
   source: "المصدر",
   model: "الموتوسيكل/الموديل",
   notes: "ملاحظات",
+  consent: "موافقة تسويق",
+  consentAt: "تاريخ الموافقة",
 };
 
 const text = (v) => ({ rich_text: [{ text: { content: String(v || "").slice(0, 500) } }] });
@@ -147,6 +149,9 @@ module.exports = async (req, res) => {
   ].filter(Boolean).join("\n");
   const sourceVal = b.source ? `الموقع — ${String(b.source).slice(0, 40)}` : "الموقع";
   const modelVal = b.model || `${b.type || ""} — ${b.budget || ""}`;
+  // موافقة التسويق اختيارية — بنسجّلها بس لو العميل علّم عليها (ووقتها بوقت السيرفر)
+  const consent = b.marketing_consent === true || b.marketing_consent === "1" || b.marketing_consent === "true";
+  const consentProps = consent ? { [P.consent]: { checkbox: true }, [P.consentAt]: { date: { start: new Date().toISOString() } } } : {};
 
   try {
     const { rows, via } = await findByPhone(phone, rawPhone.replace(/[^\d+]/g, ""));
@@ -172,6 +177,7 @@ module.exports = async (req, res) => {
         rich = chunks(plain(existing) + "\n\n" + block).map((c) => ({ type: "text", text: { content: c } }));
       }
       props[P.notes] = { rich_text: rich };
+      Object.assign(props, consentProps); // موافقة جديدة بتتسجل، وعدم التعليم مش بيلغي موافقة قديمة
 
       await notion(`/pages/${page.id}`, "PATCH", { properties: props });
       console.log(`[lead] UPDATED existing row ${page.id} phone=${mask(phone)} via=${via} matches=${rows.length} filled=[${Object.keys(props).filter((k) => k !== P.notes).join(", ")}] + appended notes`);
@@ -189,6 +195,8 @@ module.exports = async (req, res) => {
         [P.source]: text(sourceVal),
         [P.model]: text(modelVal),
         [P.notes]: text(notes),
+        [P.consent]: { checkbox: consent },
+        ...(consent ? { [P.consentAt]: consentProps[P.consentAt] } : {}),
       },
     });
     console.log(`[lead] CREATED new row ${created.id} phone=${mask(phone)}`);

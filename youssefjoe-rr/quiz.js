@@ -260,6 +260,7 @@
           <input name="phone" required type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:right" />
         </div>
         <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);opacity:0;border:0;padding:0" />
+        <label class="consent"><input type="checkbox" name="marketing_consent" value="1" /><span>موافق تستلم مننا عروض على واتساب — اختياري</span></label>
         <button class="btn btn-wa" type="submit">كلّمني على واتساب</button>
       </form>
       <div class="q-nav"><button class="btn btn-ghost q-restart">جاوب تاني</button><span></span></div>`
@@ -273,6 +274,7 @@
           <input name="phone" required type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:right" />
         </div>
         <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);opacity:0;border:0;padding:0" />
+        <label class="consent"><input type="checkbox" name="marketing_consent" value="1" /><span>موافق تستلم مننا عروض على واتساب — اختياري</span></label>
         <button class="btn btn-wa" type="submit">دوّرلي على واتساب</button>
       </form>
       <div class="q-nav"><button class="btn btn-ghost q-restart">جاوب تاني</button><span></span></div>`;
@@ -306,7 +308,9 @@
       source: "اخترلي بايك", name, phone, website: f.get("website") || "",
       model: picks ? `اخترلي بايك: ${picks}` : `اخترلي بايك — ${a.cat} ${a.budget}`,
       budget: a.budget, experience: a.exp, use: a.use, type: a.cat, city: a.region, needs: a.needs, picks,
+      marketing_consent: f.get("marketing_consent") === "1",
     };
+    lead.consent_at = lead.marketing_consent ? new Date().toISOString() : null;
     try { fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lead), keepalive: true }).catch(() => {}); } catch (err) { /* ignore */ }
     const msg = `السلام عليكم، أنا ${name}. عملت "اخترلي بايك":\nالميزانية: ${a.budget}\nالخبرة: ${a.exp}\nالاستخدام: ${a.use}\nالشكل: ${a.cat}\nالمكان: ${a.region}\nمحتاج: ${a.needs}` + (picks ? `\n\nالنتيجة: ${picks}` : "");
     sendWA(WHATSAPP, msg);

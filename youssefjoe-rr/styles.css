@@ -1226,3 +1226,7 @@ body.sheet-open { overflow: hidden; }
 .foot-legal a { color: var(--muted); font-size: .875rem; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(255,255,255,.2); }
 .foot-legal a:hover { color: var(--text); }
 .gate-page footer { flex: 0 0 auto; }
+
+/* موافقة تسويق (اختيارية) */
+.consent { display: flex; align-items: flex-start; gap: 10px; font-size: .9rem; color: var(--muted); font-weight: 600; cursor: pointer; line-height: 1.6; }
+.consent input { width: 20px !important; height: 20px; min-height: 0 !important; margin: 2px 0 0 !important; padding: 0 !important; flex: 0 0 auto; accent-color: var(--accent); }

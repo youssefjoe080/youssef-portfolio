@@ -118,6 +118,7 @@
           <label>أي تفاصيل تانية (اختياري)
             <textarea name="notes" maxlength="500" placeholder="شكمان تعديل، كاوتش جديد، أول مالك..."></textarea>
           </label>
+          <label class="consent"><input type="checkbox" name="marketing_consent" value="1" /><span>موافق تستلم مننا عروض على واتساب — اختياري</span></label>
           <button class="btn btn-wa" type="submit">ابعت التفاصيل على واتساب</button>
         </form>
       </div>
@@ -216,6 +217,7 @@
           `- السعر النهائي: ${priceK(d.price)} ألف`,
         ];
         if (d.notes && d.notes.trim()) lines.push(`- تفاصيل: ${d.notes.trim()}`);
+        if (d.marketing_consent === "1") lines.push("- موافق أستلم عروض على واتساب: أيوه");
         lines.push("", "هبعتلك صور البايك دلوقتي.");
         // بعد الإرسال: رسالة شكر + زرار «كلمنا على واتساب» (نفس الرسالة الجاهزة)
         const msg = lines.join("\n");
