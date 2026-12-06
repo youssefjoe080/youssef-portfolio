@@ -212,7 +212,19 @@
         ];
         if (d.notes && d.notes.trim()) lines.push(`- تفاصيل: ${d.notes.trim()}`);
         lines.push("", "هبعتلك صور البايك دلوقتي.");
-        sendWA(SELL_WHATSAPP, lines.join("\n"));
+        // بعد الإرسال: رسالة شكر + زرار «كلمنا على واتساب» (نفس الرسالة الجاهزة)
+        const msg = lines.join("\n");
+        let done = document.getElementById("sellDone");
+        if (!done) { done = document.createElement("div"); done.id = "sellDone"; done.className = "sell-done"; f.after(done); }
+        done.innerHTML = `<div class="sd-ico">✓</div>
+          <h3>شكرًا! بيانات بايكك جاهزة</h3>
+          <p>فاضل خطوة واحدة: ابعتلنا التفاصيل والصور على واتساب، ونرد عليك في أسرع وقت.</p>
+          <button class="btn btn-wa" type="button" id="sellWA">كلمنا على واتساب</button>
+          <button class="sd-edit" type="button" id="sellEdit">عدّل البيانات</button>`;
+        f.hidden = true; done.hidden = false;
+        done.scrollIntoView({ behavior: "smooth", block: "center" });
+        document.getElementById("sellWA").onclick = () => sendWA(SELL_WHATSAPP, msg);
+        document.getElementById("sellEdit").onclick = () => { done.hidden = true; f.hidden = false; f.scrollIntoView({ behavior: "smooth" }); };
       });
     })();
   </script>
