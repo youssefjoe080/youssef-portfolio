@@ -1,11 +1,15 @@
 // /api/config → مفاتيح Supabase العامة لصفحة «حسابي» (الدخول بجوجل).
-// القيم بتيجي من متغيرات البيئة في Vercel:
-//   NEXT_PUBLIC_SUPABASE_URL       مثال: https://abcd1234.supabase.co
-//   NEXT_PUBLIC_SUPABASE_ANON_KEY  المفتاح اللي اسمه anon public (مسموح يبقى ظاهر في المتصفح)
-// لو مش موجودين بترجع فاضي، وزرار جوجل بيفضل مقفول لحد ما تتضاف.
+// الترتيب: متغيرات البيئة في Vercel الأول، ولو مش موجودة → القيم اللي في .env.production (منسوخة هنا).
+//   NEXT_PUBLIC_SUPABASE_URL       رابط مشروع Supabase
+//   NEXT_PUBLIC_SUPABASE_ANON_KEY  المفتاح العام (publishable) — مسموح يبقى ظاهر في المتصفح
+// ليه منسوخة هنا؟ المشروع مش Next.js، فـ Vercel مش بيقرا ملف .env.production لوحده.
+const DEFAULTS = {
+  url: "https://ekazjzznphxcyevtigac.supabase.co",
+  anonKey: "sb_publishable_YOhzyVw_vyplciXRWiQPzA_gcrHp3rX",
+};
 module.exports = (req, res) => {
-  const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim();
-  const anonKey = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "").trim();
+  const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || DEFAULTS.url || "").trim();
+  const anonKey = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || DEFAULTS.anonKey || "").trim();
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Cache-Control", "public, max-age=0, s-maxage=60");
   res.end(JSON.stringify(url && anonKey ? { url, anonKey } : {}));
