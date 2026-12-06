@@ -9,7 +9,7 @@
 (function () {
   const root = document.getElementById("acc");
   if (!root) return;
-  const SB_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
+  const SB_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js";
 
   const TYPES = ["تغيير زيت", "فلتر", "فرامل", "تجديد رخصة", "كاوتش", "جنزير", "بطارية", "صيانة عامة"];
   const ICON = { "تغيير زيت": "🛢️", "فلتر": "🧽", "فرامل": "🛑", "تجديد رخصة": "📄", "كاوتش": "🛞", "جنزير": "⛓️", "بطارية": "🔋", "صيانة عامة": "🔧" };

@@ -17,3 +17,6 @@ create policy "own row: read"   on public.rider_data for select using (auth.uid(
 create policy "own row: insert" on public.rider_data for insert with check (auth.uid() = user_id);
 create policy "own row: update" on public.rider_data for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "own row: delete" on public.rider_data for delete using (auth.uid() = user_id);
+
+-- صلاحيات الجدول للمستخدمين اللي داخلين بس (الحماية فوق بتمنع أي حد يشوف بيانات غيره)
+grant select, insert, update, delete on public.rider_data to authenticated;
