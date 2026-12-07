@@ -102,7 +102,7 @@ const PARTS = [
       <table class="ss-table"><thead><tr><th>المقاس</th><th>${d.unit} (سم)</th></tr></thead>
         <tbody>${d.rows.map(([sz, cm]) => `<tr><td><b>${sz}</b></td><td dir="ltr">${cm}</td></tr>`).join("")}</tbody></table>
       <p class="ss-tip">💡 ${d.tip}</p>
-      <p class="ss-note">المقاسات تقريبية وبتختلف شوية من موديل للتاني. ابعتلنا القياس وإحنا نأكدلك المقاس المتاح.<br><b>مهم:</b> افحص القطعة واتأكد من المقاس وقت الاستلام. مفيش استرجاع أو استبدال بعد الاستلام، إلا لو القطعة فيها عيب صناعة خلال 7 أيام من الاستلام.</p>
+      <p class="ss-note">المقاسات تقريبية وبتختلف شوية من موديل للتاني. ابعتلنا القياس وإحنا نأكدلك المقاس المتاح.<br><b>مهم:</b> المقاس مسؤولية العميل، وفريق YJ بيأكد المقاس معاك كتابةً على واتساب قبل الشحن. ومفيش استرجاع لو القطعة رجعت مستعملة أو مش بحالتها الأصلية أو من غير علبتها وتاجها.</p>
       <a class="btn btn-wa" target="_blank" rel="noopener" href="${wa(`السلام عليكم، عايز ${p.name} (كود ${p.code}).\nقياس ${d.unit}: ___ سم\nإيه المقاس المناسب ليا ومتاح؟`)}">${WA_ICON} ابعت القياس على واتساب</a>
     </div>`;
     sizeBox.classList.add("open");
@@ -204,7 +204,7 @@ const PARTS = [
     viewer.querySelector(".pv-title").textContent = `#${p.code} — ${p.name}`;
     viewer.querySelector(".pv-n").textContent = `1 / ${p.photos}`;
     viewer.querySelector(".pv-cta").innerHTML = `<b>${p.was ? `<s class="was">${fmt(p.was)}</s> ` : ""}${p.price ? (p.priceMax ? "من " + fmt(p.price) + " لـ " + fmt(p.priceMax) : fmt(p.price)) + " ج.م" : ""}</b><a class="btn btn-wa" target="_blank" rel="noopener" href="${wa(`السلام عليكم، عايز قطعة غيار كود ${p.code} — ${p.name}`)}">${WA_ICON} اطلبها على واتساب</a>${sizeKind(p) ? `<button type="button" class="btn btn-ghost pv-size">📏 المقاس</button>` : ""}`;
-    viewer.querySelector(".pv-cta").insertAdjacentHTML("beforeend", `<small class="pv-policy">🔒 افحص القطعة واتأكد من المقاس وقت الاستلام. مفيش استرجاع أو استبدال بعد الاستلام، إلا لو القطعة فيها عيب صناعة خلال 7 أيام من الاستلام.</small>`);
+    viewer.querySelector(".pv-cta").insertAdjacentHTML("beforeend", `<small class="pv-policy">🔒 عيب الصناعة: من حقك تستبدل القطعة أو ترجّعها خلال 30 يوم من تاريخ الاستلام. ومن غير ما تقول سبب: من حقك ترجّعها أو تستبدلها خلال 14 يوم من تاريخ الاستلام، مع مراعاة الاستثناءات اللي في القانون. المقاس مسؤولية العميل، وفريق YJ بيأكد المقاس معاك كتابةً على واتساب قبل الشحن. ومفيش استرجاع لو القطعة رجعت مستعملة أو مش بحالتها الأصلية أو من غير علبتها وتاجها.</small>`);
     const pvs = viewer.querySelector(".pv-size");
     if (pvs) pvs.onclick = () => openSize(p);
     viewer.classList.add("open");
