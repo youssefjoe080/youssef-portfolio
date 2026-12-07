@@ -12,13 +12,26 @@
   const SB_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js";
 
   const TYPES = ["تغيير زيت", "فلتر", "فرامل", "تجديد رخصة", "كاوتش", "جنزير", "بطارية", "صيانة عامة"];
-  const ICON = { "تغيير زيت": "🛢️", "فلتر": "🧽", "فرامل": "🛑", "تجديد رخصة": "📄", "كاوتش": "🛞", "جنزير": "⛓️", "بطارية": "🔋", "صيانة عامة": "🔧" };
-  const SOON = [
-    ["🧾", "سجل صيانة موثّق من YJ", "كل صيانة عندنا تتسجل وتتختم، وبتفرق في سعر البيع."],
-    ["🗺️", "خريطة ميكانيكية متعاقدين", "ميكانيكية موثوقين قريبين منك بأسعار واضحة."],
-    ["🔧", "قطع الغيار المتاحة عندنا", "تعرف القطعة اللي محتاجها موجودة ولا لأ."],
-    ["📍", "تسجيل المشاوير وتحليل الرحلة", "سجّل مشاويرك واعرف طريقة سواقتك."],
-  ];
+  // أيقونات خطية (نفس ستايل الرئيسية)
+  const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const IC = {
+    oil: svg('<path d="M12 3c3 4 6 7.2 6 10.5a6 6 0 0 1-12 0C6 10.2 9 7 12 3z"/>'),
+    filter: svg('<path d="M4 4h16l-6 8v6l-4 2v-8z"/>'),
+    brake: svg('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 4v2M12 18v2M4 12h2M18 12h2"/>'),
+    doc: svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h4"/>'),
+    tire: svg('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>'),
+    chain: svg('<path d="M9 15l6-6"/><path d="M11 6l1-1a4 4 0 0 1 6 6l-1 1"/><path d="M13 18l-1 1a4 4 0 0 1-6-6l1-1"/>'),
+    battery: svg('<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 11v2"/><path d="M11 9.5l-2 3h3l-2 3"/>'),
+    wrench: svg('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>'),
+    cal: svg('<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/>'),
+    bike: svg('<circle cx="5" cy="16" r="3"/><circle cx="19" cy="16" r="3"/><path d="M7.5 14h5l4-4H6m1.5 4l4-4"/><path d="M13 6h2l1.5 3l2 4"/>'),
+    plus: svg('<path d="M12 5v14M5 12h14"/>'),
+    check: svg('<path d="M5 12l5 5L20 7"/>'),
+    star: svg('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'),
+    x: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  };
+  const ICON = { "تغيير زيت": IC.oil, "فلتر": IC.filter, "فرامل": IC.brake, "تجديد رخصة": IC.doc, "كاوتش": IC.tire, "جنزير": IC.chain, "بطارية": IC.battery, "صيانة عامة": IC.wrench };
+  const SOON = ["سجل صيانة موثّق من YJ", "خريطة ميكانيكية متعاقدين", "قطع الغيار المتاحة عندنا", "تسجيل المشاوير وتحليل الرحلة"];
 
   // ---------- helpers ----------
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -121,7 +134,7 @@
   function addDue() {
     const d = data();
     openSheet("ميعاد صيانة جاي", `
-      <div class="chips-pick" role="radiogroup">${["تغيير زيت", "فلتر", "فرامل", "تجديد رخصة"].map((t, i) => `<label class="pick"><input type="radio" name="type" value="${t}"${i ? "" : " checked"} /><span>${ICON[t]} ${t}</span></label>`).join("")}
+      <div class="chips-pick" role="radiogroup">${["تغيير زيت", "فلتر", "فرامل", "تجديد رخصة"].map((t, i) => `<label class="pick"><input type="radio" name="type" value="${t}"${i ? "" : " checked"} /><span>${t}</span></label>`).join("")}
         <label class="pick pick-more"><select name="typeMore" aria-label="نوع تاني"><option value="">تاني…</option>${TYPES.slice(4).map((t) => `<option>${t}</option>`).join("")}</select></label></div>
       ${bikeField(d)}
       <div class="row">
@@ -155,14 +168,13 @@
 
   // ---------- views ----------
   const G_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2A11.9 11.9 0 0 1 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>`;
-  const BIKE_SVG = `<span class="emo">🏍️</span>`;
+  const BIKE_SVG = IC.bike;
 
   function soonSection() {
-    return `<section class="acc-sec acc-soon">
-      <div class="acc-head"><h2>شغالين عليها</h2></div>
-      <div class="soon-grid">${SOON.map(([i, t, d]) => `
-        <div class="soon-card" aria-disabled="true"><span class="soon-badge">قريبًا</span><span class="soon-ico">${i}</span><b>${t}</b><small>${d}</small></div>`).join("")}
-      </div></section>`;
+    return `<section class="acc-soon2" aria-label="شغالين عليها">
+      <h3>شغالين عليها</h3>
+      <ul>${SOON.map((t) => `<li aria-disabled="true"><span>${t}</span><em>قريبًا</em></li>`).join("")}</ul>
+    </section>`;
   }
 
   function viewLogin() {
@@ -173,8 +185,8 @@
         <h1>حسابك على <span>YJ</span></h1>
         <p class="acc-sub">موتوسيكلاتك، مواعيد الصيانة الجاية، وسجل الصيانة كله في مكان واحد.</p>
         <ul class="al-perks">
-          <li><span>🗓️</span>نفكّرك بميعاد الزيت والرخصة</li>
-          <li><span>🧾</span>سجل صيانة يرفع سعر بايكك وقت البيع</li>
+          <li><span class="pk-ico">${IC.cal}</span>نفكّرك بميعاد الزيت والرخصة</li>
+          <li><span class="pk-ico">${IC.wrench}</span>سجل صيانة يرفع سعر بايكك وقت البيع</li>
         </ul>
         <button class="btn acc-google" type="button" id="gLogin"${on ? "" : " disabled aria-disabled=\"true\""}>${G_ICON}<span>ادخل بحساب جوجل</span></button>
         <p class="acc-fine al-note">${cfgState === "loading" ? "&nbsp;" : on ? "بضغطة واحدة، من غير باسورد." : "الدخول بجوجل هيتفعل قريب"}</p>
@@ -210,7 +222,7 @@
         <div class="ob-ico" aria-hidden="true">${BIKE_SVG}</div>
         <h1>ضيف موتوسيكلك</h1>
         <p>اكتب الموديل والسنة، وبعدها تقدر تحط مواعيد الزيت والرخصة وتسجّل كل صيانة بتعملها.</p>
-        <button class="btn btn-primary ob-btn" type="button" id="obAdd">+ ضيف موتوسيكلك</button>
+        <button class="btn btn-primary ob-btn" type="button" id="obAdd">${IC.plus}<span>ضيف موتوسيكلك</span></button>
         <small>بياخد أقل من دقيقة</small>
       </section>
       ${deleteSection()}`;
@@ -233,67 +245,71 @@
     const multi = d.bikes.length > 1;
     const due = [...d.due].sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
     const log = [...d.log].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-    const next = due[0];
+    const next = due[0], rest = due.slice(1);
     const ns = next ? dueState(next) : null;
+    const meta = (x, withBike) => `${fmtDate(x.date)}${x.km != null ? ` · ${fmtKm(x.km)}` : ""}${withBike && multi ? ` · ${bikeName(x.bikeId)}` : ""}`;
+    const del = (list, id, label) => `<button class="ai-del" type="button" data-del="${list}" data-id="${id}" aria-label="${label}">${IC.x}</button>`;
 
     root.innerHTML = `${topBar()}
-      ${next ? `<section class="acc-next ${ns.cls}">
-        <small>الميعاد الجاي</small>
-        <div class="an-row">
-          <span class="an-ico" aria-hidden="true">${ICON[next.type] || "🔧"}</span>
-          <div class="an-main"><b>${esc(next.type)}</b><span>${fmtDate(next.date)}${next.km != null ? ` · عند ${fmtKm(next.km)}` : ""}${multi ? ` · ${bikeName(next.bikeId)}` : ""}</span></div>
-          <span class="an-when">${ns.txt}</span>
+
+      <section class="garage2" aria-label="موتوسيكلاتي">
+        ${d.bikes.map((b) => `
+        <article class="bike-hero">
+          <span class="bh-ico">${IC.bike}</span>
+          <div class="bh-main">
+            <small>موتوسيكلي</small>
+            <b class="ltr">${esc(b.model)}</b>
+            <div class="bh-meta">${b.year ? `<span>موديل <span class="ltr">${esc(b.year)}</span></span>` : ""}${b.km != null ? `<span>${fmtKm(b.km)}</span>` : ""}${b.plate ? `<span>${esc(b.plate)}</span>` : ""}</div>
+          </div>
+          ${del("bikes", b.id, "امسح الموتوسيكل")}
+        </article>`).join("")}
+        <button class="link-add" type="button" id="addBike">${IC.plus}<span>ضيف موتوسيكل تاني</span></button>
+      </section>
+
+      ${next ? `<section class="next2 ${ns.cls}">
+        <div class="n2-top"><small>الميعاد الجاي</small><span class="n2-when">${ns.txt}</span>${del("due", next.id, "امسح الميعاد ده")}</div>
+        <div class="n2-row">
+          <span class="n2-ico">${ICON[next.type] || IC.wrench}</span>
+          <div class="n2-main"><b>${esc(next.type)}</b><span>${meta(next, true)}</span></div>
         </div>
-        <button class="an-done" type="button" data-done="${next.id}">✓ عملتها، سجّلها</button>
+        <button class="n2-done" type="button" data-done="${next.id}">${IC.check}<span>عملتها، سجّلها</span></button>
       </section>` : ""}
 
-      <section class="acc-sec">
-        <div class="acc-head"><h2>موتوسيكلاتي</h2><button class="acc-add" type="button" id="addBike">+ ضيف</button></div>
-        <div class="garage">${d.bikes.map((b) => `
-          <div class="g-card">
-            <span class="g-ico" aria-hidden="true">${BIKE_SVG}</span>
-            <div class="g-main"><b class="ltr">${esc(b.model)}</b>
-              <div class="g-chips">${b.year ? `<span>موديل <span class="ltr">${esc(b.year)}</span></span>` : ""}${b.km != null ? `<span>العداد ${fmtKm(b.km)}</span>` : ""}${b.plate ? `<span>لوحة ${esc(b.plate)}</span>` : ""}</div>
-            </div>
-            <button class="ai-del" type="button" data-del="bikes" data-id="${b.id}" aria-label="امسح الموتوسيكل">×</button>
-          </div>`).join("")}</div>
+      <section class="quick2" aria-label="إضافة">
+        <button class="q2" type="button" id="addDue"><span class="q2-ico">${IC.cal}</span><b>ميعاد صيانة</b><small>زيت، فلتر، فرامل، رخصة</small></button>
+        <button class="q2" type="button" id="addLog"><span class="q2-ico">${IC.wrench}</span><b>سجّل صيانة</b><small>عملت إيه في الموتوسيكل؟</small></button>
       </section>
 
-      <section class="acc-sec">
-        <div class="acc-head"><h2>مواعيد الصيانة الجاية</h2><button class="acc-add" type="button" id="addDue">+ ميعاد</button></div>
-        ${due.length ? `<div class="acc-list">${due.map((x) => { const st = dueState(x); return `
-          <div class="acc-item">
-            <span class="ai-ico" aria-hidden="true">${ICON[x.type] || "🔧"}</span>
-            <div class="ai-main"><b>${esc(x.type)}</b><small>${fmtDate(x.date)}${x.km != null ? ` · عند ${fmtKm(x.km)}` : ""}${multi ? ` · ${bikeName(x.bikeId)}` : ""}</small></div>
+      ${!due.length && !log.length ? `<p class="tip2">ابدأ بميعاد تغيير الزيت الجاي، وإحنا نفكّرك بيه في الوقت المناسب.</p>` : ""}
+
+      ${rest.length ? `<section class="sec2">
+        <h2>المواعيد الجاية</h2>
+        <div class="list2">${rest.map((x) => { const st = dueState(x); return `
+          <div class="row2">
+            <span class="r2-ico">${ICON[x.type] || IC.wrench}</span>
+            <div class="r2-main"><b>${esc(x.type)}</b><small>${meta(x, true)}</small></div>
             ${st.txt ? `<span class="due-tag ${st.cls}">${st.txt}</span>` : ""}
-            <button class="ai-del" type="button" data-del="due" data-id="${x.id}" aria-label="امسح">×</button>
-          </div>`; }).join("")}</div>` : `<button class="acc-empty" type="button" id="addDue2">+ ضيف ميعاد الزيت أو الرخصة الجاية</button>`}
-      </section>
+            ${del("due", x.id, "امسح الميعاد")}
+          </div>`; }).join("")}</div>
+      </section>` : ""}
 
-      <section class="acc-sec">
-        <div class="acc-head"><h2>سجل الصيانة</h2><button class="acc-add" type="button" id="addLog">+ سجّل</button></div>
-        ${log.length ? `<ol class="timeline">${log.map((x) => `
-          <li>
-            <span class="tl-dot" aria-hidden="true">${ICON[x.type] || "🔧"}</span>
-            <div class="tl-body"><div class="tl-top"><b>${esc(x.type)}</b><button class="ai-del" type="button" data-del="log" data-id="${x.id}" aria-label="امسح">×</button></div>
-              <small>${fmtDate(x.date)}${x.km != null ? ` · ${fmtKm(x.km)}` : ""}${multi ? ` · ${bikeName(x.bikeId)}` : ""}</small>
-              ${x.notes ? `<p>${esc(x.notes)}</p>` : ""}</div>
-          </li>`).join("")}</ol>` : `<button class="acc-empty" type="button" id="addLog2">+ سجّل أول صيانة عملتها</button>`}
-      </section>
+      ${log.length ? `<section class="sec2">
+        <h2>سجل الصيانة</h2>
+        <div class="list2">${log.map((x) => `
+          <div class="row2">
+            <span class="r2-ico muted">${ICON[x.type] || IC.wrench}</span>
+            <div class="r2-main"><b>${esc(x.type)}</b><small>${meta(x, true)}</small>${x.notes ? `<p>${esc(x.notes)}</p>` : ""}</div>
+            ${del("log", x.id, "امسح الصيانة دي")}
+          </div>`).join("")}</div>
+      </section>` : ""}
 
-      <section class="acc-sub-card">
-        <span class="sc-ico" aria-hidden="true">⭐</span>
-        <div><small>حالة الاشتراك</small><b>مش مفعل</b></div>
-      </section>
-
+      <section class="sub2"><span class="s2-ico">${IC.star}</span><span>الاشتراك</span><b>مش مفعل</b></section>
       ${soonSection()}
       ${deleteSection()}`;
 
     document.getElementById("addBike").onclick = addBike;
     document.getElementById("addDue").onclick = addDue;
     document.getElementById("addLog").onclick = () => addLog();
-    const a2 = document.getElementById("addDue2"); if (a2) a2.onclick = addDue;
-    const l2 = document.getElementById("addLog2"); if (l2) l2.onclick = () => addLog();
     root.querySelectorAll("[data-done]").forEach((b) => b.onclick = () => { const x = d.due.find((y) => y.id === b.dataset.done); if (x) addLog(x.type, x.id); });
     root.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => {
       const list = b.dataset.del, id = b.dataset.id;
