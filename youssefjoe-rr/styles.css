@@ -1336,3 +1336,14 @@ a:focus:not(:focus-visible), button:focus:not(:focus-visible) { outline: none; }
 .ob-btn { display: inline-flex; align-items: center; gap: 8px; }
 .ob-btn svg { width: 20px; height: 20px; }
 .pick span { font-size: .95rem; }
+
+/* ===== شارة «مكشوف عليه» + الرخصة (بشكل أوضح) ===== */
+.pill-checked { display: inline-flex; align-items: center; gap: 5px; top: auto; bottom: 12px; inset-inline-start: 12px; inset-inline-end: auto;
+  background: rgba(6,40,20,.82); color: #4ade80; border: 1px solid rgba(74,222,128,.45); font-weight: 800; }
+.pill-checked svg { width: 15px; height: 15px; }
+.trust { gap: 10px; }
+.tr-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(34,197,94,.07); border: 1px solid rgba(34,197,94,.3); }
+.tr-ico { width: 40px; height: 40px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 12px; background: rgba(34,197,94,.15); color: #4ade80; }
+.tr-ico svg { width: 22px; height: 22px; }
+.tr-row b { display: block; color: #4ade80; font-weight: 900; font-size: 1rem; line-height: 1.4; }
+.tr-row small { display: block; color: #b9c9bf; font-size: .875rem; line-height: 1.5; }

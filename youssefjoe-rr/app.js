@@ -107,6 +107,7 @@
 
     // ---------- render ----------
     // حالة الرخصة من حقل license
+    const licenseOk = (lic) => { const t = String(lic || ""); return !/منتهية/.test(t) && /سارية|سنة|سنين|سنتين|شهور|هتتجدد|متجدد|لحد|حتى/.test(t); };
     function licenseChip(lic) {
       const t = String(lic || "").trim();
       if (!t || t === "—") return "";
@@ -123,7 +124,7 @@
         <div class="card-media">
           <span class="pill pill-code">#${b.code}</span>
           ${b.status !== "available" ? `<span class="pill pill-status ${b.status}">${b.status === "sold" ? "اتباع" : "محجوز"}</span>` : ""}
-          ${b.inspected || (VP[b.code] && VP[b.code].report) ? `<span class="pill pill-checked">✓ مكشوف عليه</span>` : ""}
+          ${b.inspected || (VP[b.code] && VP[b.code].report) ? `<span class="pill pill-checked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>مكشوف عليه</span>` : ""}
           ${b.was ? `<span class="pill pill-sale">🔥 خصم ${fmt(b.was - b.price)},000</span>` : ""}
         </div>
         <div class="card-body">
@@ -255,8 +256,9 @@
           <p class="vp-note">${esc(VP_NOTE)}</p>
           ${VP[b.code].report ? `<a class="vp-report" href="${esc(VP[b.code].report)}" target="_blank" rel="noopener"><img src="${esc(VP[b.code].report)}" alt="تقرير الكشف — كود ${b.code}" loading="lazy" /><span>تقرير الكشف — اضغط للتكبير</span></a>` : ""}
         </div>` : ""}
-        ${b.inspected ? `<div class="vp-box">
-          <div class="insp-badge">✓ مكشوف عليه — تقرير فحص بتاريخ <span class="vp-pct" dir="ltr">${esc(b.inspected)}</span></div>
+        ${b.inspected ? `<div class="vp-box trust">
+          <div class="tr-row"><span class="tr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span><div><b>مكشوف عليه</b><small>تقرير فحص بتاريخ <span class="vp-pct" dir="ltr">${esc(b.inspected)}</span></small></div></div>
+          ${licenseOk(b.license) ? `<div class="tr-row"><span class="tr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 14l2 2 3.5-3.5"/></svg></span><div><b>رخصة سارية</b><small>${esc(b.license)}</small></div></div>` : ""}
           ${b.report ? `<a class="vp-report" href="${esc(b.report)}" target="_blank" rel="noopener"><img src="${esc(b.report)}" alt="تقرير الفحص — كود ${b.code}" loading="lazy" /><span>تقرير الفحص — اضغط للتكبير</span></a>` : ""}
         </div>` : ""}
         <div class="kv">
