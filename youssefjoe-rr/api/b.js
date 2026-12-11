@@ -33,7 +33,7 @@ module.exports = async (req, res) => {
 
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Cache-Control", "public, max-age=0, s-maxage=300");
-  if (!b) { res.statusCode = 302; res.setHeader("Location", `${origin}/bikes.html`); return res.end(); }
+  if (!b) { res.statusCode = 302; res.setHeader("Location", `${origin}/bikes`); return res.end(); }
 
   const sale = b.sale && Date.now() < Date.parse(b.sale.until);
   const price = sale ? b.price - b.sale.off : b.price;
@@ -116,7 +116,7 @@ li{display:flex;gap:8px}li::before{content:"✓";color:#22c55e;font-weight:900}
 </head><body>
 <header class="top">
   <a class="logo" href="${SITE}/"><b>YJ</b><span>MOTORCYCLES</span></a>
-  <a class="all" href="${SITE}/bikes.html">شوف كل البايكات ←</a>
+  <a class="all" href="${SITE}/bikes">شوف كل البايكات ←</a>
 </header>
 <main>
   <div class="gal">${photos.map((p, i) => `<img src="${esc(p)}" alt="${esc(name)} — صورة ${i + 1}" width="480" height="600"${i ? ' loading="lazy"' : ""} onerror="this.remove()" />`).join("")}</div>
@@ -135,7 +135,7 @@ li{display:flex;gap:8px}li::before{content:"✓";color:#22c55e;font-weight:900}
   </div>
   <h2>المميزات والعيوب</h2>
   <ul>${(b.features || []).map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
-  <a class="more" href="${SITE}/bikes.html">شوف كل البايكات</a>
+  <a class="more" href="${SITE}/bikes">شوف كل البايكات</a>
 </main>
 <div class="cta"><div><b>${fmt(price)}</b> <small>ألف ج.م</small></div><a class="wa" href="${esc(wa)}" target="_blank" rel="noopener">اسأل عن البايك ده على واتساب</a></div>
 </body></html>`);

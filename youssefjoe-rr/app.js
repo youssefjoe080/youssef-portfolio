@@ -352,12 +352,12 @@
       // صفحة من غير مودال البايك (البوابة الرئيسية): لينك #bike-N يروح لصفحة البايكات
       const hasModal = !!$("#modal");
       if (!hasModal) {
-        const toBike = () => { const mb = location.hash.match(/^#bike-(\d+)/); if (mb) { location.replace("bikes.html" + location.hash); return true; } };
+        const toBike = () => { const mb = location.hash.match(/^#bike-(\d+)/); if (mb) { location.replace("/bikes" + location.hash); return true; } };
         if (toBike()) return;
         window.addEventListener("hashchange", toBike);
       }
       // روابط قديمة من الصفحة الواحدة (#bikes / #parts / #sell / #match) → الصفحة الجديدة
-      const OLD = { "#bikes": "bikes.html", "#match": "bikes.html#match", "#parts": "parts.html", "#sell": "sell.html" };
+      const OLD = { "#bikes": "/bikes", "#match": "/bikes#match", "#parts": "/parts", "#sell": "/sell" };
       if ($("#home") && OLD[location.hash]) { location.replace(OLD[location.hash]); return; }
       if ($("#home")) window.addEventListener("hashchange", () => { if (OLD[location.hash]) location.replace(OLD[location.hash]); });
 
@@ -401,7 +401,7 @@
           const list = avail.filter((b) => b.type === k);
           if (!list.length) return;
           const a = document.createElement("a");
-          a.className = "type-tile"; a.href = `bikes.html?type=${k}`;
+          a.className = "type-tile"; a.href = `/bikes?type=${k}`;
           a.innerHTML = `<span class="tt-icon">${ICON[k]}</span><b>${TYPES[k]}</b><small>${list.length} بايك · من ${Math.min(...list.map((b) => b.price))} ألف</small>`;
           types.appendChild(a);
         });
@@ -413,7 +413,7 @@
       if (saleCount && document.body.dataset.page !== "parts") {
         const bar = document.createElement("div");
         bar.className = "sale-bar";
-        bar.innerHTML = `<a class="container sale-inner" href="bikes.html?sale=1">
+        bar.innerHTML = `<a class="container sale-inner" href="/bikes?sale=1">
           <span class="sale-text">🔥 <b>عروض الأسبوع</b> · ${saleCount} بايك</span>
           <span class="sale-timer">باقي <b data-countdown="${SALE_END}">—</b></span>
           <span class="sale-go">شوف ←</span></a>`;
@@ -442,7 +442,7 @@
             <span><b>مش عارف تختار؟</b><small>جاوب على 6 أسئلة وأنا أطلعلك الأنسب ليك</small></span>
             <span class="qc-arrow">←</span>
           </button>
-          <a class="safety safety-sm" href="parts.html?cat=%D8%B3%D9%8A%D9%81%D8%AA%D9%8A">
+          <a class="safety safety-sm" href="/parts?cat=%D8%B3%D9%8A%D9%81%D8%AA%D9%8A">
             <div class="sf-text">
               <span class="sf-tag">🛡️ قبل ما تركب</span>
               <h2>السيفتي أهم من <em>البايك</em></h2>
@@ -504,7 +504,7 @@
       });
       } else {
         // الرئيسية: البحث بيودّي على صفحة البايكات
-        const go = (q) => { location.href = "bikes.html" + (q ? "?q=" + encodeURIComponent(q) : ""); };
+        const go = (q) => { location.href = "/bikes" + (q ? "?q=" + encodeURIComponent(q) : ""); };
         const hs = $("#heroSearch");
         if (hs) hs.addEventListener("submit", (e) => { e.preventDefault(); go($("#q").value.trim()); });
         document.querySelectorAll(".quick button").forEach((btn) => btn.onclick = () => go(btn.dataset.q));

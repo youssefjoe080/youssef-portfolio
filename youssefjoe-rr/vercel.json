@@ -1,4 +1,5 @@
 {
+  "cleanUrls": true,
   "rewrites": [
     {
       "source": "/b/:code",
@@ -7,18 +8,6 @@
     {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
-    },
-    {
-      "source": "/bikes",
-      "destination": "/bikes.html"
-    },
-    {
-      "source": "/sell",
-      "destination": "/sell.html"
-    },
-    {
-      "source": "/account",
-      "destination": "/account.html"
     }
   ],
   "headers": [
