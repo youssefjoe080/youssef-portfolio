@@ -61,42 +61,69 @@
         <input id="q" type="search" autocomplete="off" aria-label="ابحث عن بايك" placeholder="ابحث: هورنت، 600RR، Z1000، 2008، كود 52..." />
         <button class="btn btn-primary" type="submit">ابحث</button>
       </form>
-      <div class="quick">
-        <button data-q="Hornet">هورنت</button>
-        <button data-q="600RR">CBR 600RR</button>
-        <button data-q="F4i">F4i</button>
-        <button data-q="Z1000">Z1000</button>
-        <button data-q="1000RR">1000RR</button>
-        <button data-q="Hayabusa">هايابوزا</button>
-      </div>
     </div>
   </section>
 
-  <!-- FILTERS -->
-  <div class="filters" id="bikes">
-    <div class="container filters-row">
-      <div class="chips" id="typeChips"></div>
-      <select class="select" id="brand" aria-label="الماركة"></select>
-      <select class="select" id="budget" aria-label="الميزانية">
-        <option value="">أي ميزانية</option>
-        <option value="0-150">لحد 150 ألف</option>
-        <option value="150-250">150 — 250 ألف</option>
-        <option value="250-400">250 — 400 ألف</option>
-        <option value="400-600">400 — 600 ألف</option>
-        <option value="600-99999">فوق 600 ألف</option>
-      </select>
+  <!-- BROWSE (أول ما تدخل: اختار النوع / الشركة / الموديل / الميزانية) -->
+  <section class="browse" id="browse">
+    <div class="container">
+      <!-- مساعدة سريعة: الكويز + السيفتي -->
+      <div class="bw-help">
+        <button type="button" class="bh-card bh-quiz" data-quiz>
+          <span class="bh-ico" aria-hidden="true">🎯</span>
+          <b>مش عارف تختار؟</b>
+          <small>جاوب على 6 أسئلة وأنا أطلعلك الأنسب ليك</small>
+          <span class="bh-go" aria-hidden="true">ابدأ ←</span>
+        </button>
+        <a class="bh-card bh-safe" href="/parts?cat=%D8%B3%D9%8A%D9%81%D8%AA%D9%8A">
+          <img class="bh-pic" src="images/parts/335-1.jpg" alt="" loading="lazy" aria-hidden="true" />
+          <span class="bh-tag">🛡️ قبل ما تركب</span>
+          <b>السيفتي أهم من البايك</b>
+          <small>خوذ بشهادة أمان وجوانتيات بحماية</small>
+          <span class="bh-go" aria-hidden="true">جهّز نفسك ←</span>
+        </a>
+      </div>
+      <div class="bw-block">
+        <h2 class="bw-h"><span class="bw-n">1</span>ميزانيتك كام؟</h2>
+        <div class="bw-budget" id="bwBudget"></div>
+      </div>
+      <div class="bw-block">
+        <h2 class="bw-h"><span class="bw-n">2</span>عايز نوع إيه؟</h2>
+        <div class="bw-types" id="bwTypes"></div>
+      </div>
+      <div class="bw-block">
+        <h2 class="bw-h"><span class="bw-n">3</span>أو اختار الشركة</h2>
+        <div class="bw-brands" id="bwBrands"></div>
+      </div>
+      <div class="bw-block">
+        <h2 class="bw-h"><span class="bw-n">4</span>أو دوّر بالموديل</h2>
+        <div class="bw-models" id="bwModels"></div>
+        <button type="button" class="bw-more" id="bwMoreModels" hidden></button>
+      </div>
+      <div class="bw-block">
+        <div class="rail-head"><h2 class="bw-h">وصل حديثًا</h2><button type="button" class="bw-link" id="bwAllTop">كل البايكات ←</button></div>
+        <div class="rail" id="bwNew"></div>
+      </div>
+      <button type="button" class="btn btn-primary bw-all" id="bwAll"></button>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <div class="rbar" id="bikes" hidden>
+    <div class="container rbar-in">
+      <button type="button" class="rb-back" id="rbBack" aria-label="رجوع لكل الأقسام"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>الأقسام</span></button>
+      <p class="rb-count" id="count"></p>
       <select class="select" id="sort" aria-label="الترتيب">
-        <option value="new">الأحدث إضافة</option>
+        <option value="new">الأحدث</option>
         <option value="low">السعر: الأقل</option>
         <option value="high">السعر: الأعلى</option>
         <option value="year">الموديل: الأحدث</option>
       </select>
     </div>
   </div>
-
-  <main class="container">
-    <p class="result-count" id="count"></p>
-    <div class="grid" id="grid"></div>
+  <main class="container results" id="results" hidden>
+    <div class="refine" id="refine"></div>
+    <div id="grid"></div>
   </main>
 
   <!-- MATCHER -->

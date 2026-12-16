@@ -4,7 +4,20 @@
     const EXTS = ["jpg", "jpeg", "png", "webp"];
 
     const TYPES = { all: "الكل", sport: "سبورت", naked: "نيكد", scooter: "سكوتر", cruiser: "كروزر", touring: "تورينج" };
-    const BRAND_AR = { Honda: "هوندا", Kawasaki: "كاواساكي", Suzuki: "سوزوكي", BMW: "بي إم دبليو" };
+    const BRAND_AR = { Honda: "هوندا", Kawasaki: "كاواساكي", Suzuki: "سوزوكي", BMW: "بي إم دبليو", Zontes: "زونتس", Vigorey: "فيجوري", Keeway: "كيواي" };
+    // الماركات الصيني بتتجمع تحت فلتر واحد «صيني»
+    const CN_BRANDS = ["Zontes", "Vigorey", "Keeway", "Benelli", "CFMoto", "QJ", "QJMotor", "Haojue", "Lifan", "Dayun", "SYM", "Kymco"];
+    const brandKey = (brand) => (CN_BRANDS.includes(brand) ? "china" : brand);
+    const BRAND_LABEL = (k) => (k === "china" ? "صيني" : BRAND_AR[k] || k);
+    // عيلة الموديل: كل الهورنت 600 (ABS / Injection) تحت اسم واحد، وهكذا
+    const FAMILIES = [
+      [/hornet\s*600/i, "Hornet 600"], [/hornet\s*9\d\d/i, "Hornet 919"],
+      [/cbr\s*600\s*rr/i, "CBR600RR"], [/f4i/i, "CBR600 F4i"],
+      [/cbr\s*(900|1000)\s*rr|fireblade/i, "Fireblade"],
+      [/^z\s*1000(?!\s*sx)/i, "Z1000"],
+    ];
+    const familyOf = (model) => { const m = String(model); for (const [re, n] of FAMILIES) if (re.test(m)) return n; return m.replace(/\s*\([^)]*\)\s*/g, " ").trim(); };
+    const BUDGETS = [["0-150", "لحد 150 ألف"], ["150-250", "150 — 250 ألف"], ["250-400", "250 — 400 ألف"], ["400-600", "400 — 600 ألف"], ["600-99999", "فوق 600 ألف"]];
     const ALIASES = [
       ["هورنت", "hornet"], ["هوندا", "honda"], ["كاواساكي", "kawasaki"], ["كوزاكي", "kawasaki"],
       ["سوزوكي", "suzuki"], ["هايابوزا", "hayabusa"], ["هيبوزا", "hayabusa"], ["نينجا", "ninja"],
@@ -60,6 +73,8 @@
     const SALE_END = Math.max(0, ...BIKES.filter((b) => b.was).map((b) => b.saleUntil));
     const bikes = BIKES.map((b) => ({
       ...b,
+      fam: familyOf(b.model),
+      bkey: brandKey(b.brand),
       _hay: norm([b.code, "code" + b.code, b.brand, b.model, b.model.replace(/\s/g, ""), b.year, b.cc, b.type, TYPES[b.type], BRAND_AR[b.brand], b.location].join(" ")),
     }));
     // YJ Value Picks (valuePicks.js) — اختياري: لو الملف مش محمّل الموقع شغال عادي
@@ -68,7 +83,7 @@
     const VP_NOTE = typeof VALUE_NOTE !== "undefined" ? VALUE_NOTE : "";
     const vpRange = (v) => `أقل من متوسط السوق بحوالي <span class="vp-pct" dir="ltr">${v.min}%</span> إلى <span class="vp-pct" dir="ltr">${v.max}%</span>`;
     const vpList = () => bikes.filter((b) => VP[b.code] && b.status === "available").sort((a, b) => VP[b.code].max - VP[a.code].max || VP[b.code].min - VP[a.code].min);
-    const state = { q: "", type: "all", brand: "", budget: "", sort: "new", sale: false };
+    const state = { q: "", type: "all", brand: "", model: "", budget: "", sort: "new", sale: false, all: false };
 
     // ---------- photos ----------
     // images/bikes/index.json (from `npm run images`) = { code: عدد الصور } — لو موجود بنعرف عدد الصور من الأول
@@ -150,40 +165,233 @@
       return el;
     }
 
-    function filtered() {
+    // فلتر واحد لكل حاجة — skip بيستثني فلاتر معينة عشان نحسب العدد جنب كل اختيار
+    function passes(b, skip = "") {
+      if (state.sale && !b.was) return false;
+      if (!skip.includes("t") && state.type !== "all" && b.type !== state.type) return false;
+      if (!skip.includes("b") && state.brand && b.bkey !== state.brand) return false;
+      if (!skip.includes("m") && state.model && b.fam !== state.model) return false;
+      if (!skip.includes("p") && state.budget && !inBudget(b, state.budget)) return false;
       const tokens = norm(state.q).split(" ").filter(Boolean);
-      let list = bikes.filter((b) => {
-        if (state.sale && !b.was) return false;
-        if (state.type !== "all" && b.type !== state.type) return false;
-        if (state.brand && b.brand !== state.brand) return false;
-        if (state.budget) { const [lo, hi] = state.budget.split("-").map(Number); if (b.price < lo || b.price > hi) return false; }
-        return tokens.every((t) => b._hay.includes(t));
-      });
-      const s = state.sort;
-      list.sort((a, b) =>
-        s === "low" ? a.price - b.price :
-        s === "high" ? b.price - a.price :
-        s === "year" ? (b.year || 0) - (a.year || 0) : b.code - a.code);
-      // sold / reserved go last
+      return tokens.every((t) => b._hay.includes(t));
+    }
+    // «150 — 250» = أكتر من 150 لحد 250 — عشان البايك اللي بـ 150 بالظبط ما يتحسبش في خانتين
+    function inBudget(b, v) { const [lo, hi] = v.split("-").map(Number); return b.price <= hi && (lo === 0 || b.price > lo); }
+    const sorter = (s) => (a, b) =>
+      s === "low" ? a.price - b.price :
+      s === "high" ? b.price - a.price :
+      s === "year" ? (b.year || 0) - (a.year || 0) || b.code - a.code : b.code - a.code;
+    function filtered() {
       const rank = { available: 0, reserved: 1, sold: 2 };
-      return list.sort((a, b) => rank[a.status] - rank[b.status]);
+      return bikes.filter((b) => passes(b)).sort(sorter(state.sort)).sort((a, b) => rank[a.status] - rank[b.status]);
+    }
+    const isLanding = () => !state.q && state.type === "all" && !state.brand && !state.model && !state.budget && !state.sale && !state.all;
+    const minPrice = (list) => Math.min(...list.map((b) => b.price));
+    const countBy = (list, key) => list.reduce((m, b) => m.set(b[key], (m.get(b[key]) || 0) + 1), new Map());
+    // صورة الغلاف لمجموعة: أحدث بايك فيها (ولو صورته مش موجودة اللي بعده)
+    // صور غلاف مختارة بالإيد (أوضح صور) — لو البايك مش في المجموعة بناخد الأحدث
+    const COVERS = [427, 160, 465, 152, 441, 9, 165, 408, 63, 467];
+    function coverImg(list, alt) {
+      const rank = (b) => { const i = COVERS.indexOf(b.code); return i < 0 ? 1e6 - b.code : i; };
+      const urls = [...list].sort((a, b) => rank(a) - rank(b)).slice(0, 4).map((b) => photoSrcCard(b.code));
+      return imgChain(urls, alt, (img) => img.remove(), { width: 480, height: 600 });
+    }
+
+    // ---------- URL: كل اختيار بيتسجل في اللينك (زرار الرجوع في الموبايل بيرجع خطوة) ----------
+    let lastSearch = location.search;
+    function syncURL(push) {
+      const p = new URLSearchParams();
+      if (state.type !== "all") p.set("type", state.type);
+      if (state.brand) p.set("brand", state.brand);
+      if (state.model) p.set("model", state.model);
+      if (state.budget) p.set("budget", state.budget);
+      if (state.q) p.set("q", state.q);
+      if (state.sale) p.set("sale", "1");
+      if (state.all && isLanding() === false && p.toString() === "") p.set("all", "1");
+      const qs = p.toString(), url = location.pathname + (qs ? "?" + qs : "");
+      if (url === location.pathname + location.search) return;
+      history[push ? "pushState" : "replaceState"](null, "", url);
+      lastSearch = location.search;
+    }
+    function readParams() {
+      const p = new URLSearchParams(location.search);
+      const t = p.get("type"); state.type = t && TYPES[t] ? t : "all";
+      const br = p.get("brand"); state.brand = br && bikes.some((b) => b.bkey === br) ? br : "";
+      const m = p.get("model"); state.model = m && bikes.some((b) => b.fam === m) ? m : "";
+      const bu = p.get("budget"); state.budget = bu && /^\d+-\d+$/.test(bu) ? bu : "";
+      state.q = (p.get("q") || "").slice(0, 60);
+      state.sale = p.get("sale") === "1" && bikes.some((b) => b.was);
+      state.all = p.get("all") === "1";
+      const qi = $("#q"); if (qi) qi.value = state.q;
+      lastSearch = location.search;
+    }
+    // اختيار من أي مكان: يحدّث الفلتر، يصلّح الاختيارات اللي بقت مستحيلة، ويطلع لأول النتايج
+    function pick(changes, push = true) {
+      Object.assign(state, changes);
+      if (state.model && !bikes.some((b) => b.fam === state.model && passes(b, "m"))) state.model = "";
+      if (state.brand && !bikes.some((b) => b.bkey === state.brand && passes(b, "bm"))) state.brand = "";
+      if (isLanding() && !changes.all) state.all = false;
+      syncURL(push);
+      render();
+      const top = isLanding() ? $(".page-head") : $("#bikes");
+      if (top) window.scrollTo({ top: Math.max(0, top.getBoundingClientRect().top + window.scrollY - (isLanding() ? 0 : 64)), behavior: "smooth" });
     }
 
     function render() {
-      const list = filtered();
       const grid = $("#grid");
       if (!grid) return;
+      const landing = isLanding();
+      $("#browse").hidden = !landing;
+      const ex = $("#bikesExtras"); if (ex) ex.hidden = landing; // في الصفحة الأولى الكويز والسيفتي فوق
+      $("#bikes").hidden = landing;
+      $("#results").hidden = landing;
+      if (landing) { renderBrowse(); return; }
+      renderRefine();
+      const list = filtered();
       grid.innerHTML = "";
-      $("#count").innerHTML = `<b>${list.length}</b> بايك${state.q ? ` لـ "${esc(state.q)}"` : ""}`;
+      const parts = [state.type !== "all" && TYPES[state.type], !state.model && state.brand && BRAND_LABEL(state.brand), state.model, state.budget && (BUDGETS.find(([v]) => v === state.budget) || [, "ميزانية مخصوصة"])[1], state.q && `"${state.q}"`, state.sale && "العروض"].filter(Boolean);
+      $("#count").innerHTML = `<b>${list.length}</b> بايك${parts.length ? ` <span>· ${parts.map(esc).join(" · ")}</span>` : ""}`;
       if (!list.length) {
+        grid.className = "grid";
         grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><h3>مفيش نتيجة مطابقة دلوقتي</h3>
           <p>بس ممكن يكون عندي اللي بتدور عليه ومش متنزل. ابعتلي وأنا أدوّرلك.</p><br/>
-          <a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(`السلام عليكم، بدور على: ${state.q || "بايك"}`)}">دوّرلي على واتساب</a></div>`;
+          <a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(`السلام عليكم، بدور على: ${parts.join(" — ") || "بايك"}`)}">دوّرلي على واتساب</a></div>`;
         return;
       }
+      // مجموعات حسب الموديل — إلا لو اخترت موديل أو بتبحث (ساعتها قايمة واحدة)
+      const groups = new Map();
+      list.forEach((b) => { if (!groups.has(b.fam)) groups.set(b.fam, []); groups.get(b.fam).push(b); });
       const frag = document.createDocumentFragment();
-      list.forEach((b) => frag.appendChild(card(b)));
+      if (state.model || state.q || groups.size === 1) {
+        grid.className = "grid";
+        list.forEach((b) => frag.appendChild(card(b)));
+      } else {
+        grid.className = "groups";
+        const SHOW = 8;
+        [...groups.entries()].sort((a, b) => b[1].length - a[1].length || minPrice(a[1]) - minPrice(b[1])).forEach(([fam, g]) => {
+          const sec = document.createElement("section");
+          sec.className = "grp";
+          const brands = [...new Set(g.map((b) => b.brand))].join(" / ");
+          sec.innerHTML = `<div class="grp-head"><div><h3 dir="ltr">${esc(fam)}</h3><small>${esc(brands)} · ${g.length} بايك · من ${fmt(minPrice(g))} ألف</small></div>
+            ${g.length > 1 ? `<button type="button" class="grp-all">${g.length > SHOW ? `الـ ${g.length} كلهم` : "شوفهم"} ←</button>` : ""}</div><div class="rail"></div>`;
+          const rail = sec.querySelector(".rail");
+          g.slice(0, SHOW).forEach((b) => rail.appendChild(card(b)));
+          if (g.length > SHOW) {
+            const more = document.createElement("button");
+            more.type = "button"; more.className = "card grp-more";
+            more.innerHTML = `<b>+${g.length - SHOW}</b><span>شوف كل الـ ${g.length}<br/><span dir="ltr">${esc(fam)}</span></span>`;
+            more.onclick = () => pick({ model: fam });
+            rail.appendChild(more);
+          }
+          const ga = sec.querySelector(".grp-all");
+          if (ga) ga.onclick = () => pick({ model: fam });
+          frag.appendChild(sec);
+        });
+      }
       grid.appendChild(frag);
+    }
+
+    // صفوف الفلترة فوق النتايج — كل اختيار جنبه عدده
+    function renderRefine() {
+      const box = $("#refine");
+      const row = (label, items, active, onPick, ltr) => {
+        const shown = items.filter((it) => it.n > 0 || it.v === active);
+        if (shown.length < 2) return ""; // اختيار واحد بس؟ مفيش داعي للصف
+        return `<div class="rf-row"><span class="rf-label">${label}</span><div class="chips">
+          <button type="button" class="chip${!active ? " active" : ""}" data-v="">الكل</button>
+          ${shown.map((it) => `<button type="button" class="chip${it.v === active ? " active" : ""}" data-v="${esc(it.v)}"${ltr ? ' dir="ltr"' : ""}>${esc(it.t)} <i>${it.n}</i></button>`).join("")}
+        </div></div>`;
+      };
+      const typeN = countBy(bikes.filter((b) => passes(b, "t")), "type");
+      const brandN = countBy(bikes.filter((b) => passes(b, "b")), "bkey");
+      const famN = countBy(bikes.filter((b) => passes(b, "m")), "fam");
+      const budN = new Map(BUDGETS.map(([v]) => [v, bikes.filter((b) => passes(b, "p") && inBudget(b, v)).length]));
+      const budgets = BUDGETS.map(([v, t]) => ({ v, t, n: budN.get(v) }));
+      if (state.budget && !BUDGETS.some(([v]) => v === state.budget)) budgets.push({ v: state.budget, t: "ميزانيتك", n: 1 });
+      box.innerHTML =
+        row("النوع", Object.keys(TYPES).filter((k) => k !== "all").map((k) => ({ v: k, t: TYPES[k], n: typeN.get(k) || 0 })), state.type === "all" ? "" : state.type, "type") +
+        row("الشركة", [...brandN.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => ({ v: k, t: BRAND_LABEL(k), n })), state.brand, "brand") +
+        row("الموديل", [...famN.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k, n]) => ({ v: k, t: k, n })), state.model, "model", true) +
+        row("الميزانية", budgets, state.budget, "budget") +
+        (bikes.some((b) => b.was) ? `<div class="rf-row"><span class="rf-label">عروض</span><div class="chips"><button type="button" class="chip chip-sale${state.sale ? " active" : ""}" data-sale>🔥 العروض بس</button></div></div>` : "");
+      const keys = ["type", "brand", "model", "budget"];
+      box.querySelectorAll(".rf-row").forEach((r, i) => {
+        r.querySelectorAll(".chip[data-v]").forEach((c) => c.onclick = () => {
+          const label = r.querySelector(".rf-label").textContent;
+          const key = { "النوع": "type", "الشركة": "brand", "الموديل": "model", "الميزانية": "budget" }[label];
+          const v = c.dataset.v;
+          pick({ [key]: key === "type" ? (v || "all") : v, all: true });
+        });
+      });
+      const sc = box.querySelector("[data-sale]");
+      if (sc) sc.onclick = () => pick({ sale: !state.sale, all: true });
+    }
+
+    // الصفحة أول ما تدخل: اختار النوع / الشركة / الموديل / الميزانية
+    let browseDone = false;
+    function renderBrowse() {
+      if (browseDone) return;
+      browseDone = true;
+      const avail = bikes.filter((b) => b.status === "available");
+      // 1) النوع
+      const tbox = $("#bwTypes");
+      Object.keys(TYPES).filter((k) => k !== "all").forEach((k) => {
+        const list = avail.filter((b) => b.type === k);
+        if (!list.length) return;
+        const a = document.createElement("button");
+        a.type = "button"; a.className = "bw-type";
+        a.innerHTML = `<span class="bt-txt"><b>${TYPES[k]}</b><small>${list.length} بايك · من ${fmt(minPrice(list))} ألف</small></span>`;
+        a.prepend(coverImg(list, TYPES[k]));
+        a.onclick = () => pick({ type: k });
+        tbox.appendChild(a);
+      });
+      // 2) الشركة
+      const bbox = $("#bwBrands");
+      [...countBy(avail, "bkey").entries()].sort((a, b) => b[1] - a[1]).forEach(([k, n]) => {
+        const a = document.createElement("button");
+        a.type = "button"; a.className = "bw-brand";
+        const sub = k === "china" ? [...new Set(avail.filter((b) => b.bkey === k).map((b) => b.brand))].join(" · ") : BRAND_AR[k] || "";
+        a.innerHTML = `<span class="bb-name" dir="ltr">${k === "china" ? "صيني" : esc(k)}</span><small>${esc(sub)}</small><i>${n}</i>`;
+        a.onclick = () => pick({ brand: k });
+        bbox.appendChild(a);
+      });
+      // 3) الموديل
+      const mbox = $("#bwModels");
+      const fams = [...countBy(avail, "fam").entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      const TOP = 6;
+      fams.forEach(([fam, n], i) => {
+        const list = avail.filter((b) => b.fam === fam);
+        const a = document.createElement("button");
+        a.type = "button"; a.className = "bw-model" + (i >= TOP ? " bw-extra" : "");
+        a.innerHTML = `<span class="bm-txt"><b dir="ltr">${esc(fam)}</b><small>${esc(list[0].brand)} · من ${fmt(minPrice(list))} ألف</small></span><i>${n}</i>`;
+        const th = document.createElement("span"); th.className = "bm-th"; th.appendChild(coverImg(list, fam));
+        a.prepend(th);
+        a.onclick = () => pick({ model: fam });
+        mbox.appendChild(a);
+      });
+      const more = $("#bwMoreModels");
+      if (fams.length > TOP) {
+        more.hidden = false;
+        more.textContent = `كل الموديلات (${fams.length}) ↓`;
+        more.onclick = () => { mbox.classList.add("open"); more.hidden = true; };
+      }
+      // 4) الميزانية
+      const pbox = $("#bwBudget");
+      BUDGETS.forEach(([v, t]) => {
+        const n = avail.filter((b) => inBudget(b, v)).length;
+        if (!n) return;
+        const a = document.createElement("button");
+        a.type = "button"; a.className = "bw-bud";
+        a.innerHTML = `<b>${t}</b><small>${n} بايك</small>`;
+        a.onclick = () => pick({ budget: v });
+        pbox.appendChild(a);
+      });
+      // وصل حديثًا
+      const nbox = $("#bwNew");
+      [...avail].sort((a, b) => b.code - a.code).slice(0, 8).forEach((b) => nbox.appendChild(card(b)));
+      const all = $("#bwAll");
+      all.textContent = `اعرض كل البايكات (${avail.length}) ←`;
+      all.onclick = $("#bwAllTop").onclick = () => pick({ all: true });
     }
 
     // ---------- modal ----------
@@ -455,53 +663,18 @@
               <img src="images/parts/344-1.jpg" alt="" loading="lazy" />
             </div>
           </a></div>`;
-        const ph = document.querySelector(".page-head");
-        if (ph) ph.after(ex);
+        // تحت النتايج (قبل «مش لاقي البايك؟») — الاختيار الأول للنوع والشركة
+        const anchor = document.querySelector("#match") || document.querySelector(".page-head");
+        if (anchor) anchor[anchor.id === "match" ? "before" : "after"](ex);
       }
       if (onBikes) {
-      const pq = new URLSearchParams(location.search).get("q");
-      if (pq) { state.q = pq; $("#q").value = pq; }
-      const chips = $("#typeChips");
-      if (saleCount) {
-        const sc = document.createElement("button");
-        sc.className = "chip chip-sale"; sc.textContent = "🔥 العروض";
-        sc.onclick = () => toggleSale(!state.sale);
-        chips.appendChild(sc);
-      }
-      window.toggleSale = (on) => { state.sale = on; const sc = chips.querySelector(".chip-sale"); if (sc) sc.classList.toggle("active", on); render(); };
-      if (new URLSearchParams(location.search).get("sale") === "1" && saleCount) { state.sale = true; const sc = chips.querySelector(".chip-sale"); if (sc) sc.classList.add("active"); }
-      Object.entries(TYPES).forEach(([k, v]) => {
-        if (k !== "all" && !bikes.some((b) => b.type === k)) return;
-        const c = document.createElement("button");
-        c.className = "chip" + (k === "all" ? " active" : "");
-        c.textContent = v;
-        c.onclick = () => { state.type = k; chips.querySelectorAll(".chip").forEach((x) => x.classList.toggle("active", x === c)); render(); };
-        chips.appendChild(c);
-      });
-
-      const params = new URLSearchParams(location.search);
-      const pt = params.get("type");
-      if (pt && TYPES[pt]) { state.type = pt; chips.querySelectorAll(".chip:not(.chip-sale)").forEach((x) => x.classList.toggle("active", x.textContent === TYPES[pt])); }
-      const pb = params.get("budget");
-      if (pb && /^\d+-\d+$/.test(pb)) {
-        state.budget = pb;
-        const bs = $("#budget");
-        if (![...bs.options].some((o) => o.value === pb)) { const [lo, hi] = pb.split("-"); bs.add(new Option(+hi > 9999 ? `فوق ${lo} ألف` : `${lo} — ${hi} ألف`, pb)); }
-        bs.value = pb;
-      }
-      const brandSel = $("#brand");
-      brandSel.innerHTML = `<option value="">كل الماركات</option>` +
-        [...new Set(bikes.map((b) => b.brand))].map((b) => `<option value="${esc(b)}">${esc(b)}</option>`).join("");
-      brandSel.onchange = (e) => { state.brand = e.target.value; render(); };
-      $("#budget").onchange = (e) => { state.budget = e.target.value; render(); };
+      readParams();
+      window.toggleSale = (on) => pick({ sale: on, all: true });
       $("#sort").onchange = (e) => { state.sort = e.target.value; render(); };
-
+      $("#rbBack").onclick = () => { $("#q").value = ""; pick({ q: "", type: "all", brand: "", model: "", budget: "", sale: false, all: false }); };
       let t;
-      $("#q").addEventListener("input", (e) => { clearTimeout(t); t = setTimeout(() => { state.q = e.target.value; render(); }, 150); });
-      $("#heroSearch").addEventListener("submit", (e) => { e.preventDefault(); state.q = $("#q").value; render(); $("#bikes").scrollIntoView({ behavior: "smooth" }); });
-      document.querySelectorAll(".quick button").forEach((btn) => btn.onclick = () => {
-        $("#q").value = btn.dataset.q; state.q = btn.dataset.q; render(); $("#bikes").scrollIntoView({ behavior: "smooth" });
-      });
+      $("#q").addEventListener("input", (e) => { clearTimeout(t); t = setTimeout(() => { Object.assign(state, { q: e.target.value.trim().slice(0, 60) }); syncURL(false); render(); }, 200); });
+      $("#heroSearch").addEventListener("submit", (e) => { e.preventDefault(); $("#q").blur(); pick({ q: $("#q").value.trim().slice(0, 60) }); });
       } else {
         // الرئيسية: البحث بيودّي على صفحة البايكات
         const go = (q) => { location.href = "/bikes" + (q ? "?q=" + encodeURIComponent(q) : ""); };
@@ -532,6 +705,7 @@
       window.addEventListener("popstate", () => {
         const m = location.hash.match(/^#bike-(\d+)/);
         if (m) openBike(m[1], false); else hideBike();
+        if ($("#grid") && location.search !== lastSearch) { readParams(); render(); }
       });
       $("#modalBack").onclick = closeBike;
 
