@@ -100,9 +100,9 @@
                 <label for="f-brand">الماركة</label>
                 <select id="f-brand" name="brand">
                   <option value="">اختار الماركة</option>
-                  <option>Honda</option><option>Kawasaki</option><option>Suzuki</option><option>Yamaha</option>
-                  <option>BMW</option><option>KTM</option><option>Ducati</option><option>Triumph</option><option>Harley-Davidson</option>
-                  <option>Benelli</option><option>Zontes</option><option>Keeway</option><option>Vigorey</option><option>CFMoto</option><option>QJ Motor</option><option>Bajaj</option>
+                  <optgroup label="ياباني وأوروبي"><option>Honda</option><option>Kawasaki</option><option>Suzuki</option><option>Yamaha</option><option>BMW</option><option>KTM</option><option>Ducati</option><option>Triumph</option><option>Harley-Davidson</option><option>Aprilia</option><option>Vespa</option><option>Piaggio</option></optgroup>
+                  <optgroup label="صيني"><option value="Hojan">Hojan — هوجن</option><option value="Haojue">Haojue — هاوجي</option><option value="Dayun">Dayun — دايون</option><option value="Halawa">Halawa — حلاوة</option><option value="Benelli">Benelli — بينيلي</option><option value="Zontes">Zontes — زونتس</option><option value="Keeway">Keeway — كيواي</option><option value="Vigorey">Vigorey — فيجوري</option><option value="CFMoto">CFMoto — سي إف موتو</option><option value="QJ Motor">QJ Motor — كيو جي</option><option value="Voge">Voge — فوج</option><option value="Lifan">Lifan — ليفان</option><option value="Loncin">Loncin — لونسين</option><option value="Zongshen">Zongshen — زونجشن</option><option value="Qingqi">Qingqi — تشينجي</option><option value="Jincheng">Jincheng — جينشنج</option><option value="Jialing">Jialing — جيالينج</option></optgroup>
+                  <optgroup label="هندي وتايواني"><option value="Bajaj">Bajaj — بجاج</option><option value="TVS">TVS — تي في إس</option><option value="Hero">Hero — هيرو</option><option value="SYM">SYM — إس واي إم</option><option value="Kymco">Kymco — كيمكو</option></optgroup>
                   <option value="other">ماركة تانية</option>
                 </select>
                 <p class="fe" id="e-brand"></p>
@@ -115,7 +115,7 @@
             </div>
             <div class="fld" data-k="brand_other" hidden>
               <label for="f-brand_other">اسم الماركة</label>
-              <input id="f-brand_other" name="brand_other" maxlength="24" placeholder="مثال: Aprilia" />
+              <input id="f-brand_other" name="brand_other" maxlength="24" placeholder="مثال: MV Agusta" />
             </div>
             <div class="fld" data-k="type">
               <span class="lbl" id="l-type">نوع البايك</span>

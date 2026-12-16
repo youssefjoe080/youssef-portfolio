@@ -3,9 +3,9 @@
 
 const MARKUP = 10; // ألف — زيادة YJ على سعر البياع في الموقع (القاعدة: +10 آلاف، والصيني من غير زيادة)
 const COMMISSION = 5000; // جنيه — بعد البيع بس
-const CN_BRANDS = ["zontes", "vigorey", "keeway", "benelli", "cfmoto", "qj", "qjmotor", "haojue", "lifan", "dayun", "sym", "kymco", "voge", "loncin", "bajaj", "tvs", "صيني"];
+const CN_BRANDS = ["benelli", "cfmoto", "dayun", "halawa", "haojiang", "haojue", "hojan", "jialing", "jincheng", "keeway", "lifan", "loncin", "qingqi", "qj", "qjmotor", "senke", "vigorey", "voge", "zongshen", "zontes", "صيني"]; // صيني بس (من غير +10) — الهندي والتايواني مش منهم
 
-const BRANDS = ["Honda", "Kawasaki", "Suzuki", "Yamaha", "BMW", "KTM", "Ducati", "Triumph", "Harley-Davidson", "Benelli", "Zontes", "Keeway", "Vigorey", "CFMoto", "QJ Motor", "Bajaj"];
+const BRANDS = ["Honda", "Kawasaki", "Suzuki", "Yamaha", "BMW", "KTM", "Ducati", "Triumph", "Harley-Davidson", "Aprilia", "Vespa", "Piaggio", "Hojan", "Haojue", "Dayun", "Halawa", "Benelli", "Zontes", "Keeway", "Vigorey", "CFMoto", "QJ Motor", "Voge", "Lifan", "Loncin", "Zongshen", "Qingqi", "Jincheng", "Jialing", "Bajaj", "TVS", "Hero", "SYM", "Kymco"];
 const TYPES = { sport: "سبورت", naked: "نيكد", cruiser: "كروزر", scooter: "سكوتر", touring: "تورينج" };
 const LICENSE = {
   "سنة": "رخصة سنة",

@@ -4,9 +4,9 @@
     const EXTS = ["jpg", "jpeg", "png", "webp"];
 
     const TYPES = { all: "الكل", sport: "سبورت", naked: "نيكد", scooter: "سكوتر", cruiser: "كروزر", touring: "تورينج" };
-    const BRAND_AR = { Honda: "هوندا", Kawasaki: "كاواساكي", Suzuki: "سوزوكي", BMW: "بي إم دبليو", Yamaha: "ياماها", KTM: "كي تي إم", Ducati: "دوكاتي", Triumph: "ترايمف", "Harley-Davidson": "هارلي", Bajaj: "باجاج", Zontes: "زونتس", Vigorey: "فيجوري", Keeway: "كيواي", Benelli: "بينيلي", CFMoto: "سي إف موتو", "QJ Motor": "كيو جي" };
+    const BRAND_AR = { "Honda": "هوندا", "Kawasaki": "كاواساكي", "Suzuki": "سوزوكي", "BMW": "بي إم دبليو", "Yamaha": "ياماها", "KTM": "كي تي إم", "Ducati": "دوكاتي", "Triumph": "ترايمف", "Harley-Davidson": "هارلي", "Aprilia": "أبريليا", "Vespa": "فيسبا", "Piaggio": "بياجيو", "Hojan": "هوجن", "Haojue": "هاوجي", "Dayun": "دايون", "Halawa": "حلاوة", "Benelli": "بينيلي", "Zontes": "زونتس", "Keeway": "كيواي", "Vigorey": "فيجوري", "CFMoto": "سي إف موتو", "QJ Motor": "كيو جي", "Voge": "فوج", "Lifan": "ليفان", "Loncin": "لونسين", "Zongshen": "زونجشن", "Qingqi": "تشينجي", "Jincheng": "جينشنج", "Jialing": "جيالينج", "Bajaj": "بجاج", "TVS": "تي في إس", "Hero": "هيرو", "SYM": "إس واي إم", "Kymco": "كيمكو" };
     // الماركات الصيني بتتجمع تحت فلتر واحد «صيني»
-    const CN_BRANDS = ["Zontes", "Vigorey", "Keeway", "Benelli", "CFMoto", "QJ", "QJMotor", "QJ Motor", "Haojue", "Lifan", "Dayun", "SYM", "Kymco", "Voge", "Loncin"];
+    const CN_BRANDS = ["Hojan", "Haojue", "Dayun", "Halawa", "Benelli", "Zontes", "Keeway", "Vigorey", "CFMoto", "QJ Motor", "Voge", "Lifan", "Loncin", "Zongshen", "Qingqi", "Jincheng", "Jialing", "Haojiang", "QJ", "QJMotor"];
     const brandKey = (brand) => (CN_BRANDS.includes(brand) ? "china" : brand);
     const BRAND_LABEL = (k) => (k === "china" ? "صيني" : BRAND_AR[k] || k);
     // عيلة الموديل: كل الهورنت 600 (ABS / Injection) تحت اسم واحد، وهكذا
