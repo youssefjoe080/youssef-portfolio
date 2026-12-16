@@ -4,9 +4,9 @@
     const EXTS = ["jpg", "jpeg", "png", "webp"];
 
     const TYPES = { all: "الكل", sport: "سبورت", naked: "نيكد", scooter: "سكوتر", cruiser: "كروزر", touring: "تورينج" };
-    const BRAND_AR = { Honda: "هوندا", Kawasaki: "كاواساكي", Suzuki: "سوزوكي", BMW: "بي إم دبليو", Zontes: "زونتس", Vigorey: "فيجوري", Keeway: "كيواي" };
+    const BRAND_AR = { Honda: "هوندا", Kawasaki: "كاواساكي", Suzuki: "سوزوكي", BMW: "بي إم دبليو", Yamaha: "ياماها", KTM: "كي تي إم", Ducati: "دوكاتي", Triumph: "ترايمف", "Harley-Davidson": "هارلي", Bajaj: "باجاج", Zontes: "زونتس", Vigorey: "فيجوري", Keeway: "كيواي", Benelli: "بينيلي", CFMoto: "سي إف موتو", "QJ Motor": "كيو جي" };
     // الماركات الصيني بتتجمع تحت فلتر واحد «صيني»
-    const CN_BRANDS = ["Zontes", "Vigorey", "Keeway", "Benelli", "CFMoto", "QJ", "QJMotor", "Haojue", "Lifan", "Dayun", "SYM", "Kymco"];
+    const CN_BRANDS = ["Zontes", "Vigorey", "Keeway", "Benelli", "CFMoto", "QJ", "QJMotor", "QJ Motor", "Haojue", "Lifan", "Dayun", "SYM", "Kymco", "Voge", "Loncin"];
     const brandKey = (brand) => (CN_BRANDS.includes(brand) ? "china" : brand);
     const BRAND_LABEL = (k) => (k === "china" ? "صيني" : BRAND_AR[k] || k);
     // عيلة الموديل: كل الهورنت 600 (ABS / Injection) تحت اسم واحد، وهكذا
@@ -91,10 +91,14 @@
     let PHOTO_INDEX = null;
     const photoIndexReady = fetch("images/bikes/index.json", { cache: "no-cache" })
       .then((r) => (r.ok ? r.json() : null)).then((j) => { PHOTO_INDEX = j; }).catch(() => {});
+    // البايكات اللايف (من فورم «بيع بايكك» عن طريق /live.js) صورها جاية من /api/photo
+    const LIVEP = {};
+    BIKES.forEach((b) => { if (b && b.live && Array.isArray(b.photos) && b.photos.length) LIVEP[b.code] = b.photos.filter((u) => typeof u === "string" && u.startsWith("/api/photo?")); });
     function photoSrc(code, i, ext = 0) { return `images/bikes/${code}-${i}.${EXTS[ext]}`; }
-    function photoSrcCard(code) { return `images/bikes/cards/${code}.webp`; }
+    function photoSrcCard(code) { return LIVEP[code] && LIVEP[code].length ? LIVEP[code][0] : `images/bikes/cards/${code}.webp`; }
     // ترتيب المحاولة لصورة رقم i: webp الأول وبعده jpg/jpeg/png
     function photoChain(code, i) {
+      if (LIVEP[code]) return LIVEP[code][i - 1] ? [LIVEP[code][i - 1]] : [];
       const jpg = ["jpg", "jpeg", "png"].map((e) => `images/bikes/${code}-${i}.${e}`);
       if (PHOTO_INDEX && !PHOTO_INDEX[code]) return [...jpg, `images/bikes/${code}-${i}.webp`]; // مفيش webp للبايك ده
       return [`images/bikes/${code}-${i}.webp`, ...jpg];
@@ -146,7 +150,7 @@
           ${VP[b.code] ? `<div class="vp-badge"><span class="vp-tag">💎 اختيارات YJ</span><span>${vpRange(VP[b.code])}</span></div>` : ""}
           <div class="card-title"><h3>${esc(title(b))}</h3><span class="year">${esc(b.year || "")}</span></div>
           <div class="specs">
-            <span>${esc(b.cc)}cc</span>
+            ${b.cc ? `<span>${esc(b.cc)}cc</span>` : ""}
             ${b.km !== "—" ? `<span>${esc(b.km)} كم</span>` : ""}
             ${b.location !== "—" ? `<span>📍 ${esc(b.location)}</span>` : ""}
             ${licenseChip(b.license)}
@@ -158,7 +162,7 @@
           </div>
         </div>`;
       const media = el.querySelector(".card-media");
-      const cardUrls = [photoSrcCard(b.code), ...["jpg", "jpeg", "png", "webp"].map((e) => `images/bikes/${b.code}-1.${e}`)];
+      const cardUrls = LIVEP[b.code] ? [photoSrcCard(b.code)] : [photoSrcCard(b.code), ...["jpg", "jpeg", "png", "webp"].map((e) => `images/bikes/${b.code}-1.${e}`)];
       media.prepend(imgChain(cardUrls, `${title(b)} ${b.year || ""} — كود ${b.code}`, (img) => img.replaceWith(Object.assign(document.createElement("div"), { innerHTML: placeholder(b) }).firstElementChild), { width: 480, height: 600 }));
       el.addEventListener("click", (e) => { if (!e.target.closest("a")) openBike(b.code); });
       el.addEventListener("keydown", (e) => { if (e.key === "Enter") openBike(b.code); });
@@ -445,7 +449,7 @@
       main.dataset.code = b.code;
       photoIndexReady.then(() => {
         if (main.dataset.code != openCode) return;
-        const n = PHOTO_INDEX && PHOTO_INDEX[b.code];
+        const n = LIVEP[b.code] ? LIVEP[b.code].length : PHOTO_INDEX && PHOTO_INDEX[b.code];
         if (n) { for (let i = 1; i <= Math.min(n, MAX_PHOTOS); i++) addSlide(i, false); }
         else addSlide(1, true); // مفيش index: نجرب 1 وبعدين 2... ونقف عند أول صورة مش موجودة
       });
@@ -471,7 +475,7 @@
         </div>` : ""}
         <div class="kv">
           <div><small>الموديل</small><b>${esc(b.year || "—")}</b></div>
-          <div><small>السعة</small><b>${esc(b.cc)}cc</b></div>
+          <div><small>السعة</small><b>${b.cc ? esc(b.cc) + "cc" : "—"}</b></div>
           <div><small>العداد</small><b>${esc(b.km)}</b></div>
           <div><small>النوع</small><b>${esc(TYPES[b.type] || "")}</b></div>
           <div style="grid-column:1/-1"><small>مكان المعاينة</small><b>${esc(b.location)}</b></div>

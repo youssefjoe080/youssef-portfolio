@@ -5,6 +5,11 @@ const WHATSAPP = "201041322971";                  // نفس رقم app.js
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (n) => Number(n).toLocaleString("en-US");
+// البايكات اللايف (فورم «بيع بايكك» → Notion)
+const { getLive } = require("./_lib/live");
+let STATIC = null;
+try { STATIC = require("../bikes.js").BIKES; } catch (e) { STATIC = null; }
+const MAX_STATIC = STATIC ? Math.max(0, ...STATIC.map((x) => x.code)) : 0;
 const TYPES = { sport: "سبورت", naked: "نيكد", scooter: "سكوتر", cruiser: "كروزر", touring: "تورينج" };
 // نفس قواعد شيب الرخصة اللي في app.js
 function licenseState(t) {
@@ -22,17 +27,28 @@ module.exports = async (req, res) => {
   const origin = `https://${host}`;
   let b = null, photoCount = 0;
   try {
-    const src = await (await fetch(`${origin}/bikes.js`)).text();
-    const list = new Function(`${src}\n;return BIKES;`)();
+    let list = STATIC;
+    if (!list) { const src = await (await fetch(`${origin}/bikes.js`)).text(); list = new Function(`${src}\n;return BIKES;`)(); }
     b = list.find((x) => x.code === code) || null;
   } catch (e) { /* fall back to the bikes page */ }
-  try {
-    const idx = await (await fetch(`${origin}/images/bikes/index.json`)).json();
-    photoCount = idx[code] || 0;
-  } catch (e) { /* no index → try 5 photos and hide missing ones */ }
+  if (!b && code > 0) {
+    // بايك نازل من الفورم؟ — ولو كود جديد لسه ما ظهرش في الكاش نسأل Notion تاني (بحد أقصى مرة كل 5 ثواني)
+    try {
+      const within = (pr) => Promise.race([pr, new Promise((r) => setTimeout(() => r([]), 4000))]);
+      let live = await within(getLive());
+      b = live.find((x) => x.code === code) || null;
+      if (!b && code > MAX_STATIC) { live = await within(getLive({ fresh: true })); b = live.find((x) => x.code === code) || null; }
+    } catch (e) { b = null; }
+  }
+  if (b && !b.live) {
+    try {
+      const idx = await (await fetch(`${origin}/images/bikes/index.json`)).json();
+      photoCount = idx[code] || 0;
+    } catch (e) { /* no index → try 5 photos and hide missing ones */ }
+  }
 
   res.setHeader("Content-Type", "text/html; charset=utf-8");
-  res.setHeader("Cache-Control", "public, max-age=0, s-maxage=300");
+  res.setHeader("Cache-Control", b && b.live ? "public, max-age=0, s-maxage=60" : b ? "public, max-age=0, s-maxage=300" : "public, max-age=0, s-maxage=15");
   if (!b) { res.statusCode = 302; res.setHeader("Location", `${origin}/bikes`); return res.end(); }
 
   const sale = b.sale && Date.now() < Date.parse(b.sale.until);
@@ -44,7 +60,9 @@ module.exports = async (req, res) => {
   const desc = [has(b.km) ? `عداد ${b.km}` : "", has(b.location) ? `📍 ${b.location}` : "", has(b.license) ? b.license : "", `كود #${b.code}`]
     .filter(Boolean).join(" · ");
   const n = Math.min(photoCount || 5, 5);
-  const photos = Array.from({ length: n }, (_, i) => `${SITE}/images/bikes/${b.code}-${i + 1}.jpg`);
+  const photos = b.live && Array.isArray(b.photos) && b.photos.length
+    ? b.photos.slice(0, 8).map((p) => `${origin}${p}`)
+    : Array.from({ length: n }, (_, i) => `${SITE}/images/bikes/${b.code}-${i + 1}.jpg`);
   const msg = `السلام عليكم، عايز أستفسر عن بايك كود ${b.code} — ${b.brand} ${b.model} ${b.year || ""}`;
   const wa = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
   const lic = licenseState(b.license);

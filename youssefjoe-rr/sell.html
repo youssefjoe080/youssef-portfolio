@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>بيع بايكك | YJ</title>
-  <meta name="description" content="عايز تبيع بايكك؟ ابعت التفاصيل والصور على واتساب وأنا أوصّله لمشترين جادين." />
+  <meta name="description" content="اعرض بايكك على YJ في دقيقتين: املا البيانات وارفع الصور، والبايك بينزل على الموقع لوحده. العمولة 5,000 جنيه بعد البيع بس." />
   <link rel="canonical" href="https://youssefjoe-rr.vercel.app/sell" />
   <meta property="og:title" content="YJ — هساعدك تركب الأنسب مش الأحسن" />
   <meta property="og:description" content="ابحث عن بايكك بالنوع، الموديل أو الميزانية — وأنا أساعدك تختار الأنسب ليك." />
@@ -52,84 +52,219 @@
 
   <section class="page-head green">
     <div class="container">
-      <h1>عايز تبيع بايكك؟</h1>
-      <p>املا التفاصيل وابعتها على واتساب مع صور البايك، وأنا أوصّله لمشترين جادين.</p>
+      <h1>اعرض بايكك في دقيقتين</h1>
+      <p>املا البيانات وارفع الصور، والبايك بينزل على الموقع لوحده. العمولة <b>5,000 جنيه بعد البيع بس</b>، ومفيش أي مبلغ مقدم.</p>
     </div>
   </section>
 
-  <section class="section" style="padding-top:10px">
-    <div class="container sell-grid">
-      <div class="sell-card">
-        <h2>تفاصيل البايك</h2>
-        <p>كل ما التفاصيل تبقى أوضح، البايك بيتباع أسرع.</p>
-        <form class="form" id="sellForm" novalidate>
-          <label>اسمك
-            <input name="name" required maxlength="60" autocomplete="name" placeholder="مثال: أحمد محمد" />
-          </label>
-          <div class="row">
-            <label>نوع البايك والماركة
-              <input name="bike" required maxlength="80" placeholder="مثال: هوندا هورنت 600" />
-            </label>
-            <label>الموديل (السنة)
-              <input name="year" required inputmode="numeric" maxlength="4" placeholder="مثال: 2006" />
-            </label>
-          </div>
-          <div class="row">
-            <label>العداد (كم)
-              <input name="km" inputmode="numeric" maxlength="12" placeholder="مثال: 35000" />
-            </label>
-            <label>مكان المعاينة
-              <input name="city" required maxlength="60" placeholder="مثال: مدينة نصر" />
-            </label>
-          </div>
-          <div class="field">البايك حالل حاجة؟
-            <div class="seg">
-              <label><input type="radio" name="opened" value="مش حالل حاجة" checked /><span>مش حالل</span></label>
-              <label><input type="radio" name="opened" value="حالل" /><span>حالل</span></label>
+  <section class="section sell-sec">
+    <div class="container sell2">
+      <!-- الشيك ليست: إيه اللي اتملى وإيه اللي ناقص -->
+      <aside class="sl" id="sl" aria-label="البيانات المطلوبة">
+        <button type="button" class="sl-head" id="slHead" aria-expanded="false" aria-controls="slList">
+          <span class="sl-ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" class="sl-track"/><circle cx="18" cy="18" r="15.5" class="sl-bar" id="slBar"/></svg></span>
+          <span class="sl-txt"><b id="slTitle">كمّل البيانات</b><small id="slSub" aria-live="polite"></small></span>
+          <span class="sl-caret" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+        </button>
+        <ol class="sl-list" id="slList"></ol>
+        <ul class="sl-trust">
+          <li><b>العمولة 5,000 جنيه</b> بعد البيع بس، ومفيش أي مقدم أو رسوم نشر.</li>
+          <li><b>رقمك مش بيظهر</b> على الموقع. المشترين بيكلمونا إحنا، وإحنا بنكلمك.</li>
+          <li><b>تقدر توقف الإعلان</b> في أي وقت برسالة على واتساب.</li>
+        </ul>
+      </aside>
+
+      <div class="sell-card sc2">
+        <form class="form sform" id="sellForm" novalidate>
+          <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp" />
+
+          <fieldset class="fs">
+            <legend><span class="fs-n">1</span>بياناتك</legend>
+            <div class="fld" data-k="name">
+              <label for="f-name">اسمك</label>
+              <input id="f-name" name="name" maxlength="60" autocomplete="name" placeholder="مثال: أحمد محمد" />
+              <p class="fe" id="e-name"></p>
             </div>
-          </div>
-          <label>لو حالل، حالل إيه؟ (اختياري)
-            <input name="opened_what" maxlength="120" placeholder="مثال: وش السلندر بس" />
-          </label>
-          <div class="row">
-            <label>الرخصة
-              <select name="license">
-                <option>سنة</option>
-                <option>سنتين</option>
-                <option>3 سنين</option>
-                <option>منتهية</option>
-                <option>إفراج / من غير رخصة</option>
-              </select>
-            </label>
-            <div class="field">محتاج مصاريف؟
-              <div class="seg">
-                <label><input type="radio" name="needs" value="مش محتاج حاجة" checked /><span>لأ</span></label>
-                <label><input type="radio" name="needs" value="محتاج" /><span>محتاج</span></label>
+            <div class="fld" data-k="phone">
+              <label for="f-phone">رقم موبايلك</label>
+              <input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="01xxxxxxxxx" dir="ltr" />
+              <p class="fe" id="e-phone"></p>
+              <p class="fh">مش بيظهر على الموقع. بنستخدمه بس علشان نكلمك.</p>
+            </div>
+          </fieldset>
+
+          <fieldset class="fs">
+            <legend><span class="fs-n">2</span>البايك</legend>
+            <div class="row">
+              <div class="fld" data-k="brand">
+                <label for="f-brand">الماركة</label>
+                <select id="f-brand" name="brand">
+                  <option value="">اختار الماركة</option>
+                  <option>Honda</option><option>Kawasaki</option><option>Suzuki</option><option>Yamaha</option>
+                  <option>BMW</option><option>KTM</option><option>Ducati</option><option>Triumph</option><option>Harley-Davidson</option>
+                  <option>Benelli</option><option>Zontes</option><option>Keeway</option><option>Vigorey</option><option>CFMoto</option><option>QJ Motor</option><option>Bajaj</option>
+                  <option value="other">ماركة تانية</option>
+                </select>
+                <p class="fe" id="e-brand"></p>
+              </div>
+              <div class="fld" data-k="model">
+                <label for="f-model">الموديل</label>
+                <input id="f-model" name="model" maxlength="40" placeholder="مثال: Hornet 600" autocomplete="off" />
+                <p class="fe" id="e-model"></p>
               </div>
             </div>
-          </div>
-          <label>لو محتاج، محتاج إيه؟ (اختياري)
-            <input name="needs_what" maxlength="120" placeholder="مثال: فردة كاوتش + بطارية" />
-          </label>
-          <label>السعر النهائي (بالألف جنيه)
-            <input name="price" required inputmode="numeric" maxlength="12" placeholder="مثال: 220 (يعني 220 ألف)" />
-          </label>
-          <label>أي تفاصيل تانية (اختياري)
-            <textarea name="notes" maxlength="500" placeholder="شكمان تعديل، كاوتش جديد، أول مالك..."></textarea>
-          </label>
-          <label class="consent"><input type="checkbox" name="marketing_consent" value="1" /><span>موافق تستلم مننا عروض على واتساب — اختياري</span></label>
-          <button class="btn btn-wa" type="submit">ابعت التفاصيل على واتساب</button>
-        </form>
-      </div>
+            <div class="fld" data-k="brand_other" hidden>
+              <label for="f-brand_other">اسم الماركة</label>
+              <input id="f-brand_other" name="brand_other" maxlength="24" placeholder="مثال: Aprilia" />
+            </div>
+            <div class="fld" data-k="type">
+              <span class="lbl" id="l-type">نوع البايك</span>
+              <div class="seg seg-5" role="radiogroup" aria-labelledby="l-type">
+                <label><input type="radio" name="type" value="sport" /><span>سبورت</span></label>
+                <label><input type="radio" name="type" value="naked" /><span>نيكد</span></label>
+                <label><input type="radio" name="type" value="cruiser" /><span>كروزر</span></label>
+                <label><input type="radio" name="type" value="scooter" /><span>سكوتر</span></label>
+                <label><input type="radio" name="type" value="touring" /><span>تورينج</span></label>
+              </div>
+              <p class="fe" id="e-type"></p>
+            </div>
+            <div class="row row-3">
+              <div class="fld" data-k="year">
+                <label for="f-year">سنة الموديل</label>
+                <input id="f-year" name="year" inputmode="numeric" maxlength="4" placeholder="2008" dir="ltr" />
+                <p class="fe" id="e-year"></p>
+              </div>
+              <div class="fld" data-k="cc">
+                <label for="f-cc">السعة (cc)</label>
+                <input id="f-cc" name="cc" inputmode="numeric" maxlength="4" placeholder="600" dir="ltr" />
+                <p class="fe" id="e-cc"></p>
+              </div>
+              <div class="fld" data-k="km">
+                <label for="f-km">العداد (كم)</label>
+                <input id="f-km" name="km" inputmode="numeric" maxlength="9" placeholder="35000" dir="ltr" />
+                <p class="fe" id="e-km"></p>
+              </div>
+            </div>
+          </fieldset>
 
-      <div class="steps">
-        <div class="info"><div class="num">1</div><h3>املا التفاصيل</h3><p>نوع البايك، الموديل، حالته، الرخصة، والسعر النهائي.</p></div>
-        <div class="info"><div class="num">2</div><h3>ابعت على واتساب</h3><p>الرسالة بتتكتب لوحدها، انت بس دوس "إرسال".</p></div>
-        <div class="info"><div class="num">3</div><h3>ابعت الصور</h3><p>في نفس الشات ابعت 4–6 صور واضحة للبايك وفيديو للموتور وهو شغال.</p></div>
-        <div class="photo-tip"><b>📸 نصيحة للصور:</b> صوّر بالنهار، البايك كله في الصورة (من الجنب، قدام، ورا)، والعداد وهو شغال. البايكات اللي صورها حلوة بتتباع أسرع.</div>
+          <fieldset class="fs">
+            <legend><span class="fs-n">3</span>الحالة والورق</legend>
+            <div class="fld" data-k="license">
+              <span class="lbl" id="l-license">حالة الرخصة</span>
+              <div class="seg" role="radiogroup" aria-labelledby="l-license">
+                <label><input type="radio" name="license" value="سنة" /><span>سنة</span></label>
+                <label><input type="radio" name="license" value="سنتين" /><span>سنتين</span></label>
+                <label><input type="radio" name="license" value="3 سنين" /><span>3 سنين</span></label>
+                <label><input type="radio" name="license" value="منتهية" /><span>منتهية</span></label>
+                <label><input type="radio" name="license" value="إفراج" /><span>إفراج / من غير رخصة</span></label>
+              </div>
+              <p class="fe" id="e-license"></p>
+            </div>
+            <div class="fld" data-k="painted">
+              <span class="lbl" id="l-painted">البايك مرشوش؟</span>
+              <div class="seg" role="radiogroup" aria-labelledby="l-painted">
+                <label><input type="radio" name="painted" value="none" /><span>لأ، فابريكا</span></label>
+                <label><input type="radio" name="painted" value="part" /><span>رش جزئي</span></label>
+                <label><input type="radio" name="painted" value="full" /><span>مرشوش كله</span></label>
+              </div>
+              <p class="fe" id="e-painted"></p>
+            </div>
+            <div class="row">
+              <div class="fld" data-k="opened">
+                <span class="lbl" id="l-opened">البايك حالل حاجة؟</span>
+                <div class="seg" role="radiogroup" aria-labelledby="l-opened">
+                  <label><input type="radio" name="opened" value="no" /><span>مش حالل</span></label>
+                  <label><input type="radio" name="opened" value="yes" /><span>حالل</span></label>
+                </div>
+                <p class="fe" id="e-opened"></p>
+              </div>
+              <div class="fld" data-k="needs">
+                <span class="lbl" id="l-needs">محتاج مصاريف؟</span>
+                <div class="seg" role="radiogroup" aria-labelledby="l-needs">
+                  <label><input type="radio" name="needs" value="no" /><span>لأ</span></label>
+                  <label><input type="radio" name="needs" value="yes" /><span>محتاج</span></label>
+                </div>
+                <p class="fe" id="e-needs"></p>
+              </div>
+            </div>
+            <div class="fld" data-k="opened_what" hidden>
+              <label for="f-opened_what">حالل إيه؟</label>
+              <input id="f-opened_what" name="opened_what" maxlength="100" placeholder="مثال: وش السلندر بس" />
+              <p class="fe" id="e-opened_what"></p>
+            </div>
+            <div class="fld" data-k="needs_what" hidden>
+              <label for="f-needs_what">محتاج إيه؟</label>
+              <input id="f-needs_what" name="needs_what" maxlength="100" placeholder="مثال: فردة كاوتش ورا" />
+              <p class="fe" id="e-needs_what"></p>
+            </div>
+            <div class="fld" data-k="city">
+              <label for="f-city">مكان المعاينة</label>
+              <input id="f-city" name="city" maxlength="40" placeholder="المنطقة بس، مثال: مدينة نصر" />
+              <p class="fe" id="e-city"></p>
+            </div>
+          </fieldset>
+
+          <fieldset class="fs">
+            <legend><span class="fs-n">4</span>السعر</legend>
+            <div class="fld" data-k="price">
+              <label for="f-price">السعر النهائي اللي عايزه في إيدك (بالجنيه)</label>
+              <div class="price-in"><input id="f-price" name="price" inputmode="numeric" maxlength="9" placeholder="175000" dir="ltr" /><span>جنيه</span></div>
+              <p class="price-prev" id="pricePrev" aria-live="polite"></p>
+              <p class="fe" id="e-price"></p>
+            </div>
+          </fieldset>
+
+          <fieldset class="fs">
+            <legend><span class="fs-n">5</span>الصور</legend>
+            <div class="fld" data-k="photos">
+              <div class="ph-grid" id="phGrid"></div>
+              <label class="ph-add" id="phAdd">
+                <input type="file" id="phInput" accept="image/*" multiple class="vh" aria-describedby="e-photos ph-tips" />
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+                <b id="phAddTxt">ضيف صور البايك</b><small id="phCount">3 صور على الأقل، ولحد 8</small>
+              </label>
+              <p class="fe" id="e-photos"></p>
+              <ul class="ph-tips" id="ph-tips">
+                <li>صوّر بالنهار، والبايك كله باين (جنب، قدّام، ورا، والعداد).</li>
+                <li>غطّي اللوحة، أو صوّر من زاوية ما تبانش فيها.</li>
+                <li>من غير ناس أو وشوش في الصورة.</li>
+              </ul>
+            </div>
+          </fieldset>
+
+          <fieldset class="fs">
+            <legend><span class="fs-n">6</span>تأكيد ونشر</legend>
+            <div class="fld" data-k="extras">
+              <label for="f-extras">إضافات أو تفاصيل تانية (اختياري)</label>
+              <textarea id="f-extras" name="extras" maxlength="300" placeholder="شكمان تعديل، كاوتش جديد، أول مالك…"></textarea>
+              <p class="fe" id="e-extras"></p>
+            </div>
+            <div class="fld" data-k="agree">
+              <label class="consent agree"><input type="checkbox" name="agree" value="1" aria-describedby="e-agree" /><span>موافق على نشر الإعلان والصور على موقع YJ، وعلى عمولة <b>5,000 جنيه</b> تتدفع بعد البيع بس، ومن غير أي مقدم. (<a href="/terms" target="_blank" rel="noopener">الشروط</a>)</span></label>
+              <p class="fe" id="e-agree"></p>
+            </div>
+            <label class="consent"><input type="checkbox" name="marketing_consent" value="1" /><span>موافق أستلم عروض من YJ على واتساب (اختياري)</span></label>
+            <button class="btn btn-primary s-submit" type="submit" id="sSubmit">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+              سجّل البايك وانشره
+            </button>
+            <p class="s-note">البيانات بتتراجع أوتوماتيك قبل النشر. لو السعر بعيد عن السوق، الإعلان بيتراجع من فريق YJ الأول.</p>
+          </fieldset>
+        </form>
+        <div id="sellDone" hidden></div>
       </div>
     </div>
   </section>
+
+  <!-- شاشة الإرسال -->
+  <div class="sx" id="sx" hidden role="dialog" aria-modal="true" aria-labelledby="sxTitle">
+    <div class="sx-card">
+      <div class="sx-spin" aria-hidden="true"></div>
+      <b id="sxTitle">بنسجّل بايكك…</b>
+      <small id="sxSub">ثواني وهيبقى جاهز</small>
+      <div class="sx-bar"><i id="sxBar"></i></div>
+    </div>
+  </div>
 
   <footer>
     <div class="container">
@@ -187,54 +322,9 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="bikes.js"></script>
+  <script src="/live.js"></script>
   <script src="app.js"></script>
   <script src="quiz.js"></script>
-  <script>
-    (function () {
-      const f = document.getElementById("sellForm");
-      if (!f) return;
-      const digits = (s) => String(s || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
-      // يقبل 240 أو 240000 أو 240,000 أو "240 الف" ويرجعها بالألف
-      const priceK = (v) => { const n = Number(digits(v).replace(/[^\d.]/g, "")); if (!n) return digits(v).trim(); return String(n >= 1000 ? Math.round(n / 1000) : n); };
-      f.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const d = Object.fromEntries(new FormData(f).entries());
-        const need = ["name", "bike", "year", "city", "price"];
-        for (const k of need) {
-          if (!String(d[k] || "").trim()) return fieldError(f.elements[k], "الخانة دي مطلوبة — كمّلها علشان نقدر نبعت");
-        }
-        const lines = [
-          "السلام عليكم، عندي بايك عايز أبيعه:",
-          `- الاسم: ${d.name.trim()}`,
-          `- النوع: ${d.bike.trim()}`,
-          `- الموديل: ${digits(d.year).trim()}`,
-          `- العداد: ${d.km ? digits(d.km).trim() + " كم" : "—"}`,
-          `- مكان المعاينة: ${d.city.trim()}`,
-          `- الحالة: ${d.opened}${d.opened === "حالل" && d.opened_what ? " — " + d.opened_what.trim() : ""}`,
-          `- الرخصة: ${d.license}`,
-          `- مصاريف: ${d.needs}${d.needs === "محتاج" && d.needs_what ? " — " + d.needs_what.trim() : ""}`,
-          `- السعر النهائي: ${priceK(d.price)} ألف`,
-        ];
-        if (d.notes && d.notes.trim()) lines.push(`- تفاصيل: ${d.notes.trim()}`);
-        if (d.marketing_consent === "1") lines.push("- موافق أستلم عروض على واتساب: أيوه");
-        lines.push("", "هبعتلك صور البايك دلوقتي.");
-        // بعد الإرسال: رسالة شكر + زرار «كلمنا على واتساب» (نفس الرسالة الجاهزة)
-        const msg = lines.join("\n");
-        let done = document.getElementById("sellDone");
-        if (!done) { done = document.createElement("div"); done.id = "sellDone"; done.className = "sell-done"; f.after(done); }
-        done.innerHTML = `<div class="sd-ico">✓</div>
-          <h3>شكرًا يا ${esc(d.name.trim().split(/\s+/)[0])}!</h3>
-          <p>فتحنالك واتساب والرسالة مكتوبة فيها كل بيانات البايك. دوس «إرسال» وابعت الصور في نفس الشات، ونرد عليك في أسرع وقت.</p>
-          <p class="sd-small">واتساب ما فتحش؟ دوس الزرار ده:</p>
-          <button class="btn btn-wa" type="button" id="sellWA">كلمنا على واتساب</button>
-          <button class="sd-edit" type="button" id="sellEdit">عدّل البيانات</button>`;
-        f.hidden = true; done.hidden = false;
-        done.scrollIntoView({ behavior: "smooth", block: "center" });
-        document.getElementById("sellWA").onclick = () => sendWA(SELL_WHATSAPP, msg);
-        sendWA(SELL_WHATSAPP, msg); // زرار الإرسال نفسه بيفتح واتساب والبيانات جوه الرسالة
-        document.getElementById("sellEdit").onclick = () => { done.hidden = true; f.hidden = false; f.scrollIntoView({ behavior: "smooth" }); };
-      });
-    })();
-  </script>
+  <script src="sell.js"></script>
 </body>
 </html>

@@ -7,10 +7,19 @@ module.exports = async (req, res) => {
   const host = req.headers["x-forwarded-host"] || req.headers.host || "youssefjoe-rr.vercel.app";
   const origin = `https://${host}`;
   let bikes = [];
+  try { bikes = [...require("../bikes.js").BIKES]; } catch (e) {
+    try {
+      const src = await (await fetch(`${origin}/bikes.js`)).text();
+      bikes = new Function(`${src}\n;return BIKES;`)();
+    } catch (e2) { /* static pages only */ }
+  }
   try {
-    const src = await (await fetch(`${origin}/bikes.js`)).text();
-    bikes = new Function(`${src}\n;return BIKES;`)();
-  } catch (e) { /* static pages only */ }
+    // + البايكات اللايف (فورم «بيع بايكك»)
+    const { getLive } = require("./_lib/live");
+    const have = new Set(bikes.map((b) => b.code));
+    const live = await Promise.race([getLive(), new Promise((r) => setTimeout(() => r([]), 4000))]);
+    live.forEach((b) => { if (!have.has(b.code)) bikes.push(b); });
+  } catch (e) { /* Notion مش متاح — الثابت بس */ }
   const urls = [
     ...PAGES.map((p) => `${SITE}${p}`),
     ...bikes.filter((b) => b.status === "available").map((b) => `${SITE}/b/${b.code}`),
