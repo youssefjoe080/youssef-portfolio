@@ -6,6 +6,15 @@
 const COMMISSION = 5000; // جنيه — بعد البيع بس
 
 const BRANDS = ["Honda", "Kawasaki", "Suzuki", "Yamaha", "BMW", "KTM", "Ducati", "Triumph", "Harley-Davidson", "Aprilia", "Vespa", "Piaggio", "Hojan", "Haojue", "Dayun", "Halawa", "Benelli", "Zontes", "Keeway", "Vigorey", "CFMoto", "QJ Motor", "Voge", "Lifan", "Loncin", "Zongshen", "Qingqi", "Jincheng", "Jialing", "Bajaj", "TVS", "Hero", "SYM", "Kymco"];
+// أسامي بالعربي (أو بشكل تاني) بيكتبها البياع في «ماركة تانية» → الاسم اللي في القايمة
+const normAr = (t) => String(t || "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[\s\-ـ]/g, "").toLowerCase();
+const BRAND_ALIAS = Object.fromEntries(Object.entries({
+  Honda: ["هوندا"], Kawasaki: ["كاواساكي", "كوازاكي", "كاوازاكي"], Suzuki: ["سوزوكي"], Yamaha: ["ياماها"], BMW: ["بي ام دبليو", "بيام"],
+  KTM: ["كي تي ام"], Ducati: ["دوكاتي"], Triumph: ["ترايمف"], "Harley-Davidson": ["هارلي", "هارلي ديفيدسون"], Aprilia: ["ابريليا"], Vespa: ["فيسبا"], Piaggio: ["بياجيو"],
+  Hojan: ["هوجن", "هوجان", "haojiang", "hojen", "هاوجيانج"], Haojue: ["هاوجي", "هاوجو"], Dayun: ["دايون"], Halawa: ["حلاوه", "حلاوة"], Benelli: ["بينيلي", "بنيلي"],
+  Zontes: ["زونتس", "زونتيس"], Keeway: ["كيواي"], Vigorey: ["فيجوري"], CFMoto: ["سي اف موتو"], "QJ Motor": ["كيو جي"], Voge: ["فوج"], Lifan: ["ليفان"],
+  Loncin: ["لونسين"], Zongshen: ["زونجشن"], Qingqi: ["تشينجي"], Jincheng: ["جينشنج"], Jialing: ["جيالينج"], Bajaj: ["بجاج", "باجاج"], TVS: ["تي في اس"], Hero: ["هيرو"], SYM: ["سيم"], Kymco: ["كيمكو"],
+}).flatMap(([k, arr]) => arr.map((a) => [normAr(a), k])));
 const TYPES = { sport: "سبورت", naked: "نيكد", cruiser: "كروزر", scooter: "سكوتر", touring: "تورينج" };
 const LICENSE = {
   "سنة": "رخصة سنة",
@@ -66,6 +75,8 @@ function validate(b) {
   let brand = clean(b.brand, 30);
   if (brand === "other") {
     brand = clean(b.brand_other, 24);
+    const known = BRAND_ALIAS[normAr(brand)] || BRANDS.find((x) => x.toLowerCase().replace(/[\s-]/g, "") === brand.toLowerCase().replace(/[\s-]/g, ""));
+    if (known) brand = known; // «هوجن» أو «hojan» → Hojan (علشان الفلاتر وفحص السعر)
     if (brand.length < 2) e.brand = "اكتب اسم الماركة.";
     else if (!/^[\p{L}\p{N} .\-]+$/u.test(brand)) e.brand = "اسم الماركة فيه رموز مش مقبولة.";
   } else if (!BRANDS.includes(brand)) e.brand = "اختار الماركة.";
