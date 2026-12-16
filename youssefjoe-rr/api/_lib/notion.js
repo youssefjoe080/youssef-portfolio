@@ -126,9 +126,32 @@ async function uploadImage(buf, filename) {
 }
 const getUpload = (id) => notion(`/file_uploads/${id}`, "GET");
 
+// ---------- إشعار لصاحب الموقع: كومنت فيه منشن → إشعار على موبايله من تطبيق Notion ----------
+// (مش secret: ID المستخدم بتاع يوسف في Notion — ويتغيّر من NOTION_NOTIFY_USER_ID لو احتاج)
+const OWNER_ID = () => String(process.env.NOTION_NOTIFY_USER_ID || "1d7d872b-594c-8193-958f-000239bfd7a2").trim();
+async function notifyOwner(pageId, text) {
+  const rich = [
+    { type: "mention", mention: { type: "user", user: { id: OWNER_ID() } } },
+    { type: "text", text: { content: " " + String(text).slice(0, 1800) } },
+  ];
+  try {
+    await notion("/comments", "POST", { parent: { page_id: pageId }, rich_text: rich }, { timeout: 5000, retries: 1 });
+    return "comment";
+  } catch (e) {
+    // الـ integration مالهاش صلاحية كومنتات؟ → منشن جوه الصفحة نفسها (برضه بيعمل إشعار)
+    try {
+      await notion(`/blocks/${pageId}/children`, "PATCH", { children: [{ object: "block", type: "paragraph", paragraph: { rich_text: rich } }] }, { timeout: 5000, retries: 1 });
+      return "block";
+    } catch (e2) {
+      console.warn("[notify] failed", e.message, "|", e2.message);
+      return "";
+    }
+  }
+}
+
 // ---------- helpers ----------
 const plain = (arr) => (arr || []).map((t) => t.plain_text || (t.text && t.text.content) || "").join("");
 const chunks = (s, n = 1900) => { const out = []; s = String(s || ""); for (let i = 0; i < s.length; i += n) out.push(s.slice(i, i + n)); return out.length ? out : [""]; };
 const richText = (s) => ({ rich_text: chunks(s).slice(0, 100).map((c) => ({ type: "text", text: { content: c } })) });
 
-module.exports = { notion, dataSourceId, uploadImage, getUpload, plain, richText, P, SITE, DEFAULT_DS };
+module.exports = { notion, dataSourceId, uploadImage, getUpload, notifyOwner, plain, richText, P, SITE, DEFAULT_DS };

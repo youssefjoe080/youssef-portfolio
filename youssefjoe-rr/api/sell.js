@@ -2,7 +2,7 @@
 //   POST /api/sell?step=photo  { data: "<base64 jpeg>" }      → رفع صورة لـ Notion → { ok, id }
 //   POST /api/sell             { name, phone, ..., photos:[ids] } → تحقق كامل + صف جديد في الـ CRM → { ok, code, status }
 // status = "published" (بينزل على الموقع خلال أقل من دقيقة) أو "review" (السعر بعيد عن السوق → مستني مراجعة).
-const { notion, dataSourceId, uploadImage, getUpload, plain, richText, P, SITE } = require("./_lib/notion");
+const { notion, dataSourceId, uploadImage, getUpload, notifyOwner, plain, richText, P, SITE } = require("./_lib/notion");
 const L = require("./_lib/listing");
 const { getLive, invalidate } = require("./_lib/live");
 
@@ -85,8 +85,9 @@ function notesOf(v, pub, check, code) {
     `- مصاريف: ${v.needs === "no" ? "مش محتاج حاجة" : "محتاج — " + v.needsWhat}`,
     `- السعر النهائي: ${v.price * 1000}`,
     v.extras ? `- تفاصيل: ${v.extras}` : null,
+    `- إخفاء اللوحة: ${v.hidePlate === "yes" ? `أيوه — اتطمست في ${v.platesBlurred} من ${v.photos.length} صور (الباقي مفيهوش لوحة)` : "لأ — البياع اختار يسيبها"}`,
     `- موافق أستلم عروض على واتساب: ${v.consent ? "أيوه" : "لأ"}`,
-    `- السعر على الموقع: ${pub.price} ألف${pub.price !== v.price ? ` (سعره ${v.price} + ${pub.price - v.price})` : ""}`,
+    `- السعر على الموقع: ${pub.price} ألف (نفس سعر البياع)`,
     check.basis === "no-comps" ? "- فحص السعر: مفيش إعلانات مشابهة للمقارنة" : `- فحص السعر: متوسط ${check.n} إعلان مشابه ${check.median} ألف — الفرق ${check.diffPct > 0 ? "+" : ""}${check.diffPct}%${check.ok ? "" : " ⚠️ محتاج مراجعة"}`,
     "- العمولة: 5000 جنيه بعد البيع",
     "- اتسجل من فورم «بيع بايكك» على الموقع",
@@ -179,7 +180,14 @@ async function handleSubmit(req, res) {
   const code = page.properties && page.properties[P.code] && page.properties[P.code].unique_id && page.properties[P.code].unique_id.number;
   // سطر «Code: N» في الملاحظات زي باقي الصفوف (مش ضروري — لو فشل الإعلان سليم)
   if (code) await notion(`/pages/${page.id}`, "PATCH", { properties: { [P.notes]: richText(notesOf(v, pub, check, code)) } }, { timeout: 5000, retries: 0 }).catch((e) => console.warn("[sell] notes code patch", e.message));
+  // إشعار على موبايل صاحب الموقع (تطبيق Notion)
+  const what = `${v.brand} ${v.model} ${v.year} — ${pub.price} ألف`;
+  const note = test ? `🧪 إعلان اختبار #${code} — ${what}`
+    : site === SITE.live ? `🏍️ إعلان جديد #${code} — ${what} — اتنشر على الموقع. لو فيه مشكلة غيّر «الموقع» لـ مخفي.`
+    : `⚠️ إعلان جديد #${code} — ${what} — مستني مراجعتك: السعر بعيد ${check.diffPct > 0 ? "+" : ""}${check.diffPct}% عن متوسط ${check.median} ألف. لو تمام غيّر «الموقع» لـ منشور.`;
+  const notified = await notifyOwner(page.id, note);
   invalidate();
+  console.log(`[sell] notify=${notified || "none"}`);
   console.log(`[sell] CREATED code=${code} site=${site} phone=${mask(v.phone)} price=${v.price}k→${pub.price}k check=${check.basis}:${check.diffPct ?? "-"}`);
   return send(res, 200, { ok: true, code, status, test: test || undefined });
 }

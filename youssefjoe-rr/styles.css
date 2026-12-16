@@ -1678,3 +1678,23 @@ body[data-page="bikes"] .page-head { padding: 30px 0 8px; }
   .cert-steps li::before { margin: 0; flex-shrink: 0; }
   .cert-steps b { display: inline; }
 }
+
+/* إخفاء اللوحة: زرار على الصورة + المحرر */
+.ph-mark { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); border: 0; border-radius: 999px; background: #facc15; color: #1a1400; font: inherit; font-size: .74rem; font-weight: 900; padding: 4px 10px; white-space: nowrap; box-shadow: 0 6px 16px rgba(0,0,0,.45); }
+.ph-lock { position: absolute; top: 38px; inset-inline-end: 5px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(0,0,0,.66); font-size: .8rem; display: grid; place-items: center; padding: 0; }
+.fh[hidden] { display: none; }
+.pe { position: fixed; inset: 0; z-index: 210; background: rgba(5,5,7,.86); backdrop-filter: blur(6px); display: grid; place-items: center; padding: 12px; }
+.pe[hidden] { display: none; }
+.pe-box { width: min(100%, 560px); max-height: 100%; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: grid; gap: 10px; }
+.pe-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.pe-top b { display: block; font-size: 1.1rem; font-weight: 900; }
+.pe-top small { color: var(--muted); font-size: .84rem; }
+.pe-close { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg-2); color: var(--text); font-size: 1.3rem; line-height: 1; flex-shrink: 0; }
+.pe-help { color: var(--muted); font-size: .88rem; line-height: 1.6; }
+.pe-stage { display: grid; place-items: center; background: #000; border-radius: 12px; overflow: hidden; }
+.pe-stage canvas { display: block; max-width: 100%; touch-action: none; cursor: crosshair; }
+.pe-actions { display: grid; gap: 8px; }
+.pe-actions .btn { width: 100%; padding: 12px; }
+.pe-actions .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.pe-row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+.pe-row .btn { font-size: .86rem; padding: 11px 8px; }

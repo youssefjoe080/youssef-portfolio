@@ -43,6 +43,11 @@
     price: () => { const p = priceK(txt("price")); return !Number.isFinite(p) ? "اكتب السعر النهائي بالأرقام." : p < 10 ? "السعر قليل أوي — اكتبه بالجنيه (مثال: 175000)." : p > 5000 ? "السعر كبير أوي — راجعه." : ""; },
     photos: () => { const ok = photos.filter((p) => p.state !== "err").length; return ok < MIN_PHOTOS ? (ok ? `ضيف ${MIN_PHOTOS - ok} ${MIN_PHOTOS - ok === 1 ? "صورة كمان" : "صور كمان"} — 3 على الأقل.` : "ارفع 3 صور على الأقل.") : ""; },
     agree: () => (val("agree") ? "" : "لازم توافق على شروط النشر والعمولة."),
+    hide_plate: () => {
+      if (!val("hide_plate")) return "اختار تحب نخفي اللوحة ولا لأ.";
+      const n = val("hide_plate") === "yes" ? photos.filter((p) => p.state === "plate").length : 0;
+      return n ? `حدد مكان اللوحة في ${n === 1 ? "صورة واحدة" : n + " صور"} (أو دوس «مفيش لوحة في الصورة دي»).` : "";
+    },
     extras: () => (txt("extras").length > 300 ? "التفاصيل طويلة — اختصرها لـ 300 حرف." : ""),
   };
   // الشيك ليست: كل سطر = مجموعة خانات
@@ -50,7 +55,7 @@
     ["اسمك", ["name"]], ["رقم الموبايل", ["phone"]], ["الماركة والموديل", ["brand", "model"]], ["نوع البايك", ["type"]],
     ["السنة والسعة", ["year", "cc"]], ["العداد", ["km"]], ["الرخصة", ["license"]], ["مرشوش ولا لأ", ["painted"]],
     ["حالل / مصاريف", ["opened", "opened_what", "needs", "needs_what"]], ["مكان المعاينة", ["city"]], ["السعر", ["price"]],
-    ["3 صور على الأقل", ["photos"]], ["الموافقة", ["agree"]],
+    ["3 صور على الأقل", ["photos"]], ["إخفاء اللوحة", ["hide_plate"]], ["الموافقة", ["agree"]],
   ];
   const touched = new Set();
 
@@ -99,6 +104,7 @@
   function toggleList(open) { $("#sl").classList.toggle("open", open); slHead.setAttribute("aria-expanded", String(open)); }
   slHead.onclick = () => toggleList(!$("#sl").classList.contains("open"));
   function focusField(k) {
+    if (k === "hide_plate" && val("hide_plate") === "yes") { const p = photos.find((x) => x.state === "plate"); if (p) return openEditor(p); }
     const box = fieldEl(k);
     if (!box) return;
     const el = $("input:not(.vh), select, textarea", box) || $("input", box);
@@ -124,6 +130,7 @@
     if (k === "price") pricePreview();
     if (k === "brand_other") { touched.add("brand"); showErr("brand"); }
     if (["opened", "needs", "brand"].includes(k)) conditional();
+    if (k === "hide_plate") onPlateChoice();
     if (k && RULES[k]) { if (e.target.type === "radio" || e.target.type === "checkbox" || e.target.tagName === "SELECT") touched.add(k); showErr(k); }
     if (k === "opened") showErr("opened_what"); if (k === "needs") showErr("needs_what");
     renderChecklist();
@@ -136,12 +143,12 @@
     const el = $("#pricePrev"), p = priceK(txt("price"));
     if (!txt("price") || !Number.isFinite(p) || p < 10 || p > 5000) { el.textContent = ""; el.hidden = true; return; }
     el.hidden = false;
-    el.innerHTML = `يعني <b>${(p * 1000).toLocaleString("en-US")} جنيه</b> (${p} ألف) في إيدك`;
+    el.innerHTML = `هيتعرض على الموقع بـ <b>${(p * 1000).toLocaleString("en-US")} جنيه</b> (${p} ألف)`;
   }
 
   // ---------- مسودة (لو قفل الصفحة بالغلط) ----------
   const DKEY = "yj_sell_draft_v1";
-  const DRAFT = ["name", "phone", "brand", "brand_other", "model", "type", "year", "cc", "km", "license", "painted", "opened", "opened_what", "needs", "needs_what", "city", "price", "extras"];
+  const DRAFT = ["name", "phone", "brand", "brand_other", "model", "type", "year", "cc", "km", "license", "painted", "opened", "opened_what", "needs", "needs_what", "city", "price", "extras", "hide_plate"];
   function saveDraft() { try { const d = {}; DRAFT.forEach((k) => { d[k] = val(k); }); localStorage.setItem(DKEY, JSON.stringify(d)); } catch (e) { /* مش مهم */ } }
   function loadDraft() {
     try {
@@ -156,10 +163,13 @@
     } catch (e) { /* مش مهم */ }
   }
 
-  // ---------- الصور: ضغط في المتصفح + رفع في الخلفية ----------
-  const photos = []; // { key, blob, url, state: "prep"|"up"|"done"|"err", pct, id, at, msg }
+  // ---------- الصور: ضغط في المتصفح + إخفاء اللوحة + رفع في الخلفية ----------
+  // p = { key, base (blob من غير طمس), blob (اللي هيترفع), url, w, h, boxes:[{x,y,w,h} نسب 0..1],
+  //       plate: null|"marked"|"none", state: "prep"|"plate"|"queued"|"up"|"done"|"err", pct, id, at, msg }
+  const photos = [];
   const grid = $("#phGrid"), input = $("#phInput");
   let seq = 0;
+  const hidePlate = () => val("hide_plate") !== "no";
 
   async function decode(file) {
     if (window.createImageBitmap) {
@@ -172,7 +182,13 @@
       im.src = u;
     });
   }
-  async function compress(file, max = 1400, q = 0.82) {
+  const toJpeg = async (c) => {
+    let blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.82));
+    if (blob && blob.size > 1.8 * 1024 * 1024) blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.68));
+    if (!blob) throw new Error("encode");
+    return blob; // canvas → JPEG جديد: من غير بيانات EXIF (ولا مكان GPS)
+  };
+  async function compress(file, max = 1400) {
     const src = await decode(file);
     const W = src.width || src.naturalWidth, H = src.height || src.naturalHeight;
     if (!W || !H) throw new Error("decode");
@@ -184,15 +200,47 @@
     ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
     ctx.drawImage(src, 0, 0, c.width, c.height);
     if (src.close) src.close();
-    let blob = await new Promise((r) => c.toBlob(r, "image/jpeg", q));
-    if (blob && blob.size > 1.8 * 1024 * 1024) blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.68));
-    if (!blob) throw new Error("encode");
-    return blob; // من غير بيانات EXIF (ولا مكان GPS)
+    return { blob: await toJpeg(c), w: c.width, h: c.height };
+  }
+  // طمس قوي يشتغل على كل المتصفحات (تصغير جامد وبعدين تكبير ناعم) — النمرة ما تتقريش
+  function blurRegion(ctx, b) {
+    const W = ctx.canvas.width, H = ctx.canvas.height;
+    const pad = Math.round(Math.min(b.w * W, b.h * H) * 0.12);
+    const x = Math.max(0, Math.round(b.x * W) - pad), y = Math.max(0, Math.round(b.y * H) - pad);
+    const w = Math.min(W - x, Math.round(b.w * W) + 2 * pad), h = Math.min(H - y, Math.round(b.h * H) + 2 * pad);
+    if (w < 2 || h < 2) return;
+    const t = document.createElement("canvas");
+    t.width = Math.max(2, Math.round(w / 22)); t.height = Math.max(2, Math.round(h / 22));
+    const tc = t.getContext("2d");
+    tc.imageSmoothingEnabled = true;
+    tc.drawImage(ctx.canvas, x, y, w, h, 0, 0, t.width, t.height);
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    if ("imageSmoothingQuality" in ctx) ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(t, 0, 0, t.width, t.height, x, y, w, h);
+    ctx.restore();
+  }
+  // الصورة النهائية: الأصل + طمس المربعات (لو فيه)
+  async function finalize(p) {
+    if (!p.boxes || !p.boxes.length) { p.blob = p.base; }
+    else {
+      const bmp = await decode(p.base);
+      const c = document.createElement("canvas");
+      c.width = p.w; c.height = p.h;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(bmp, 0, 0, c.width, c.height);
+      if (bmp.close) bmp.close();
+      p.boxes.forEach((b) => blurRegion(ctx, b));
+      p.blob = await toJpeg(c);
+    }
+    if (p.url) URL.revokeObjectURL(p.url);
+    p.url = URL.createObjectURL(p.blob);
   }
   const b64 = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.onerror = rej; r.readAsDataURL(blob); });
 
   function upload(p) {
     return new Promise(async (resolve) => {
+      const tok = (p.tok = (p.tok || 0) + 1); // لو الصورة اتعدّلت وهي بتترفع، الرفع القديم بيتجاهل
       p.state = "up"; p.pct = 0; p.msg = ""; renderPhotos();
       let data;
       try { data = await b64(p.blob); } catch (e) { p.state = "err"; p.msg = "مشكلة في الصورة"; renderPhotos(); return resolve(false); }
@@ -201,7 +249,10 @@
       x.setRequestHeader("Content-Type", "application/json");
       x.timeout = 60000;
       x.upload.onprogress = (ev) => { if (ev.lengthComputable) { p.pct = Math.round((ev.loaded / ev.total) * 95); paintPct(p); } };
-      const done = (ok, msg) => { p.state = ok ? "done" : "err"; p.pct = ok ? 100 : 0; p.msg = msg || ""; if (ok) p.at = Date.now(); renderPhotos(); renderChecklist(); resolve(ok); };
+      const done = (ok, msg) => {
+        if (p.tok !== tok) return resolve(false); // نسخة قديمة — اتلغت
+        p.state = ok ? "done" : "err"; p.pct = ok ? 100 : 0; p.msg = msg || ""; if (ok) p.at = Date.now(); renderPhotos(); renderChecklist(); resolve(ok);
+      };
       x.onload = () => {
         let j = {}; try { j = JSON.parse(x.responseText || "{}"); } catch (e) { j = {}; }
         if (x.status === 200 && j.ok && j.id) { p.id = j.id; done(true); } else done(false, j.error || "ما اترفعتش");
@@ -225,15 +276,19 @@
     const room = MAX_PHOTOS - photos.length;
     const list = [...files].slice(0, Math.max(0, room));
     if (files.length > room) toastMsg(room ? `أقصى حاجة ${MAX_PHOTOS} صور — اتضاف ${list.length} بس.` : `وصلت لأقصى عدد (${MAX_PHOTOS} صور).`);
+    const added = [];
     for (const f of list) {
-      const p = { key: ++seq, state: "prep", pct: 0 };
+      const p = { key: ++seq, state: "prep", pct: 0, boxes: [], plate: null };
       photos.push(p);
+      added.push(p);
       renderPhotos();
-      if (f.type && !/^image\//.test(f.type)) { p.state = "err"; p.msg = "ده مش صورة"; renderPhotos(); continue; }
+      if (f.type && !/^image\//.test(f.type)) { p.state = "err"; p.msg = "ده مش صورة"; p.bad = true; renderPhotos(); continue; }
       try {
-        p.blob = await compress(f);
-        p.url = URL.createObjectURL(p.blob);
-        p.state = "queued";
+        const r = await compress(f);
+        p.base = r.blob; p.w = r.w; p.h = r.h;
+        p.blob = p.base;
+        p.url = URL.createObjectURL(p.base);
+        p.state = hidePlate() ? "plate" : "queued";
       } catch (e) {
         p.state = "err";
         p.msg = e.small ? "الصورة صغيرة أوي" : "الصيغة مش مدعومة — جرّب JPG";
@@ -242,13 +297,34 @@
       renderPhotos();
       pump();
     }
-    touched.add("photos"); showErr("photos"); renderChecklist();
+    touched.add("photos"); showErr("photos"); showErr("hide_plate"); renderChecklist();
+    // إخفاء اللوحة؟ افتح المحرر على أول صورة محتاجة تحديد
+    if (hidePlate() && added.some((p) => p.state === "plate")) openEditor(added.find((p) => p.state === "plate"));
   }
   input.addEventListener("change", () => { if (input.files && input.files.length) addFiles(input.files); input.value = ""; });
   const addBox = $("#phAdd");
   ["dragenter", "dragover"].forEach((ev) => addBox.addEventListener(ev, (e) => { e.preventDefault(); addBox.classList.add("drag"); }));
   ["dragleave", "drop"].forEach((ev) => addBox.addEventListener(ev, (e) => { e.preventDefault(); addBox.classList.remove("drag"); }));
   addBox.addEventListener("drop", (e) => { if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+
+  // تغيير «تحب نخفي نمرة اللوحة؟»
+  function onPlateChoice() {
+    if (hidePlate()) {
+      // الصور اللي اترفعت من غير طمس: ترجع تتحدد (الرفع القديم بيتلغي لوحده من Notion بعد ساعة ومبيتنشرش)
+      photos.forEach((p) => {
+        if (!p.base || p.state === "err" && p.bad) return;
+        if (p.plate) return;
+        p.tok = (p.tok || 0) + 1; p.state = "plate"; p.id = null;
+      });
+      $("#plateHint").hidden = false;
+      const first = photos.find((p) => p.state === "plate");
+      if (first) setTimeout(() => openEditor(first), 150);
+    } else {
+      photos.forEach((p) => { if (p.state === "plate") { p.boxes = []; p.plate = null; finalize(p).then(() => { p.state = "queued"; renderPhotos(); pump(); }); } });
+      $("#plateHint").hidden = true;
+    }
+    renderPhotos(); renderChecklist();
+  }
 
   function paintPct(p) { const el = grid.querySelector(`[data-key="${p.key}"] .ph-pct`); if (el) el.style.setProperty("--p", p.pct); }
   function renderPhotos() {
@@ -257,19 +333,105 @@
         ${p.url ? `<img src="${E(p.url)}" alt="صورة ${i + 1}" />` : `<div class="ph-ph" aria-hidden="true"></div>`}
         ${i === 0 && p.url ? `<span class="ph-cover">الغلاف</span>` : ""}
         ${p.state === "up" || p.state === "queued" || p.state === "prep" ? `<span class="ph-pct" style="--p:${p.pct || 0}" aria-label="بيترفع"></span>` : ""}
+        ${p.state === "plate" ? `<button type="button" class="ph-mark" data-k="${p.key}">حدد اللوحة</button>` : ""}
         ${p.state === "done" ? `<span class="ph-ok" aria-label="اترفعت">✓</span>` : ""}
+        ${p.plate === "marked" && p.state !== "plate" ? `<button type="button" class="ph-lock" data-k="${p.key}" aria-label="اللوحة متخفية في صورة ${i + 1} — عدّل" title="اللوحة متخفية — عدّل">🔒</button>` : ""}
         ${p.state === "err" ? `<span class="ph-err">${E(p.msg || "ما اترفعتش")}${p.bad ? "" : `<button type="button" class="ph-retry" data-k="${p.key}">جرّب تاني</button>`}</span>` : ""}
         <button type="button" class="ph-x" data-k="${p.key}" aria-label="شيل صورة ${i + 1}">×</button>
         ${i > 0 && p.url ? `<button type="button" class="ph-star" data-k="${p.key}" aria-label="خلي صورة ${i + 1} الغلاف" title="خليها الغلاف">★</button>` : ""}
       </figure>`).join("");
     const n = photos.filter((p) => p.state !== "err").length;
-    $("#phCount").textContent = n ? `${n} من ${MAX_PHOTOS} — ${n < MIN_PHOTOS ? `محتاج ${MIN_PHOTOS - n} كمان` : "تمام"}` : "3 صور على الأقل، ولحد 8";
+    const pend = photos.filter((p) => p.state === "plate").length;
+    $("#phCount").textContent = n ? `${n} من ${MAX_PHOTOS} — ${n < MIN_PHOTOS ? `محتاج ${MIN_PHOTOS - n} كمان` : pend ? `حدد اللوحة في ${pend}` : "تمام"}` : "3 صور على الأقل، ولحد 8";
     $("#phAddTxt").textContent = photos.length ? "ضيف صور كمان" : "ضيف صور البايك";
     $("#phAdd").hidden = photos.length >= MAX_PHOTOS;
-    $$(".ph-x", grid).forEach((b) => b.onclick = () => { const i = photos.findIndex((p) => p.key === +b.dataset.k); if (i >= 0) { const [p] = photos.splice(i, 1); if (p.url) URL.revokeObjectURL(p.url); renderPhotos(); touched.add("photos"); showErr("photos"); renderChecklist(); } });
+    const byKey = (b) => photos.find((p) => p.key === +b.dataset.k);
+    $$(".ph-x", grid).forEach((b) => b.onclick = () => { const i = photos.findIndex((p) => p.key === +b.dataset.k); if (i >= 0) { const [p] = photos.splice(i, 1); if (p.url) URL.revokeObjectURL(p.url); renderPhotos(); touched.add("photos"); showErr("photos"); showErr("hide_plate"); renderChecklist(); } });
     $$(".ph-star", grid).forEach((b) => b.onclick = () => { const i = photos.findIndex((p) => p.key === +b.dataset.k); if (i > 0) { const [p] = photos.splice(i, 1); photos.unshift(p); renderPhotos(); } });
-    $$(".ph-retry", grid).forEach((b) => b.onclick = () => { const p = photos.find((x) => x.key === +b.dataset.k); if (p && p.blob) { p.state = "queued"; renderPhotos(); pump(); } });
+    $$(".ph-retry", grid).forEach((b) => b.onclick = () => { const p = byKey(b); if (p && p.blob) { p.state = "queued"; renderPhotos(); pump(); } });
+    $$(".ph-mark, .ph-lock", grid).forEach((b) => b.onclick = () => { const p = byKey(b); if (p && p.base) openEditor(p); });
   }
+
+  // ---------- محرر اللوحة: اسحب مربع على النمرة ----------
+  const pe = $("#pe"), peCanvas = $("#peCanvas"), peCtx = peCanvas.getContext("2d");
+  let peP = null, peBmp = null, peBoxes = [], peDrag = null, peTrap = null;
+  async function openEditor(p) {
+    if (!p || !p.base) return;
+    peP = p;
+    peBoxes = (p.boxes || []).map((b) => ({ ...b }));
+    if (peBmp && peBmp.close) peBmp.close();
+    peBmp = await decode(p.base);
+    pe.hidden = false;
+    document.body.style.overflow = "hidden";
+    const idx = photos.filter((x) => x.base).indexOf(p) + 1, tot = photos.filter((x) => x.base).length;
+    $("#peStep").textContent = `صورة ${idx} من ${tot}`;
+    sizeEditor();
+    drawEditor();
+    if (!peTrap && window.trapFocus) peTrap = trapFocus($(".pe-box"));
+  }
+  function closeEditor() {
+    pe.hidden = true;
+    document.body.style.overflow = "";
+    if (peTrap) { peTrap(); peTrap = null; }
+    peP = null;
+    renderPhotos(); renderChecklist(); showErr("hide_plate");
+  }
+  function sizeEditor() {
+    const st = $("#peStage");
+    const maxW = st.clientWidth, maxH = Math.max(220, window.innerHeight * 0.58);
+    const s = Math.min(maxW / peP.w, maxH / peP.h);
+    peCanvas.width = Math.round(peP.w * s); peCanvas.height = Math.round(peP.h * s);
+  }
+  function drawEditor() {
+    if (!peP || !peBmp) return;
+    const W = peCanvas.width, H = peCanvas.height;
+    peCtx.drawImage(peBmp, 0, 0, W, H);
+    peBoxes.forEach((b) => blurRegion(peCtx, b));
+    const outline = (b, dash) => { peCtx.save(); peCtx.strokeStyle = "#fff"; peCtx.lineWidth = 2; peCtx.setLineDash(dash ? [6, 4] : []); peCtx.strokeRect(b.x * W, b.y * H, b.w * W, b.h * H); peCtx.restore(); };
+    peBoxes.forEach((b) => outline(b, false));
+    if (peDrag && peDrag.box) outline(peDrag.box, true);
+    $("#peOk").disabled = !peBoxes.length;
+    $("#peUndo").disabled = !peBoxes.length;
+    $("#peOk").textContent = nextPending(peP) ? "تمام، الصورة اللي بعدها ←" : "تمام ✓";
+  }
+  const pt = (e) => { const r = peCanvas.getBoundingClientRect(); return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) }; };
+  peCanvas.addEventListener("pointerdown", (e) => { e.preventDefault(); peCanvas.setPointerCapture(e.pointerId); peDrag = { a: pt(e), box: null }; });
+  peCanvas.addEventListener("pointermove", (e) => {
+    if (!peDrag) return;
+    const a = peDrag.a, b = pt(e);
+    peDrag.box = { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) };
+    drawEditor();
+  });
+  const endDrag = () => {
+    if (!peDrag) return;
+    const b = peDrag.box;
+    peDrag = null;
+    if (b && b.w * peCanvas.width > 10 && b.h * peCanvas.height > 6) peBoxes.push(b);
+    drawEditor();
+  };
+  peCanvas.addEventListener("pointerup", endDrag);
+  peCanvas.addEventListener("pointercancel", endDrag);
+  const nextPending = (cur) => photos.find((x) => x !== cur && x.state === "plate");
+  async function commit(mark) {
+    const p = peP;
+    if (!p) return;
+    p.boxes = mark ? peBoxes.map((b) => ({ ...b })) : [];
+    p.plate = mark ? "marked" : "none";
+    await finalize(p);
+    p.tok = (p.tok || 0) + 1; // أي رفع قديم للصورة دي يتلغي
+    p.id = null;
+    p.state = "queued";
+    pump();
+    const nx = nextPending(p);
+    if (nx) openEditor(nx); else closeEditor();
+    renderPhotos(); renderChecklist();
+  }
+  $("#peOk").onclick = () => commit(true);
+  $("#peNone").onclick = () => commit(false);
+  $("#peUndo").onclick = () => { peBoxes.pop(); drawEditor(); };
+  $("#peClose").onclick = closeEditor;
+  pe.addEventListener("keydown", (e) => { if (e.key === "Escape") closeEditor(); });
+  window.addEventListener("resize", () => { if (!pe.hidden && peP) { sizeEditor(); drawEditor(); } });
 
   // ---------- الإرسال ----------
   const sx = $("#sx");
@@ -342,6 +504,7 @@
       opened: val("opened"), opened_what: txt("opened_what"), needs: val("needs"), needs_what: txt("needs_what"), city: txt("city"),
       extras: txt("extras"), photos: photos.filter((p) => p.state === "done").map((p) => p.id), agree: !!val("agree"),
       marketing_consent: !!val("marketing_consent"), website: txt("website"),
+      hide_plate: val("hide_plate"), plates_blurred: photos.filter((p) => p.state === "done" && p.plate === "marked").length,
     };
     let r, j = {};
     try {
@@ -419,7 +582,7 @@
           </div>
           <dl class="cert-dl">
             <div><dt>البايك</dt><dd dir="auto">${E(brand)} ${E(b.model)} · ${E(b.year)}</dd></div>
-            <div><dt>سعرك</dt><dd>${(priceK_ * 1000).toLocaleString("en-US")} جنيه</dd></div>
+            <div><dt>السعر على الموقع</dt><dd>${(priceK_ * 1000).toLocaleString("en-US")} جنيه</dd></div>
             <div><dt>المعاينة</dt><dd>${E(b.city)}</dd></div>
             <div><dt>الصور</dt><dd>${b.photos.length} صور</dd></div>
             <div><dt>التاريخ</dt><dd>${stamp(new Date())}</dd></div>
@@ -470,6 +633,7 @@
   // ---------- بداية ----------
   loadDraft();
   conditional();
+  $("#plateHint").hidden = !hidePlate();
   pricePreview();
   renderPhotos();
   renderChecklist();

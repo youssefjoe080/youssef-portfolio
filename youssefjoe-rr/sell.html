@@ -207,15 +207,25 @@
           <fieldset class="fs">
             <legend><span class="fs-n">4</span>السعر</legend>
             <div class="fld" data-k="price">
-              <label for="f-price">السعر النهائي اللي عايزه في إيدك (بالجنيه)</label>
+              <label for="f-price">السعر النهائي (بالجنيه)</label>
               <div class="price-in"><input id="f-price" name="price" inputmode="numeric" maxlength="9" placeholder="175000" dir="ltr" /><span>جنيه</span></div>
               <p class="price-prev" id="pricePrev" aria-live="polite"></p>
+              <p class="fh">ده نفس السعر اللي هيتعرض بيه البايك على الموقع بالظبط. مفيش أي زيادة، وربحنا العمولة بس بعد البيع.</p>
               <p class="fe" id="e-price"></p>
             </div>
           </fieldset>
 
           <fieldset class="fs">
             <legend><span class="fs-n">5</span>الصور</legend>
+            <div class="fld" data-k="hide_plate">
+              <span class="lbl" id="l-hide_plate">تحب نخفي نمرة اللوحة؟</span>
+              <div class="seg" role="radiogroup" aria-labelledby="l-hide_plate">
+                <label><input type="radio" name="hide_plate" value="yes" checked /><span>أيوه، اخفيها</span></label>
+                <label><input type="radio" name="hide_plate" value="no" /><span>لأ، سيبها</span></label>
+              </div>
+              <p class="fh" id="plateHint">بعد ما تضيف كل صورة، اسحب بصباعك على مكان اللوحة وإحنا بنطمسها على موبايلك قبل ما الصورة تترفع. الصورة الأصلية مش بتخرج من موبايلك.</p>
+              <p class="fe" id="e-hide_plate"></p>
+            </div>
             <div class="fld" data-k="photos">
               <div class="ph-grid" id="phGrid"></div>
               <label class="ph-add" id="phAdd">
@@ -226,7 +236,6 @@
               <p class="fe" id="e-photos"></p>
               <ul class="ph-tips" id="ph-tips">
                 <li>صوّر بالنهار، والبايك كله باين (جنب، قدّام، ورا، والعداد).</li>
-                <li>غطّي اللوحة، أو صوّر من زاوية ما تبانش فيها.</li>
                 <li>من غير ناس أو وشوش في الصورة.</li>
               </ul>
             </div>
@@ -255,6 +264,25 @@
       </div>
     </div>
   </section>
+
+  <!-- محرر اللوحة -->
+  <div class="pe" id="pe" hidden>
+    <div class="pe-box" role="dialog" aria-modal="true" aria-labelledby="peTitle">
+      <div class="pe-top">
+        <div><b id="peTitle">اخفي نمرة اللوحة</b><small id="peStep"></small></div>
+        <button type="button" class="pe-close" id="peClose" aria-label="قفل">×</button>
+      </div>
+      <p class="pe-help">اسحب بصباعك مربع على مكان اللوحة، وهتتطمس على طول. تقدر تعمل أكتر من مربع.</p>
+      <div class="pe-stage" id="peStage"><canvas id="peCanvas" aria-label="الصورة — اسحب على مكان اللوحة"></canvas></div>
+      <div class="pe-actions">
+        <button type="button" class="btn btn-primary" id="peOk" disabled>تمام ✓</button>
+        <div class="pe-row">
+          <button type="button" class="btn btn-ghost" id="peUndo" disabled>رجّع آخر مربع</button>
+          <button type="button" class="btn btn-ghost" id="peNone">مفيش لوحة في الصورة دي</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- شاشة الإرسال -->
   <div class="sx" id="sx" hidden role="dialog" aria-modal="true" aria-labelledby="sxTitle">

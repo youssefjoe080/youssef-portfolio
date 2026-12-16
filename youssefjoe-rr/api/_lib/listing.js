@@ -1,9 +1,9 @@
 // قواعد إعلان «بيع بايكك»: التحقق من البيانات (بالعربي)، تجهيز الإعلان العام، وعقل السعر.
+// السعر على الموقع = نفس السعر في إيصال البياع. مفيش أي هامش مخفي — ربح YJ هو العمولة بعد البيع بس.
+// لو اتحط هامش في أي وقت: لازم يتكتب صريح في الفورم قبل الملا ويظهر في الإيصال.
 // نفس القواعد بتتنفذ في المتصفح (sell.html) — بس السيرفر هو الحَكَم.
 
-const MARKUP = 10; // ألف — زيادة YJ على سعر البياع في الموقع (القاعدة: +10 آلاف، والصيني من غير زيادة)
 const COMMISSION = 5000; // جنيه — بعد البيع بس
-const CN_BRANDS = ["benelli", "cfmoto", "dayun", "halawa", "haojiang", "haojue", "hojan", "jialing", "jincheng", "keeway", "lifan", "loncin", "qingqi", "qj", "qjmotor", "senke", "vigorey", "voge", "zongshen", "zontes", "صيني"]; // صيني بس (من غير +10) — الهندي والتايواني مش منهم
 
 const BRANDS = ["Honda", "Kawasaki", "Suzuki", "Yamaha", "BMW", "KTM", "Ducati", "Triumph", "Harley-Davidson", "Aprilia", "Vespa", "Piaggio", "Hojan", "Haojue", "Dayun", "Halawa", "Benelli", "Zontes", "Keeway", "Vigorey", "CFMoto", "QJ Motor", "Voge", "Lifan", "Loncin", "Zongshen", "Qingqi", "Jincheng", "Jialing", "Bajaj", "TVS", "Hero", "SYM", "Kymco"];
 const TYPES = { sport: "سبورت", naked: "نيكد", cruiser: "كروزر", scooter: "سكوتر", touring: "تورينج" };
@@ -45,7 +45,6 @@ const scrubPublic = (s) => String(s || "")
   .replace(/\s+/g, " ")
   .trim();
 const ccFromModel = (m) => { const x = toLatin(m).match(/(?:^|\D)(\d{2,4})(?:\D|$)/g) || []; for (const t of x) { const n = Number(t.replace(/\D/g, "")); if (n >= 50 && n <= 2500 && !(n >= 1975 && n <= 2035)) return n; } return 0; };
-const isChinese = (brand) => CN_BRANDS.includes(String(brand || "").toLowerCase().replace(/[\s-]/g, ""));
 
 // ---------- التحقق (نفس رسايل المتصفح) ----------
 // بيرجع { ok:true, v } أو { ok:false, errors:{ field: "رسالة" } }
@@ -120,12 +119,17 @@ function validate(b) {
 
   if (b.agree !== true) e.agree = "لازم توافق على شروط النشر والعمولة.";
 
+  const hidePlate = b.hide_plate === "yes" ? "yes" : b.hide_plate === "no" ? "no" : "";
+  if (!hidePlate) e.hide_plate = "اختار تحب نخفي اللوحة ولا لأ.";
+  const pb = int(b.plates_blurred);
+  const platesBlurred = Number.isFinite(pb) && pb >= 0 && pb <= 8 ? pb : 0;
+
   if (Object.keys(e).length) return { ok: false, errors: e };
   return {
     ok: true,
     v: {
       name, phone, brand, model, type, year, cc, km, price, license, painted, opened, openedWhat, needs, needsWhat, city,
-      extras, photos, consent: b.marketing_consent === true,
+      extras, photos, consent: b.marketing_consent === true, hidePlate, platesBlurred,
     },
   };
 }
@@ -150,7 +154,7 @@ function toPublic(v) {
     km: v.km.toLocaleString("en-US"),
     location: v.city,
     license: LICENSE[v.license],
-    price: v.price + (isChinese(v.brand) ? 0 : MARKUP),
+    price: v.price, // السعر على الموقع = سعر البياع بالظبط (ربح YJ = العمولة بعد البيع بس)
     needs: v.needs === "yes" ? v.needsWhat : false,
     painted: v.painted,
     features: featuresOf(v),
@@ -203,6 +207,6 @@ function priceCheck(listing, pool) {
 }
 
 module.exports = {
-  validate, toPublic, sanitizePublic, priceCheck, familyOf, normalizePhone, priceK, ccFromModel, scrubPublic, isChinese,
-  MARKUP, COMMISSION, BRANDS, TYPES, LICENSE, PAINT,
+  validate, toPublic, sanitizePublic, priceCheck, familyOf, normalizePhone, priceK, ccFromModel, scrubPublic,
+  COMMISSION, BRANDS, TYPES, LICENSE, PAINT,
 };
