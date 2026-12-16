@@ -1347,3 +1347,8 @@ a:focus:not(:focus-visible), button:focus:not(:focus-visible) { outline: none; }
 .tr-ico svg { width: 22px; height: 22px; }
 .tr-row b { display: block; color: #4ade80; font-weight: 900; font-size: 1rem; line-height: 1.4; }
 .tr-row small { display: block; color: #b9c9bf; font-size: .875rem; line-height: 1.5; }
+
+/* خانة البحث: من غير المستطيل الأحمر جوه — الإطار الخارجي بيوضّح إنك بتكتب */
+.search input:focus, .search input:focus-visible,
+.parts-search input:focus, .parts-search input:focus-visible { outline: none !important; box-shadow: none; }
+.search:focus-within { border-color: rgba(255,255,255,.22); }
