@@ -1055,6 +1055,53 @@ footer .container { display: flex; justify-content: space-between; flex-wrap: wr
   .gc-go { position: absolute; top: 20px; left: 20px; }
 }
 
+/* البوابة v3: كارت «حسابي» بالمميزات + سيفتي وقطع غيار */
+@media (max-width: 899px) { .gate-card { min-height: 92px; } }
+.gc-acc { display: block; padding: 16px 18px 14px; border-color: rgba(240,180,41,.28);
+  background: radial-gradient(120% 90% at 100% 0%, rgba(240,180,41,.10), transparent 60%), var(--card); }
+.gc-acc:hover { border-color: rgba(240,180,41,.55); background-color: var(--card); }
+.gc-head { display: flex; align-items: center; gap: 14px; }
+.gc-acc .gc-ico { color: var(--gold); background: rgba(240,180,41,.10); border-color: rgba(240,180,41,.25); }
+.gc-badge { display: inline-block; vertical-align: 3px; margin-inline-start: 6px; padding: 2px 9px; border-radius: 999px; font-style: normal; font-size: .72rem; font-weight: 800; letter-spacing: .2px;
+  color: #1a1203; background: var(--gold); }
+.gc-perks { list-style: none; margin: 14px 0 0; padding: 10px 12px; display: grid; gap: 8px; border-radius: 14px; background: rgba(255,255,255,.03); border: 1px solid var(--line); }
+.gc-perks li { display: flex; align-items: center; gap: 10px; font-size: .9rem; font-weight: 700; color: #dcdce4; line-height: 1.45; }
+.gc-perks .pk { flex: 0 0 auto; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 9px; color: var(--gold); background: rgba(240,180,41,.10); }
+.gc-perks .pk svg { width: 16px; height: 16px; }
+.gc-cta { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; font-size: .92rem; font-weight: 800; color: var(--gold); }
+.gc-acc:hover .gc-cta span { transform: translateX(-3px); }
+.gc-cta span { transition: transform .2s; }
+
+.gate-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.gm-card { position: relative; overflow: hidden; isolation: isolate; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 2px;
+  min-height: 132px; padding: 14px; border-radius: 18px; text-align: start; color: var(--text);
+  background: var(--card); border: 1px solid var(--line); transition: border-color .2s, transform .15s;
+  opacity: 0; transform: translateY(10px); animation: gateIn .5s cubic-bezier(.2,.8,.2,1) .18s forwards; -webkit-tap-highlight-color: transparent; }
+.gm-card + .gm-card { animation-delay: .24s; }
+.gm-card:active { transform: scale(.985); }
+.gm-pic { position: absolute; inset-block: 0; inset-inline-end: 0; z-index: -1; width: 70%; height: 100%; object-fit: cover; opacity: .55;
+  -webkit-mask-image: linear-gradient(to right, #000 15%, transparent 95%); mask-image: linear-gradient(to right, #000 15%, transparent 95%); transition: opacity .2s, transform .4s; }
+.gm-card:hover .gm-pic { opacity: .75; transform: scale(1.04); }
+.gm-ico { position: absolute; top: 12px; inset-inline-start: 12px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; }
+.gm-ico svg { width: 20px; height: 20px; }
+.gm-card b { font-size: 1.12rem; font-weight: 900; line-height: 1.3; text-shadow: 0 1px 8px rgba(0,0,0,.7); }
+.gm-card small { font-size: .82rem; font-weight: 600; color: #c9c9d3; line-height: 1.45; text-shadow: 0 1px 8px rgba(0,0,0,.8); }
+.gm-safe { border-color: rgba(34,197,94,.3); }
+.gm-safe:hover { border-color: rgba(34,197,94,.65); }
+.gm-safe .gm-ico { color: #4ade80; background: rgba(34,197,94,.14); }
+.gm-parts:hover { border-color: rgba(255,255,255,.22); }
+.gm-parts .gm-ico { color: var(--text); background: rgba(255,255,255,.08); }
+@media (prefers-reduced-motion: reduce) { .gm-card { animation: none; opacity: 1; transform: none; } }
+@media (max-height: 640px) { .gc-perks { margin-top: 10px; gap: 6px; } .gm-card { min-height: 112px; } }
+@media (min-width: 900px) {
+  .gc-acc { padding: 24px; }
+  .gc-txt { align-content: start; }
+  .gc-acc .gc-head { flex-direction: column; align-items: flex-start; gap: 18px; }
+  .gate-mini { gap: 16px; margin-top: 16px; }
+  .gm-card { min-height: 150px; padding: 20px; }
+  .gm-pic { width: 55%; }
+}
+
 /* صفحة البايكات: الكويز + السيفتي (اتنقلوا من الرئيسية) */
 .bikes-extras { padding: 4px 0 18px; }
 .be-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 14px; align-items: stretch; }
