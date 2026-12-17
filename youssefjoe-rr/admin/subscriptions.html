@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>طلبات الاشتراك | أدمن YJ</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0a0a0c" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%23e11d2e%27/%3E%3Ctext x=%2732%27 y=%2744%27 font-size=%2730%27 font-family=%27Arial%27 font-weight=%27900%27 font-style=%27italic%27 fill=%27white%27 text-anchor=%27middle%27%3EYJ%3C/text%3E%3C/svg%3E" />
+  <link rel="preload" href="/fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    body { padding-bottom: 40px !important; }
+    .adm { max-width: 880px; padding-top: 22px; }
+    .adm-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+    .adm-top h1 { font-size: 1.4rem; font-weight: 900; }
+    .adm-top small { display: block; color: var(--muted); font-size: .85rem; font-weight: 600; }
+    .adm-top .btn { min-height: 40px; padding: 0 14px; font-size: .88rem; }
+    .adm-login { max-width: 420px; margin: 40px auto; padding: 20px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); }
+    .adm-login h1 { font-size: 1.3rem; font-weight: 900; margin-bottom: 6px; }
+    .adm-login p { color: var(--muted); font-size: .9rem; margin-bottom: 12px; }
+    .adm-login .btn { justify-content: center; min-height: 50px; }
+    .adm-check { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .88rem; }
+    .adm-check input { width: 18px; height: 18px; min-height: 0; }
+    .adm h2 { font-size: 1.1rem; font-weight: 900; margin: 22px 0 10px; display: flex; align-items: center; gap: 8px; }
+    .adm h2 .n { font-size: .8rem; padding: 2px 10px; border-radius: 999px; background: rgba(240,180,41,.15); color: var(--gold); }
+    .req { display: grid; grid-template-columns: 96px 1fr; gap: 14px; padding: 14px; border-radius: 18px; border: 1px solid rgba(240,180,41,.3); background: var(--card); margin-bottom: 10px; }
+    .req-proof { width: 96px; height: 128px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #000; display: grid; place-items: center; color: #f87171; font-weight: 900; }
+    .req-proof img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .req-main { min-width: 0; display: grid; gap: 4px; align-content: start; }
+    .req-main b { font-size: 1.02rem; font-weight: 900; direction: ltr; text-align: right; overflow-wrap: anywhere; }
+    .req-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: .85rem; }
+    .req-meta .ltr { direction: ltr; unicode-bidi: isolate; }
+    .tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: .75rem; font-weight: 800; }
+    .tag.ok { color: #4ade80; background: rgba(34,197,94,.12); }
+    .tag.warn { color: #fbbf24; background: rgba(251,191,36,.12); }
+    .tag.bad { color: #fb7185; background: rgba(244,63,94,.12); }
+    .req-actions { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
+    .req-actions .btn { justify-content: center; min-height: 46px; }
+    .btn-ok { background: var(--green); color: #04140a; border-color: transparent; font-weight: 900; }
+    .btn-no { border: 1px solid rgba(244,63,94,.45); background: none; color: #fb7185; }
+    .req-actions a.btn { padding: 0 14px; }
+    .empty { padding: 22px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 16px; }
+    .hist { width: 100%; border-collapse: collapse; font-size: .85rem; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+    .hist th, .hist td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; }
+    .hist th { color: var(--muted); font-weight: 800; background: rgba(255,255,255,.03); }
+    .hist td.e { direction: ltr; text-align: right; overflow-wrap: anywhere; }
+    .hist a { color: var(--gold); font-weight: 800; }
+    .hist-wrap { overflow-x: auto; }
+    .adm-msg { position: fixed; inset: auto 16px 16px; z-index: 50; max-width: 520px; margin: 0 auto; padding: 12px 14px; border-radius: 14px; font-weight: 800; text-align: center; background: #14532d; color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+    .adm-msg.err { background: #7f1d1d; }
+    .adm-msg[hidden] { display: none; }
+    @media (max-width: 560px) { .req { grid-template-columns: 76px 1fr; } .req-proof { width: 76px; height: 100px; } .hist .opt { display: none; } }
+  </style>
+</head>
+<body data-page="admin">
+  <main class="container adm" id="adm">
+    <section class="adm-login" id="login">
+      <h1>طلبات الاشتراك</h1>
+      <p>الصفحة دي ليوسف بس. اكتب مفتاح الأدمن (ADMIN_KEY).</p>
+      <form class="form" id="loginForm" autocomplete="off">
+        <label>مفتاح الأدمن<input name="key" type="password" required autocomplete="current-password" dir="ltr" /></label>
+        <label class="adm-check"><input type="checkbox" name="remember" checked /> افتكرني على الجهاز ده</label>
+        <p class="form-err" id="loginErr" role="alert" hidden></p>
+        <button class="btn btn-primary" type="submit">دخول</button>
+      </form>
+    </section>
+    <div id="dash" hidden>
+      <div class="adm-top">
+        <div><h1>طلبات الاشتراك</h1><small id="lastSync"></small></div>
+        <div style="display:flex;gap:8px"><button class="btn btn-ghost" type="button" id="reload">تحديث</button><button class="btn btn-ghost" type="button" id="logout">خروج</button></div>
+      </div>
+      <h2>مستنية مراجعة <span class="n" id="pendN">0</span></h2>
+      <div id="pending"></div>
+      <h2>كل الطلبات القديمة</h2>
+      <div class="hist-wrap"><table class="hist"><thead><tr><th>#</th><th>الإيميل</th><th>رقم العملية</th><th>الحالة</th><th class="opt">اتبعت</th><th class="opt">اتراجع</th><th>ملاحظة</th><th>التحويل</th></tr></thead><tbody id="history"></tbody></table></div>
+    </div>
+  </main>
+  <div class="adm-msg" id="msg" role="status" aria-live="polite" hidden></div>
+  <script src="subscriptions.js"></script>
+</body>
+</html>

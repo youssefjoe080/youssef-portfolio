@@ -78,11 +78,27 @@
 
     <h2>بتشترك إزاي؟</h2>
     <ol class="sp-steps">
-      <li>ادخل حسابك بجوجل. الاشتراك بيتربط بحسابك.</li>
-      <li>دوس «اشترك على واتساب». الرسالة بتتكتب لوحدها ومعاها إيميل حسابك.</li>
-      <li>حوّل 100 جنيه إنستاباي أو فودافون كاش على الرقم اللي هيتبعتلك على واتساب.</li>
-      <li>بنفعّل اشتراكك، وبيظهر «اشتراك YJ مفعّل» في حسابك.</li>
+      <li>ادخل حسابك بجوجل من «حسابي». الاشتراك بيتربط بإيميل حسابك.</li>
+      <li>حوّل 100 جنيه إنستاباي أو فودافون كاش.</li>
+      <li>املا الفورم اللي تحت: إيميل حسابك، ورقم العملية، وصورة التحويل.</li>
+      <li>بنراجع التحويل ونفعّل اشتراكك، وبيظهر «اشتراك YJ مفعّل» في حسابك.</li>
     </ol>
+
+    <h2 id="join">ابعت طلب الاشتراك</h2>
+    <form class="form sp-form" id="subForm" novalidate>
+      <p class="sp-payto" id="spPay" hidden></p>
+      <label>إيميل حسابك<input name="email" type="email" required maxlength="254" autocomplete="email" dir="ltr" placeholder="name@gmail.com" /></label>
+      <label>رقم العملية أو آخر 4 أرقام منها<input name="txn_ref" required maxlength="40" autocomplete="off" dir="ltr" placeholder="مثال: 4821" /></label>
+      <div class="dpk sp-proof">
+        <div class="dpk-head"><span class="dpk-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg></span><div><b>صورة التحويل</b><small>سكرين شوت من إنستاباي أو فودافون كاش، أو PDF. 5 ميجا بالكتير.</small></div></div>
+        <div class="dpk-list" id="spFile"></div>
+        <label class="dpk-add" id="spAdd"><input type="file" name="proof" accept="image/*,application/pdf" /><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>اختار صورة أو PDF</span></label>
+      </div>
+      <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp" />
+      <p class="form-err" id="spErr" role="alert" hidden></p>
+      <button class="btn btn-primary sp-send" type="submit">ابعت طلب الاشتراك</button>
+    </form>
+    <div class="sp-done" id="subDone" hidden tabindex="-1"></div>
 
     <h2>أسئلة</h2>
     <div class="sp-faq">
