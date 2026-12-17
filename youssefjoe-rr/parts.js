@@ -47,6 +47,21 @@ const PARTS = [
   { code: 309, name: "جوان وش سلندر Honda CBR600RR", category: "موتور", fits: "Honda CBR600RR", location: "", price: 1849, qty: 100, status: "in", photos: 1, notes: "جوان معدن (MLS) · اسأل على سنة الموديل المناسبة" }
 ];
 
+// البايك المناسب لكل قطعة (من خانة fits) — بيستخدمه المتجر وصفحة «حسابي»
+// model: بيتطابق على موديل موتوسيكل العميل في «حسابي»
+const PART_BIKES = [
+  { key: "vr300", label: "فيجوري VR300", test: (f) => /vigory|فيجوري/i.test(f), model: /vigor|vr\s*-?300|فيجوري/i },
+  { key: "gsr600", label: "سوزوكي GSR600", test: (f) => /gsr|suzuki/i.test(f), model: /gsr\s*-?600/i },
+  { key: "hornet", label: "هوندا هورنت 600", test: (f) => /hornet|هورنت/i.test(f), model: /hornet\s*-?600|هورنت\s*600|^\s*(honda\s+)?hornet\s*$/i },
+  { key: "cbr1000", label: "هوندا CBR1000RR", test: (f) => /cbr1000/i.test(f), model: /cbr\s*-?1000|fireblade|فاير\s*بليد/i },
+  { key: "cbr600", label: "هوندا CBR600RR", test: (f) => /cbr600/i.test(f), model: /cbr\s*-?600\s*rr|600\s*rr/i },
+  { key: "uni", label: "يونيفرسال (أي بايك)", test: () => true },
+];
+const partBikeOf = (p) => PART_BIKES.find((b) => b.test(p.fits || "")).key;
+// سيفتي (للرايدر) ولا قطع غيار (للبايك)
+const PART_SAFETY_RE = /^(خوذة|جوانتي|ركب|ماسك|سماعة)/;
+const partDept = (p) => (p.category === "سيفتي" || PART_SAFETY_RE.test(p.name || "")) ? "safety" : "parts";
+
 (function () {
   const WA = "201041322971";
   const root = document.getElementById("partsGrid");
@@ -85,7 +100,7 @@ const PARTS = [
     { key: "سماعات", icon: "🎧", re: /^سماعة/ },
   ];
   const safeSub = (p) => SAFETY_SUBS.find((s) => s.re.test(p.name || ""));
-  const deptOf = (p) => (p.category === "سيفتي" || safeSub(p)) ? "safety" : "parts";
+  const deptOf = partDept;
   const subOf = (p, d) => d === "safety" ? (safeSub(p) || { key: "حماية" }).key : (p.category || "أخرى");
   const subIcon = (s) => (SAFETY_SUBS.find((x) => x.key === s) || {}).icon || catIcon(s);
   const subRank = (s) => { const i = SAFETY_SUBS.findIndex((x) => x.key === s); return i >= 0 ? i : 10 + catRank(s); };
@@ -125,16 +140,9 @@ const PARTS = [
     sizeBox.classList.add("open");
   }
 
-  // البايك المناسب: من خانة fits
-  const BIKES = [
-    { key: "vr300", label: "فيجوري VR300", test: (f) => /vigory|فيجوري/i.test(f) },
-    { key: "gsr600", label: "سوزوكي GSR600", test: (f) => /gsr|suzuki/i.test(f) },
-    { key: "hornet", label: "هوندا هورنت 600", test: (f) => /hornet|هورنت/i.test(f) },
-    { key: "cbr1000", label: "هوندا CBR1000RR", test: (f) => /cbr1000/i.test(f) },
-    { key: "cbr600", label: "هوندا CBR600RR", test: (f) => /cbr600/i.test(f) },
-    { key: "uni", label: "يونيفرسال (أي بايك)", test: () => true },
-  ];
-  const bikeOf = (p) => BIKES.find((b) => b.test(p.fits || "")).key;
+  // البايك المناسب: من خانة fits (متعرّف فوق برّه علشان صفحة «حسابي» تستخدمه)
+  const BIKES = PART_BIKES;
+  const bikeOf = partBikeOf;
 
   const ICON = `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M40 10a12 12 0 0 0-11 16L12 43a5 5 0 0 0 7 7l17-17a12 12 0 0 0 16-11l-7 7-6-2-2-6 7-7a12 12 0 0 0-4-4z"/></svg>`;
   const WA_ICON = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>`;

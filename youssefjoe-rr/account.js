@@ -5,6 +5,7 @@
 //     NEXT_PUBLIC_SUPABASE_URL  و  NEXT_PUBLIC_SUPABASE_ANON_KEY
 //   لو مش موجودين: زرار جوجل بيبقى مقفول ومكتوب تحته «الدخول بجوجل هيتفعل قريب».
 // - بيانات كل مستخدم في جدول rider_data (صف واحد لكل مستخدم) — شوف supabase/rider_data.sql في جذر الريبو
+// - صور الفواتير وملفات PDF للصيانة: Supabase Storage (مكان خاص اسمه maintenance-docs) — شوف supabase/maintenance_docs.sql
 // - الحساب التجريبي: /account?demo=1 أو زرار «جرّب حساب تجريبي» — بياناته ثابتة والتعديل عليه مش بيتحفظ.
 (function () {
   const root = document.getElementById("acc");
@@ -29,9 +30,21 @@
     check: svg('<path d="M5 12l5 5L20 7"/>'),
     star: svg('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'),
     x: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+    clip: svg('<path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/>'),
+    shield: svg('<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>'),
+    pdf: svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M9.5 18v-4.5h1.4a1.3 1.3 0 0 1 0 2.6H9.5"/>'),
+    download: svg('<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/>'),
+    report: svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/>'),
+    print: svg('<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>'),
   };
   const ICON = { "تغيير زيت": IC.oil, "فلتر": IC.filter, "فرامل": IC.brake, "تجديد رخصة": IC.doc, "كاوتش": IC.tire, "جنزير": IC.chain, "بطارية": IC.battery, "صيانة عامة": IC.wrench };
-  const SOON = ["سجل صيانة موثّق من YJ", "خريطة ميكانيكية متعاقدين", "قطع الغيار المتاحة عندنا", "تسجيل المشاوير وتحليل الرحلة"];
+  const SOON = ["خريطة ميكانيكية متعاقدين", "تسجيل المشاوير وتحليل الرحلة"];
+  // صور الفواتير و PDF
+  const BUCKET = "maintenance-docs";
+  const MAX_DOCS = 4;                 // لكل صيانة
+  const MAX_PDF = 5 * 1024 * 1024;    // 5 ميجا (نفس حد الـ bucket)
+  // ميعاد الصيانة ← قسم في المتجر (بيع إضافي من غير زحمة)
+  const DUE_PARTS = { "فرامل": ["عجل وفرامل", "تيل فرامل"], "جنزير": ["عجل وفرامل", "جنزير وتروس"], "بطارية": ["كهربا", "بطاريات"] };
 
   // ---------- helpers ----------
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -69,6 +82,9 @@
     if (error) { console.warn("[account] save", error.message); toastMsg("ما اتحفظش، اتأكد من النت وجرّب تاني"); }
   }
 
+  // إيصال تجريبي (رسمة) للحساب التجريبي بس
+  const DEMO_RECEIPT = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400" viewBox="0 0 300 400"><rect width="300" height="400" fill="#fbfaf6"/><g font-family="Arial" fill="#222" text-anchor="middle"><text x="150" y="48" font-size="22" font-weight="700">إيصال صيانة</text><text x="150" y="74" font-size="13" fill="#888">مثال للحساب التجريبي</text></g><g stroke="#ddd"><line x1="24" y1="96" x2="276" y2="96"/><line x1="24" y1="300" x2="276" y2="300"/></g><g font-family="Arial" font-size="15" fill="#333" text-anchor="end"><text x="276" y="130">تغيير زيت</text><text x="276" y="162">فلتر زيت</text><text x="276" y="194">العداد: 29,000 كم</text></g><text x="150" y="340" font-family="Arial" font-size="18" font-weight="700" text-anchor="middle" fill="#111">الإجمالي ✓</text></svg>`);
+
   function demoData() {
     const bikeId = "demo1";
     return {
@@ -79,7 +95,7 @@
         { id: uid(), bikeId, type: "تجديد رخصة", date: addDays(75), km: null },
       ],
       log: [
-        { id: uid(), bikeId, date: addDays(-60), type: "تغيير زيت", km: 29000, notes: "زيت + فلتر زيت" },
+        { id: uid(), bikeId, date: addDays(-60), type: "تغيير زيت", km: 29000, notes: "زيت + فلتر زيت", files: [{ url: DEMO_RECEIPT, name: "إيصال-مثال.svg", type: "image/svg+xml" }] },
         { id: uid(), bikeId, date: addDays(-95), type: "كاوتش", km: 27800, notes: "فردة قدام جديدة" },
       ],
     };
@@ -90,7 +106,7 @@
 
   // ---------- bottom sheet (إضافة) ----------
   let sheet;
-  function openSheet(title, inner, onSubmit) {
+  function openSheet(title, inner, onSubmit, onOpen) {
     if (!sheet) {
       sheet = document.createElement("div");
       sheet.className = "acc-sheet";
@@ -103,7 +119,19 @@
     sheet.querySelector(".as-head b").textContent = title;
     const f = sheet.querySelector(".as-form");
     f.innerHTML = inner + `<button class="btn btn-primary as-save" type="submit">حفظ</button>`;
-    f.onsubmit = (e) => { e.preventDefault(); const v = Object.fromEntries(new FormData(f).entries()); if (onSubmit(v, f) !== false) { closeSheet(); commit(); } };
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      if (f.dataset.busy) return;
+      const v = Object.fromEntries([...new FormData(f).entries()].filter(([, x]) => typeof x === "string"));
+      const btn = f.querySelector(".as-save"), label = btn.textContent;
+      f.dataset.busy = "1"; btn.disabled = true;
+      let r;
+      try { r = await onSubmit(v, f, (t) => { btn.textContent = t; }); }
+      catch (err) { console.warn("[account] submit", err); toastMsg("حصلت مشكلة، جرّب تاني"); r = false; }
+      finally { delete f.dataset.busy; btn.disabled = false; btn.textContent = label; }
+      if (r !== false) { closeSheet(); commit(); }
+    };
+    if (onOpen) onOpen(f);
     document.body.classList.add("sheet-open");
     requestAnimationFrame(() => sheet.classList.add("open"));
     if (sheetTrap) sheetTrap();
@@ -116,6 +144,109 @@
   const typeOptions = (sel) => TYPES.map((t) => `<option${t === sel ? " selected" : ""}>${t}</option>`).join("");
   const bikeOptions = (d) => d.bikes.map((b) => `<option value="${b.id}">${esc(b.model)} ${esc(b.year || "")}</option>`).join("");
   const bikeField = (d) => (d.bikes.length > 1 ? `<label>الموتوسيكل<select name="bikeId">${bikeOptions(d)}</select></label>` : `<input type="hidden" name="bikeId" value="${d.bikes[0] ? d.bikes[0].id : ""}" />`);
+
+  // ---------- صور الفواتير و PDF (سجل الصيانة الموثّق) ----------
+  const isPdf = (f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name || "");
+  const isImg = (f) => /^image\//.test(f.type || "") || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name || "");
+  const docsOf = (x) => (Array.isArray(x && x.files) ? x.files : []);
+  const fmtSize = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} ميجا` : `${Math.max(1, Math.round(n / 1024))} ك.ب`);
+
+  // الصورة بتتصغّر (1600px) وبتتحفظ JPG — ده كمان بيشيل بيانات الموقع (EXIF) من الصورة
+  function loadImg(file) {
+    return new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); ok(im); }; im.onerror = () => { URL.revokeObjectURL(u); no(new Error("img")); }; im.src = u; });
+  }
+  async function shrinkImage(file) {
+    let src;
+    try { src = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (e) { src = await loadImg(file); }
+    const w0 = src.width || src.naturalWidth, h0 = src.height || src.naturalHeight;
+    const k = Math.min(1, 1600 / Math.max(w0, h0));
+    const c = document.createElement("canvas");
+    c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
+    if (src.close) src.close();
+    return await new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("blob"))), "image/jpeg", 0.82));
+  }
+
+  // بيرفع الملفات ويرجّع {ok: [...], failed: n}
+  async function uploadDocs(logId, files, progress) {
+    const ok = []; let failed = 0, missing = false;
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      if (progress) progress(files.length > 1 ? `بنرفع ${i + 1} من ${files.length}…` : "بنرفع الملف…");
+      try {
+        let blob, type, ext;
+        if (isPdf(f)) { if (f.size > MAX_PDF) { failed++; toastMsg("ملف الـ PDF أكبر من 5 ميجا"); continue; } blob = f; type = "application/pdf"; ext = "pdf"; }
+        else { blob = await shrinkImage(f); type = "image/jpeg"; ext = "jpg"; }
+        const name = String(f.name || (ext === "pdf" ? "ملف.pdf" : "صورة.jpg")).slice(0, 80);
+        if (isDemo()) { ok.push({ url: URL.createObjectURL(blob), name, type, size: blob.size }); continue; }
+        const path = `${user.id}/${logId}/${Date.now().toString(36)}${uid()}.${ext}`;
+        const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType: type, upsert: false, cacheControl: "3600" });
+        if (error) { failed++; if (/bucket/i.test(error.message || "")) missing = true; console.warn("[account] upload", error.message); continue; }
+        ok.push({ path, name, type, size: blob.size, at: today() });
+      } catch (e) { failed++; console.warn("[account] upload", e); }
+    }
+    if (failed) toastMsg(missing ? "رفع الفواتير لسه بيتفعّل — جرّب كمان شوية" : `${failed === 1 ? "ملف" : failed + " ملفات"} ما اترفعش — جرّب تاني`);
+    return { ok, failed };
+  }
+  async function removeDocs(docs) {
+    const paths = docs.map((x) => x.path).filter(Boolean);
+    if (!paths.length || !sb || isDemo()) return;
+    const { error } = await sb.storage.from(BUCKET).remove(paths);
+    if (error) console.warn("[account] remove docs", error.message);
+  }
+
+  // روابط مؤقتة (ساعة) — لصاحب الحساب بس
+  const signed = new Map(); // path → {url, exp}
+  const fresh = (path) => { const h = signed.get(path); return h && h.exp > Date.now() ? h.url : ""; };
+  async function signDocs(docs) {
+    const need = docs.filter((x) => x.path && !fresh(x.path));
+    if (need.length && sb && !isDemo()) {
+      const { data: rows, error } = await sb.storage.from(BUCKET).createSignedUrls(need.map((x) => x.path), 3600);
+      if (error) console.warn("[account] sign", error.message);
+      (rows || []).forEach((r) => { if (r && r.signedUrl) signed.set(r.path, { url: r.signedUrl, exp: Date.now() + 50 * 60000 }); });
+    }
+    return docs.map((x) => x.url || fresh(x.path) || "");
+  }
+  async function docLink(x, download) {
+    if (x.url) return x.url;
+    if (!sb) throw new Error("no sb");
+    const { data: r, error } = await sb.storage.from(BUCKET).createSignedUrl(x.path, 3600, download ? { download: x.name || true } : undefined);
+    if (error) throw error;
+    return r.signedUrl;
+  }
+
+  // اختيار الملفات جوه الشيت (معاينة + شيل)
+  function docPickerHtml(max) {
+    return `<div class="dpk" data-max="${max}">
+        <div class="dpk-head"><span class="dpk-ico">${IC.clip}</span><div><b>صورة الفاتورة أو PDF</b><small>اختياري — بتثبت إن الصيانة اتعملت فعلًا وبترفع سعر بايكك وقت البيع</small></div></div>
+        <div class="dpk-list"></div>
+        <label class="dpk-add"><input type="file" accept="image/*,application/pdf" multiple /><span>${IC.plus}ضيف صورة أو PDF</span></label>
+      </div>`;
+  }
+  function bindDocPicker(f) {
+    const box = f.querySelector(".dpk"); if (!box) return () => [];
+    const max = Number(box.dataset.max) || MAX_DOCS;
+    const list = box.querySelector(".dpk-list"), input = box.querySelector("input[type=file]"), add = box.querySelector(".dpk-add");
+    let picked = [];
+    const draw = () => {
+      picked.forEach((p) => { if (!p.prev && isImg(p.file) && !isPdf(p.file)) p.prev = URL.createObjectURL(p.file); });
+      list.innerHTML = picked.map((p, i) => `<div class="dpk-item">${p.prev ? `<img src="${p.prev}" alt="" />` : `<span class="dpk-pdf">${IC.pdf}</span>`}<span class="dpk-name">${esc(p.file.name || "ملف")}<small>${fmtSize(p.file.size)}</small></span><button type="button" class="dpk-x" data-i="${i}" aria-label="شيل الملف">${IC.x}</button></div>`).join("");
+      add.hidden = picked.length >= max;
+      list.querySelectorAll(".dpk-x").forEach((b) => b.onclick = () => { const r = picked.splice(Number(b.dataset.i), 1)[0]; if (r && r.prev) URL.revokeObjectURL(r.prev); draw(); });
+    };
+    input.onchange = () => {
+      const files = [...input.files]; input.value = "";
+      for (const file of files) {
+        if (picked.length >= max) { toastMsg(`أقصى حاجة ${max} ملفات`); break; }
+        if (!isPdf(file) && !isImg(file)) { toastMsg("صور أو PDF بس"); continue; }
+        if (isPdf(file) && file.size > MAX_PDF) { toastMsg("ملف الـ PDF أكبر من 5 ميجا"); continue; }
+        picked.push({ file });
+      }
+      draw();
+    };
+    draw();
+    return () => picked.map((p) => p.file);
+  }
 
   function addBike() {
     openSheet("ضيف موتوسيكلك", `
@@ -148,6 +279,7 @@
   }
   function addLog(prefType, dueId) {
     const d = data();
+    let getFiles = null;
     openSheet("سجّل صيانة", `
       <div class="row">
         <label>النوع<select name="type">${typeOptions(prefType || "تغيير زيت")}</select></label>
@@ -155,15 +287,35 @@
       </div>
       ${bikeField(d)}
       <label>الكيلومترات<input name="km" inputmode="numeric" maxlength="9" placeholder="مثال: 29000" class="ltr" /></label>
-      <label>ملاحظات<textarea name="notes" maxlength="300" placeholder="اتغير إيه؟ عند مين؟ بكام؟"></textarea></label>`, (v) => {
+      <label>ملاحظات<textarea name="notes" maxlength="300" placeholder="اتغير إيه؟ عند مين؟ بكام؟"></textarea></label>
+      ${docPickerHtml(MAX_DOCS)}`, async (v, f, progress) => {
       if (!v.date) { toastMsg("اختار التاريخ"); return false; }
-      const km = num(v.km);
-      d.log.push({ id: uid(), bikeId: v.bikeId, date: v.date, type: v.type, km, notes: v.notes.trim() });
+      const km = num(v.km), id = uid();
+      const files = getFiles ? getFiles() : [];
+      const up = files.length ? await uploadDocs(id, files, progress) : { ok: [] };
+      d.log.push({ id, bikeId: v.bikeId, date: v.date, type: v.type, km, notes: v.notes.trim(), files: up.ok });
       const b = d.bikes.find((x) => x.id === v.bikeId);
       if (b && km != null && (b.km == null || km > b.km)) b.km = km; // آخر عداد معروف
       if (dueId) d.due = d.due.filter((x) => x.id !== dueId);       // الميعاد اتعمل خلاص
-      toastMsg("اتسجلت الصيانة ✓");
-    });
+      if (!up.failed) toastMsg(up.ok.length ? "اتسجلت الصيانة بالفاتورة ✓" : "اتسجلت الصيانة ✓");
+    }, (f) => { getFiles = bindDocPicker(f); });
+  }
+
+  // ضيف فاتورة لصيانة متسجلة قبل كده
+  function addDocs(logId) {
+    const d = data(), x = d.log.find((y) => y.id === logId);
+    if (!x) return;
+    const room = MAX_DOCS - docsOf(x).length;
+    if (room <= 0) { toastMsg(`أقصى حاجة ${MAX_DOCS} ملفات للصيانة`); return; }
+    let getFiles = null;
+    openSheet(`فاتورة ${x.type}`, `<p class="as-note">${esc(x.type)} · ${fmtDate(x.date)}${x.km != null ? ` · ${fmtKm(x.km)}` : ""}</p>${docPickerHtml(room)}`, async (v, f, progress) => {
+      const files = getFiles ? getFiles() : [];
+      if (!files.length) { toastMsg("اختار صورة أو PDF الأول"); return false; }
+      const up = await uploadDocs(x.id, files, progress);
+      if (!up.ok.length) return false;
+      x.files = [...docsOf(x), ...up.ok];
+      if (!up.failed) toastMsg("اتضافت الفاتورة ✓");
+    }, (f) => { getFiles = bindDocPicker(f); });
   }
 
   // ---------- views ----------
@@ -186,7 +338,8 @@
         <p class="acc-sub">موتوسيكلاتك، مواعيد الصيانة الجاية، وسجل الصيانة كله في مكان واحد.</p>
         <ul class="al-perks">
           <li><span class="pk-ico">${IC.cal}</span>نفكّرك بميعاد الزيت والرخصة</li>
-          <li><span class="pk-ico">${IC.wrench}</span>سجل صيانة يرفع سعر بايكك وقت البيع</li>
+          <li><span class="pk-ico">${IC.clip}</span>سجل صيانة بصور الفواتير و PDF، وتطلّع منه نسخة للمشتري</li>
+          <li><span class="pk-ico">${IC.wrench}</span>قطع غيار على مقاس موتوسيكلك</li>
         </ul>
         <button class="btn acc-google" type="button" id="gLogin"${on ? "" : " disabled aria-disabled=\"true\""}>${G_ICON}<span>ادخل بحساب جوجل</span></button>
         <p class="acc-fine al-note">${cfgState === "loading" ? "&nbsp;" : on ? "بضغطة واحدة، من غير باسورد." : "الدخول بجوجل هيتفعل قريب"}</p>
@@ -246,6 +399,7 @@
     const due = [...d.due].sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
     const log = [...d.log].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
     const next = due[0], rest = due.slice(1);
+    const vfN = log.filter((x) => docsOf(x).length).length;
     const ns = next ? dueState(next) : null;
     const meta = (x, withBike) => `${fmtDate(x.date)}${x.km != null ? ` · ${fmtKm(x.km)}` : ""}${withBike && multi ? ` · ${bikeName(x.bikeId)}` : ""}`;
     const del = (list, id, label) => `<button class="ai-del" type="button" data-del="${list}" data-id="${id}" aria-label="${label}">${IC.x}</button>`;
@@ -262,6 +416,7 @@
             <div class="bh-meta">${b.year ? `<span>موديل <span class="ltr">${esc(b.year)}</span></span>` : ""}${b.km != null ? `<span>${fmtKm(b.km)}</span>` : ""}${b.plate ? `<span>${esc(b.plate)}</span>` : ""}</div>
           </div>
           ${del("bikes", b.id, "امسح الموتوسيكل")}
+          ${d.log.some((x) => x.bikeId === b.id) ? `<button type="button" class="bh-rep" data-report="${b.id}">${IC.report}<span>نسخة سجل الصيانة</span></button>` : ""}
         </article>`).join("")}
         <button class="link-add" type="button" id="addBike">${IC.plus}<span>ضيف موتوسيكل تاني</span></button>
       </section>
@@ -273,6 +428,7 @@
           <div class="n2-main"><b>${esc(next.type)}</b><span>${meta(next, true)}</span></div>
         </div>
         <button class="n2-done" type="button" data-done="${next.id}">${IC.check}<span>عملتها، سجّلها</span></button>
+        ${DUE_PARTS[next.type] ? `<a class="n2-parts" href="/parts?d=parts&sub=${encodeURIComponent(DUE_PARTS[next.type][0])}">${IC.wrench}<span>محتاج ${DUE_PARTS[next.type][1]}؟ شوف المتاح عندنا</span><span aria-hidden="true">←</span></a>` : ""}
       </section>` : ""}
 
       <section class="quick2" aria-label="إضافة">
@@ -293,15 +449,23 @@
           </div>`; }).join("")}</div>
       </section>` : ""}
 
-      ${log.length ? `<section class="sec2">
-        <h2>سجل الصيانة</h2>
-        <div class="list2">${log.map((x) => `
-          <div class="row2">
-            <span class="r2-ico muted">${ICON[x.type] || IC.wrench}</span>
-            <div class="r2-main"><b>${esc(x.type)}</b><small>${meta(x, true)}</small>${x.notes ? `<p>${esc(x.notes)}</p>` : ""}</div>
+      ${log.length ? `<section class="sec2 logsec">
+        <div class="sec2-head"><h2>سجل الصيانة</h2><span class="vf-count${vfN ? " on" : ""}">${IC.shield}${vfN} من ${log.length} بفاتورة</span></div>
+        ${vfN < log.length ? `<p class="vf-tip">صوّر الفاتورة وارفعها مع كل صيانة. المشتري بيصدّق الورق، مش الكلام.</p>` : ""}
+        <div class="list2">${log.map((x) => { const docs = docsOf(x); return `
+          <div class="row2 lg-row">
+            <span class="r2-ico ${docs.length ? "vf" : "muted"}">${ICON[x.type] || IC.wrench}</span>
+            <div class="r2-main">
+              <b>${esc(x.type)}${docs.length ? ` <span class="vf-badge">${IC.shield}بفاتورة</span>` : ""}</b>
+              <small>${meta(x, true)}</small>${x.notes ? `<p>${esc(x.notes)}</p>` : ""}
+              <div class="lg-docs">${docs.map((f, i) => `<button type="button" class="lg-doc" data-log="${x.id}" data-i="${i}" aria-label="افتح ${isPdf(f) ? "ملف الـ PDF" : "صورة الفاتورة"}">${isPdf(f) ? `<span class="lg-pdf">${IC.pdf}<small>PDF</small></span>` : `<img alt="" data-doc="${x.id}:${i}" />`}</button>`).join("")}${docs.length < MAX_DOCS ? `<button type="button" class="lg-add" data-adddoc="${x.id}">${IC.clip}<span>${docs.length ? "ضيف" : "ضيف صورة الفاتورة"}</span></button>` : ""}</div>
+            </div>
             ${del("log", x.id, "امسح الصيانة دي")}
-          </div>`).join("")}</div>
+          </div>`; }).join("")}</div>
+        <button type="button" class="rp-open" data-report="${multi ? "" : d.bikes[0].id}">${IC.report}<span><b>اطلع نسخة السجل PDF</b><small>ورّيها للمشتري، أو احتفظ بيها</small></span><span aria-hidden="true">←</span></button>
       </section>` : ""}
+
+      ${partsSection(d)}
 
       <section class="sub2"><span class="s2-ico">${IC.star}</span><span>الاشتراك</span><b>مش مفعل</b></section>
       ${soonSection()}
@@ -311,15 +475,154 @@
     document.getElementById("addDue").onclick = addDue;
     document.getElementById("addLog").onclick = () => addLog();
     root.querySelectorAll("[data-done]").forEach((b) => b.onclick = () => { const x = d.due.find((y) => y.id === b.dataset.done); if (x) addLog(x.type, x.id); });
+    root.querySelectorAll("[data-adddoc]").forEach((b) => b.onclick = () => addDocs(b.dataset.adddoc));
+    root.querySelectorAll(".lg-doc").forEach((b) => b.onclick = () => openDoc(b.dataset.log, Number(b.dataset.i)));
+    root.querySelectorAll("[data-report]").forEach((b) => b.onclick = () => openReport(b.dataset.report));
+    hydrateThumbs(d);
     root.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => {
       const list = b.dataset.del, id = b.dataset.id;
-      if (!confirm(list === "bikes" ? "تمسح الموتوسيكل ده ومواعيده وسجله؟" : "تمسح ده؟")) return;
+      const lg = list === "log" ? d.log.find((x) => x.id === id) : null;
+      const docs = list === "bikes" ? d.log.filter((x) => x.bikeId === id).flatMap(docsOf) : lg ? docsOf(lg) : [];
+      if (!confirm(list === "bikes" ? "تمسح الموتوسيكل ده ومواعيده وسجله وفواتيره؟" : docs.length ? "تمسح الصيانة دي والفواتير اللي عليها؟" : "تمسح ده؟")) return;
+      removeDocs(docs);
       d[list] = d[list].filter((x) => x.id !== id);
       if (list === "bikes") { d.due = d.due.filter((x) => x.bikeId !== id); d.log = d.log.filter((x) => x.bikeId !== id); }
       commit();
     });
     bindLogout();
     bindDelete();
+  }
+
+  // ---------- قطع غيار لموتوسيكلك (من داتا المتجر parts.js) ----------
+  const WA_NUM = "201041322971";
+  const fmtEGP = (n) => Number(n).toLocaleString("en-US");
+  const UNI_PICKS = [283, 297, 345, 281, 300, 308];
+  function partsSection(d) {
+    if (typeof PARTS === "undefined" || typeof PART_BIKES === "undefined" || !d.bikes.length) return "";
+    const avail = PARTS.filter((p) => p && p.name && p.status !== "out" && partDept(p) === "parts");
+    let bike = d.bikes[0], fitKey = "";
+    for (const b of d.bikes) { const m = PART_BIKES.find((x) => x.model && x.model.test(b.model || "")); if (m) { bike = b; fitKey = m.key; break; } }
+    const fit = fitKey ? avail.filter((p) => partBikeOf(p) === fitKey) : [];
+    const uni = avail.filter((p) => partBikeOf(p) === "uni");
+    const pool = [...fit, ...UNI_PICKS.map((c) => uni.find((p) => p.code === c)), ...[...uni].sort((a, b) => b.code - a.code)];
+    const show = pool.filter((p, i) => p && p.photos > 0 && pool.indexOf(p) === i).slice(0, 6);
+    if (!show.length) return "";
+    const model = `<span class="ltr">${esc(bike.model)}</span>`;
+    const price = (p) => (p.price ? `${p.priceMax ? "من " : ""}${fmtEGP(p.price)} <small>ج.م</small>` : "اسأل على السعر");
+    const wa = `https://wa.me/${WA_NUM}?text=${encodeURIComponent(`السلام عليكم، عايز قطعة لموتوسيكلي ${bike.model}${bike.year ? " " + bike.year : ""}: `)}`;
+    return `<section class="sec2 p4u" aria-label="قطع غيار لموتوسيكلك">
+        <div class="sec2-head"><h2>قطع غيار لموتوسيكلك</h2><a class="p4-all" href="/parts?d=parts">المتجر ←</a></div>
+        <div class="p4-card">
+          <div class="p4-top"><span class="p4-ico">${IC.wrench}</span><div><b>${fit.length ? `${fit.length} ${fit.length === 1 ? "قطعة" : "قطع"} على مقاس ${model}` : `قطع تركب على ${model}`}</b><small>${fit.length ? `+ ${uni.length} قطعة يونيفرسال تركب على أي بايك` : `${uni.length} قطعة يونيفرسال · ولو مش لاقي اللي محتاجه نجيبهولك`}</small></div></div>
+          <div class="p4-rail">${show.map((p) => `<a class="p4-item" href="/parts?d=parts&q=${p.code}"><span class="p4-img"><img src="images/parts/${p.code}-1.jpg" alt="" loading="lazy" decoding="async" />${fit.includes(p) ? `<i>على مقاسك</i>` : ""}</span><b>${esc(p.name)}</b><span class="p4-price">${price(p)}</span></a>`).join("")}</div>
+          <div class="p4-actions">
+            <a class="btn btn-primary" href="/parts?d=parts">${IC.wrench}<span>كل قطع الغيار</span></a>
+            <a class="btn btn-ghost" href="${wa}" target="_blank" rel="noopener">مش لاقيها؟ اطلبها</a>
+          </div>
+        </div>
+      </section>`;
+  }
+
+  // صور الفواتير الصغيرة في السجل
+  async function hydrateThumbs(d) {
+    const imgs = [...root.querySelectorAll("img[data-doc]")];
+    if (!imgs.length) return;
+    const refs = imgs.map((im) => { const [id, i] = im.dataset.doc.split(":"); const x = d.log.find((y) => y.id === id); return x ? docsOf(x)[Number(i)] : null; });
+    let urls = [];
+    try { urls = await signDocs(refs.filter(Boolean)); } catch (e) { return; }
+    let k = 0;
+    imgs.forEach((im, j) => { if (!refs[j]) return; const u = urls[k++]; if (u) im.src = u; else im.closest(".lg-doc").classList.add("broken"); });
+  }
+
+  // ---------- عرض الفاتورة (صورة أو PDF) ----------
+  let dv = null, dvTrap = null;
+  function closeDoc() { if (!dv) return; dv.classList.remove("open"); document.body.classList.remove("sheet-open"); if (dvTrap) { dvTrap(); dvTrap = null; } }
+  async function openDoc(logId, i) {
+    const d = data(), x = d && d.log.find((y) => y.id === logId), f = x && docsOf(x)[i];
+    if (!f) return;
+    if (!dv) {
+      dv = document.createElement("div");
+      dv.className = "doc-view";
+      dv.innerHTML = `<div class="dv-box" role="dialog" aria-modal="true" aria-label="الفاتورة"><div class="dv-head"><b class="dv-title"></b><button type="button" class="as-x dv-x" aria-label="قفل">×</button></div><div class="dv-body"></div><div class="dv-actions"></div></div>`;
+      document.body.appendChild(dv);
+      dv.addEventListener("click", (e) => { if (e.target === dv || e.target.closest(".dv-x")) closeDoc(); });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && dv.classList.contains("open")) closeDoc(); });
+    }
+    const body = dv.querySelector(".dv-body"), act = dv.querySelector(".dv-actions");
+    dv.querySelector(".dv-title").textContent = `${x.type} · ${fmtDate(x.date)}`;
+    body.innerHTML = `<div class="acc-loading"><span class="spin" aria-hidden="true"></span>بنفتح الملف…</div>`;
+    act.innerHTML = "";
+    dv.classList.add("open"); document.body.classList.add("sheet-open");
+    dvTrap = window.trapFocus ? trapFocus(dv.querySelector(".dv-box")) : null;
+    let view = "", dl = "";
+    try { view = (await signDocs([f]))[0] || await docLink(f); dl = f.url ? f.url : await docLink(f, true); } catch (e) { console.warn("[account] open doc", e); }
+    if (!view) { body.innerHTML = `<p class="dv-err">مقدرناش نفتح الملف دلوقتي. اتأكد من النت وجرّب تاني.</p>`; return; }
+    const pdf = isPdf(f);
+    body.innerHTML = pdf ? `<div class="dv-pdf">${IC.pdf}<b>${esc(f.name || "ملف PDF")}</b>${f.size ? `<small>${fmtSize(f.size)}</small>` : ""}</div>` : `<img src="${view}" alt="فاتورة ${esc(x.type)}" />`;
+    act.innerHTML = `<a class="btn btn-primary" href="${view}" target="_blank" rel="noopener">${pdf ? "افتح الـ PDF" : "افتح بالحجم الكامل"}</a>
+      <a class="btn btn-ghost" href="${dl}" download="${esc(f.name || "")}">${IC.download}<span>تحميل</span></a>
+      <button type="button" class="btn dv-del">امسح</button>`;
+    act.querySelector(".dv-del").onclick = () => {
+      if (!confirm("تمسح الفاتورة دي؟")) return;
+      removeDocs([f]);
+      x.files = docsOf(x).filter((y) => y !== f);
+      closeDoc(); commit(); toastMsg("اتمسحت ✓");
+    };
+  }
+
+  // ---------- نسخة السجل (تتطبع أو تتحفظ PDF من المتصفح) ----------
+  let rp = null;
+  function closeReport() { if (!rp) return; rp.classList.remove("open"); document.body.classList.remove("sheet-open", "printing"); }
+  async function openReport(bikeId) {
+    const d = data(); if (!d) return;
+    const bikes = bikeId ? d.bikes.filter((b) => b.id === bikeId) : d.bikes;
+    const logsOf = (b) => d.log.filter((x) => x.bikeId === b.id).sort((a, c) => (c.date || "").localeCompare(a.date || ""));
+    if (!rp) {
+      rp = document.createElement("div");
+      rp.className = "acc-report";
+      document.body.appendChild(rp);
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && rp.classList.contains("open")) closeReport(); });
+      window.addEventListener("afterprint", () => document.body.classList.remove("printing"));
+    }
+    rp.innerHTML = `<div class="rp-actions"><button type="button" class="btn btn-primary rp-print" disabled>${IC.print}<span>بنجهّز النسخة…</span></button><button type="button" class="btn btn-ghost rp-x">قفل</button><small>من شاشة الطباعة اختار «حفظ كـ PDF» أو «Save as PDF».</small></div><div class="rp-paper"></div>`;
+    rp.classList.add("open"); document.body.classList.add("sheet-open"); rp.scrollTop = 0;
+    rp.querySelector(".rp-x").onclick = closeReport;
+    const docs = bikes.flatMap((b) => logsOf(b).flatMap(docsOf));
+    let urls = [];
+    try { urls = await signDocs(docs); } catch (e) { urls = []; }
+    const urlOf = (f) => urls[docs.indexOf(f)] || "";
+    const paper = rp.querySelector(".rp-paper");
+    paper.innerHTML = `
+      <header class="rp-head">
+        <div class="rp-brand"><span class="rp-mark">YJ</span><span>MOTORCYCLES</span></div>
+        <div class="rp-title"><h1>سجل صيانة</h1><small>النسخة دي اتعملت ${fmtDate(today())}</small></div>
+      </header>
+      ${bikes.map((b) => {
+        const L = logsOf(b), vf = L.filter((x) => docsOf(x).length).length;
+        const lastKm = L.reduce((m, x) => (x.km != null && x.km > m ? x.km : m), b.km != null ? b.km : 0);
+        return `<section class="rp-bike">
+          <h2><span class="ltr">${esc(b.model)}</span>${b.year ? ` <small>موديل <span class="ltr">${esc(b.year)}</span></small>` : ""}</h2>
+          <div class="rp-stats">
+            <div><b>${L.length}</b><small>صيانة متسجلة</small></div>
+            <div><b>${vf}</b><small>بفاتورة أو PDF</small></div>
+            <div><b>${lastKm ? `<span class="ltr">${fmtEGP(lastKm)}</span>` : "—"}</b><small>آخر عداد (كم)</small></div>
+            <div><b>${L[0] ? fmtDate(L[0].date) : "—"}</b><small>آخر صيانة</small></div>
+          </div>
+          ${L.length ? `<table class="rp-table"><thead><tr><th>التاريخ</th><th>الصيانة</th><th>العداد</th><th>ملاحظات</th><th>الإثبات</th></tr></thead><tbody>
+            ${L.map((x) => { const n = docsOf(x).length; return `<tr><td>${fmtDate(x.date)}</td><td><b>${esc(x.type)}</b></td><td>${x.km != null ? `<span class="ltr">${fmtEGP(x.km)}</span>` : "—"}</td><td>${esc(x.notes || "—")}</td><td>${n ? `<span class="rp-ok">✓ ${n === 1 ? "فاتورة" : n + " ملفات"}</span>` : "—"}</td></tr>`; }).join("")}
+          </tbody></table>` : `<p class="rp-empty">مفيش صيانات متسجلة للموتوسيكل ده لسه.</p>`}
+          ${vf ? `<h3>الفواتير</h3><div class="rp-docs">${L.flatMap((x) => docsOf(x).map((f) => isPdf(f)
+              ? `<div class="rp-pdf">${IC.pdf}<div><b>${esc(x.type)} · ${fmtDate(x.date)}</b><small>ملف PDF: ${esc(f.name || "")} — صاحب الموتوسيكل يقدر يفتحه من حسابه</small></div></div>`
+              : `<figure>${urlOf(f) ? `<img src="${urlOf(f)}" alt="" />` : `<span class="rp-miss">الصورة مش متاحة دلوقتي</span>`}<figcaption>${esc(x.type)} · ${fmtDate(x.date)}</figcaption></figure>`)).join("")}</div>` : ""}
+        </section>`;
+      }).join("")}
+      <footer class="rp-foot">السجل ده بيكتبه صاحب الموتوسيكل بنفسه على حسابه في موقع YJ، والفواتير مرفوعة منه. · youssefjoe-rr.vercel.app</footer>`;
+    // نستنى الصور تحمّل قبل الطباعة (بحد أقصى 8 ثواني)
+    const imgs = [...paper.querySelectorAll("img")];
+    await Promise.race([Promise.all(imgs.map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; })))), new Promise((r) => setTimeout(r, 8000))]);
+    const pb = rp.querySelector(".rp-print");
+    pb.disabled = false; pb.querySelector("span").textContent = "احفظ PDF أو اطبع";
+    pb.onclick = () => { document.body.classList.add("printing"); window.print(); };
   }
 
   // ---------- حذف الحساب (للمستخدم المسجل بس — مش للحساب التجريبي) ----------
@@ -342,7 +645,7 @@
       delDlg.innerHTML = `<div class="dd-box" role="alertdialog" aria-modal="true" aria-labelledby="ddTitle" aria-describedby="ddText">
           <div class="dd-ico" aria-hidden="true">!</div>
           <h3 id="ddTitle">متأكد إنك عايز تحذف حسابك؟</h3>
-          <p id="ddText">ده هيشيل حساب جوجل بتاعك وكل موتوسيكلاتك وسجل الصيانة. مش هينفع نرجّعها.</p>
+          <p id="ddText">ده هيشيل حساب جوجل بتاعك وكل موتوسيكلاتك وسجل الصيانة والفواتير. مش هينفع نرجّعها.</p>
           <p class="dd-err" role="alert" hidden>حصلت مشكلة، حسابك مااتحذفش. جرب تاني.</p>
           <div class="dd-actions">
             <button class="dd-cancel" type="button">إلغاء</button>
@@ -372,6 +675,20 @@
       delDlg.classList.remove("busy"); yes.textContent = "أيوه، احذف"; err.hidden = false;
     };
     err.hidden = true; delDlg.classList.add("busy"); yes.textContent = "بنحذف…";
+    // 0) صور الفواتير و PDF من Storage (لو المكان لسه مش متعمل بنكمّل عادي)
+    try {
+      const st = sb.storage.from(BUCKET), notFound = (e) => /not.?found/i.test((e && e.message) || "");
+      const paths = new Set(((mine && mine.log) || []).flatMap(docsOf).map((x) => x.path).filter(Boolean));
+      const { data: top, error: le } = await st.list(user.id, { limit: 1000 });
+      if (le && !notFound(le)) return fail("docs list", le);
+      for (const it of top || []) {
+        if (it.id) { paths.add(`${user.id}/${it.name}`); continue; }
+        const { data: sub, error: se } = await st.list(`${user.id}/${it.name}`, { limit: 1000 });
+        if (se && !notFound(se)) return fail("docs list", se);
+        (sub || []).forEach((f) => { if (f.id) paths.add(`${user.id}/${it.name}/${f.name}`); });
+      }
+      if (paths.size) { const { error } = await st.remove([...paths]); if (error && !notFound(error)) return fail("docs remove", error); }
+    } catch (e) { return fail("docs", e); }
     // 1) بيانات المستخدم من rider_data
     try { const { error } = await sb.from("rider_data").delete().eq("user_id", user.id); if (error) return fail("rider_data", error); }
     catch (e) { return fail("rider_data", e); }

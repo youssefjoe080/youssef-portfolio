@@ -558,6 +558,7 @@
       return false;
     };
     function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 1800); }
+    window.toast = toast; // لصفحة «حسابي» (account.js)
 
     // ---------- init ----------
     function init() {
