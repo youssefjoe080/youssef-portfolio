@@ -2026,3 +2026,52 @@ body[data-page="bikes"] .page-head { padding: 30px 0 8px; }
 .sp-done .sd-id .ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
 .sp-done p { color: var(--muted); line-height: 1.8; max-width: 44ch; margin: 0 auto; }
 .sp-done .btn { margin-top: 14px; justify-content: center; }
+
+/* البوابة: «عايز أشتري موتوسيكل» بيفتح اختيارين تحته */
+.gc-buy .gc-go svg { transition: transform .25s ease; }
+.gc-buy[aria-expanded="true"] .gc-go svg { transform: rotate(-90deg); }
+.gc-buy[aria-expanded="true"] { border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
+.gc-more { display: grid; grid-template-rows: 0fr; margin-top: -12px; transition: grid-template-rows .3s cubic-bezier(.2,.8,.2,1), margin-top .3s, visibility 0s .3s; visibility: hidden; }
+.gc-more.open { grid-template-rows: 1fr; margin-top: 0; visibility: visible; transition: grid-template-rows .3s cubic-bezier(.2,.8,.2,1), margin-top .3s, visibility 0s; }
+.gc-more > .gm-in { min-height: 0; overflow: hidden; display: grid; gap: 10px; text-align: start; }
+.gm-q { margin: 2px 4px 0; font-size: .9rem; font-weight: 800; color: var(--muted); }
+.pick-quiz { display: grid; gap: 12px; padding: 16px; border-radius: 20px; color: var(--text); border: 1px solid rgba(240,180,41,.45);
+  background: radial-gradient(120% 100% at 100% 0%, rgba(240,180,41,.16), transparent 60%), var(--card); transition: border-color .2s, transform .15s; -webkit-tap-highlight-color: transparent; }
+.pick-quiz:hover { border-color: var(--gold); }
+.pick-quiz:active { transform: scale(.99); }
+.pq-head { display: flex; align-items: center; gap: 12px; }
+.pq-ico { flex: 0 0 auto; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; color: #1a1203; background: var(--gold); box-shadow: 0 8px 22px -8px rgba(240,180,41,.6); }
+.pq-ico svg { width: 26px; height: 26px; }
+.pq-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.pq-txt b { font-size: 1.15rem; font-weight: 900; }
+.pq-txt small { color: var(--muted); font-size: .86rem; line-height: 1.5; }
+.pq-tag { flex: 0 0 auto; align-self: flex-start; padding: 3px 10px; border-radius: 999px; font-size: .72rem; font-weight: 900; color: #1a1203; background: var(--gold); }
+.pq-perks { list-style: none; margin: 0; padding: 12px; display: grid; gap: 8px; border-radius: 14px; background: rgba(255,255,255,.03); border: 1px solid var(--line); }
+.pq-perks li { display: flex; align-items: center; gap: 8px; font-size: .9rem; font-weight: 700; color: #dcdce4; line-height: 1.45; }
+.pq-perks svg { flex: 0 0 auto; width: 16px; height: 16px; padding: 3px; box-sizing: content-box; border-radius: 50%; color: #052e16; background: var(--green); }
+.pq-cta { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; border-radius: 14px; font-weight: 900; font-size: 1.02rem; color: #1a1203; background: var(--gold); }
+.pq-cta span { transition: transform .2s; }
+.pick-quiz:hover .pq-cta span { transform: translateX(-4px); }
+.pick-all { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; color: var(--text); background: var(--card); border: 1px solid var(--line); transition: border-color .2s; -webkit-tap-highlight-color: transparent; }
+.pick-all:hover { border-color: rgba(255,255,255,.2); }
+.pa-ico { flex: 0 0 auto; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 13px; color: var(--text); background: rgba(255,255,255,.05); border: 1px solid var(--line); }
+.pa-ico svg { width: 22px; height: 22px; }
+.pa-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.pa-txt b { font-size: 1.02rem; font-weight: 800; }
+.pa-txt small { color: var(--muted); font-size: .84rem; }
+.pa-txt small [data-count] { color: var(--text); font-weight: 800; }
+.pa-go { flex: 0 0 auto; color: var(--muted); }
+.pa-go svg { width: 20px; height: 20px; }
+@media (prefers-reduced-motion: reduce) { .gc-more, .gc-more.open { transition: none; } }
+@media (min-width: 900px) {
+  .gc-more { grid-column: 1 / -1; order: 5; }
+  .gc-more > .gm-in { grid-template-columns: 1.6fr 1fr; align-items: stretch; }
+  .gm-q { grid-column: 1 / -1; }
+  .pq-perks { grid-template-columns: 1fr 1fr; }
+  .pick-all { flex-direction: column; align-items: flex-start; justify-content: center; padding: 22px; }
+}
+.gate-card:nth-child(4) { animation-delay: .18s; }
+@media (min-width: 900px) { .gc-more { margin-top: -16px; } .gc-more.open { margin-top: 0; } }
+.gc-more { align-self: start; }
+@media (max-height: 640px) and (max-width: 899px) { .gc-more { margin-top: -8px; } .gc-more.open { margin-top: 0; } }
+@media (min-width: 900px) { .pick-all .pa-txt { flex: 0 0 auto; } .pick-all { gap: 14px; } .pick-all .pa-go { display: none; } }
