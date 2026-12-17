@@ -21,7 +21,7 @@ const PARTS = [
   { code: 274, name: "خوذة LS2 Rapid II", category: "سيفتي", fits: "فول فيس — يونيفرسال", location: "", price: 3599, qty: 100, status: "in", photos: 4, notes: "شهادة أمان ECE 22.06 · زجاج ضد الخدش وUV · جاهزة لإنتركوم Cardo — اسأل على المقاسات" },
   { code: 275, name: "خوذة LS2 Cosmos — زجاج سموكي", category: "سيفتي", fits: "فول فيس — يونيفرسال", location: "", price: 4199, qty: 100, status: "in", photos: 4, notes: "شهادة أمان ECE 22.06 · سبويلر خلفي · المقاس في الصور XL — اسأل على باقي المقاسات" },
   { code: 276, name: "خوذة MRC فليب أب (الدقن بتتفتح)", category: "سيفتي", fits: "فول فيس / مودولار — يونيفرسال", location: "", price: 3199, qty: 100, status: "in", photos: 8, notes: "شهادة أمان ECE 22.06 · لونين: أبيض×موف وأبيض×أحمر×أصفر · زجاج شمس داخلي — اسأل على المقاسات" },
-  { code: 277, name: "ركب سيفتي VEMAR (حماية ركبة)", category: "إكسسوارات", fits: "يونيفرسال — مقاس L", location: "", price: 999, qty: 100, status: "in", photos: 2, notes: "جوز ركب · مقاومة للصدمات · عاكسة للضوء" },
+  { code: 277, name: "ركب سيفتي VEMAR (حماية ركبة)", category: "سيفتي", fits: "يونيفرسال — مقاس L", location: "", price: 999, qty: 100, status: "in", photos: 2, notes: "جوز ركب · مقاومة للصدمات · عاكسة للضوء" },
   { code: 278, name: "مرايات موتوسيكل (جوز)", category: "إكسسوارات", fits: "يونيفرسال — اسأل على المقاس والقلاووظ", location: "", price: 1399, qty: 100, status: "in", photos: 1, notes: "موديلات وأشكال مختلفة زي الصور — اسأل على المتاح" },
   { code: 279, name: "مرايات بإشارة LED (جوز)", category: "إكسسوارات", fits: "يونيفرسال سبورت — اسأل على التثبيت", location: "", price: 2049, qty: 100, status: "in", photos: 2, notes: "إشارة LED مدمجة في المراية · موديلات مختلفة زي الصور — اسأل على المتاح" },
   { code: 280, name: "مرايات تعديل (جوز)", category: "إكسسوارات", fits: "يونيفرسال سبورت — اسأل على التثبيت", location: "", price: 1399, qty: 100, status: "in", photos: 1, notes: "أشكال تعديل مختلفة (منها شكل الهيكل العظمي) — اسأل على المتاح" },
@@ -38,9 +38,9 @@ const PARTS = [
   { code: 300, name: "لمبة LED أمامي للفانوس (طقم)", category: "كهربا", fits: "يونيفرسال — اسأل على نوع الكلوب", location: "", price: 799, qty: 100, status: "in", photos: 2, notes: "إضاءة 3500 لومن · عمر 30,000 ساعة · معاها حلقات تركيب" },
   { code: 301, name: "كوفر رادياتير هورنت 600 (ستانلس)", category: "إكسسوارات", fits: "Honda Hornet 600", location: "", price: 1049, qty: 100, status: "in", photos: 1, notes: "حماية للرادياتير من الطوب والحصى · مكتوب عليه Hornet 600" },
   { code: 302, name: "اسطوانة فرامل أمامي MTX (فلوتنج)", category: "عجل وفرامل", fits: "Honda CBR900RR 919", location: "", price: 7699, qty: 100, status: "in", photos: 2, notes: "MTX · ديسك فلوتنج CNC · اسأل لو السعر للفردة ولا للجوز" },
-  { code: 303, name: "جوانتي SUOMY SU-18", category: "إكسسوارات", fits: "مقاس M في الصورة — اسأل على باقي المقاسات", location: "", price: 1299, qty: 100, status: "in", photos: 1, notes: "جوانتي موتوسيكل بحماية للصوابع والكف" },
-  { code: 304, name: "جوانتي موتوسيكل بحماية (موديلات)", category: "إكسسوارات", fits: "اسأل على المقاسات المتاحة", location: "", price: 1049, qty: 100, status: "in", photos: 3, notes: "حماية للمفاصل والصوابع · كف مانع للانزلاق · موديلين زي الصور — اسأل على المتاح" },
-  { code: 305, name: "جوانتي كاربون (أسود × أحمر)", category: "إكسسوارات", fits: "اسأل على المقاسات المتاحة", location: "", price: 1249, qty: 100, status: "in", photos: 1, notes: "حماية مفاصل شكل كاربون · حماية للصوابع · كف مانع للانزلاق" },
+  { code: 303, name: "جوانتي SUOMY SU-18", category: "سيفتي", fits: "مقاس M في الصورة — اسأل على باقي المقاسات", location: "", price: 1299, qty: 100, status: "in", photos: 1, notes: "جوانتي موتوسيكل بحماية للصوابع والكف" },
+  { code: 304, name: "جوانتي موتوسيكل بحماية (موديلات)", category: "سيفتي", fits: "اسأل على المقاسات المتاحة", location: "", price: 1049, qty: 100, status: "in", photos: 3, notes: "حماية للمفاصل والصوابع · كف مانع للانزلاق · موديلين زي الصور — اسأل على المتاح" },
+  { code: 305, name: "جوانتي كاربون (أسود × أحمر)", category: "سيفتي", fits: "اسأل على المقاسات المتاحة", location: "", price: 1249, qty: 100, status: "in", photos: 1, notes: "حماية مفاصل شكل كاربون · حماية للصوابع · كف مانع للانزلاق" },
   { code: 306, name: "مقبض تانك تعديل (حلقة تانك)", category: "إكسسوارات", fits: "بيتركب على غطا التانك — اسأل على التوافق", location: "", price: 1199, qty: 100, status: "in", photos: 1, notes: "مقبض للراكب اللي ورا · بيتركب على غطا البنزين" },
   { code: 307, name: "علبة شكمان شكل SC Project — سليب أون", category: "شكمانات", fits: "يونيفرسال — اسأل على مقاس الوصلة", location: "", price: 2299, qty: 100, status: "in", photos: 1, notes: "تيتانيوم مطفي · طرف أسود · حامل تثبيت معاها" },
   { code: 308, name: "علبة شكمان شكل Yoshimura — سليب أون", category: "شكمانات", fits: "يونيفرسال — اسأل على مقاس الوصلة", location: "", price: 2199, qty: 100, status: "in", photos: 2, notes: "ستانلس مطفي · صوت قوي · حامل تثبيت معاها" },
@@ -58,9 +58,8 @@ const PART_BIKES = [
   { key: "uni", label: "يونيفرسال (أي بايك)", test: () => true },
 ];
 const partBikeOf = (p) => PART_BIKES.find((b) => b.test(p.fits || "")).key;
-// سيفتي (للرايدر) ولا قطع غيار (للبايك)
-const PART_SAFETY_RE = /^(خوذة|جوانتي|ركب|ماسك|سماعة)/;
-const partDept = (p) => (p.category === "سيفتي" || PART_SAFETY_RE.test(p.name || "")) ? "safety" : "parts";
+// سيفتي (للرايدر) ولا قطع غيار (للبايك) — من خانة category بس
+const partDept = (p) => (p.category === "سيفتي" ? "safety" : "parts");
 
 (function () {
   const WA = "201041322971";
