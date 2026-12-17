@@ -654,7 +654,7 @@
             <span><b>مش عارف تختار؟</b><small>جاوب على 6 أسئلة وأنا أطلعلك الأنسب ليك</small></span>
             <span class="qc-arrow">←</span>
           </button>
-          <a class="safety safety-sm" href="/parts?cat=%D8%B3%D9%8A%D9%81%D8%AA%D9%8A">
+          <a class="safety safety-sm" href="/parts?d=safety">
             <div class="sf-text">
               <span class="sf-tag">🛡️ قبل ما تركب</span>
               <h2>السيفتي أهم من <em>البايك</em></h2>

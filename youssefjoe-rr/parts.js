@@ -73,6 +73,23 @@ const PARTS = [
   const catIcon = (c) => (CATS.find((x) => x.key === c) || {}).icon || "🔧";
   const catRank = (c) => { const i = CATS.findIndex((x) => x.key === c); return i < 0 ? 99 : i; };
 
+  // قسمين كبار: سيفتي (للرايدر) · قطع غيار (للبايك)
+  const DEPTS = {
+    safety: { label: "سيفتي", sub: "خوذ · جوانتيات · حماية", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>` },
+    parts: { label: "قطع غيار", sub: "شكمانات · فرامل · كهربا", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>` },
+  };
+  const SAFETY_SUBS = [
+    { key: "خوذ", icon: "⛑️", re: /^خوذة/ },
+    { key: "جوانتيات", icon: "🧤", re: /^جوانتي/ },
+    { key: "حماية", icon: "🦺", re: /^(ركب|ماسك)/ },
+    { key: "سماعات", icon: "🎧", re: /^سماعة/ },
+  ];
+  const safeSub = (p) => SAFETY_SUBS.find((s) => s.re.test(p.name || ""));
+  const deptOf = (p) => (p.category === "سيفتي" || safeSub(p)) ? "safety" : "parts";
+  const subOf = (p, d) => d === "safety" ? (safeSub(p) || { key: "حماية" }).key : (p.category || "أخرى");
+  const subIcon = (s) => (SAFETY_SUBS.find((x) => x.key === s) || {}).icon || catIcon(s);
+  const subRank = (s) => { const i = SAFETY_SUBS.findIndex((x) => x.key === s); return i >= 0 ? i : 10 + catRank(s); };
+
   // 🔥 الأكثر مبيعًا (حسب كلام يوسف) · ⭐ ترشيح YJ (اختيارات المحل)
   const BEST = [276, 332, 344];
   const PICKS = [335, 340, 337, 283];
@@ -126,7 +143,8 @@ const PARTS = [
   const CAT_SALE = { cat: "سيفتي", pct: 10, until: "2000-01-01T00:00:00Z" };
   const saleOn = Date.now() < Date.parse(CAT_SALE.until);
   const parts = PARTS.filter((p) => p && p.name).map((p) => {
-    const q = { ...p, _bike: bikeOf(p), _hay: norm([p.code, p.name, p.category, p.fits, p.location, p.notes].join(" ")) };
+    const _dept = deptOf(p);
+    const q = { ...p, _dept, _sub: subOf(p, _dept), _bike: bikeOf(p), _hay: norm([p.code, p.name, p.category, p.fits, p.location, p.notes].join(" ")) };
     if (saleOn && p.category === CAT_SALE.cat && p.price) {
       const cut = (v) => Math.round(v * (1 - CAT_SALE.pct / 100) / 50) * 50;
       q.was = p.price; q.price = cut(p.price);
@@ -135,9 +153,18 @@ const PARTS = [
     return q;
   });
   const params = new URLSearchParams(location.search);
+  // روابط قديمة (?cat=سيفتي / ?cat=شكمانات) لسه شغالة
+  let dept0 = params.get("d"), sub0 = params.get("sub") || "";
+  const legacy = params.get("cat") || "";
+  if (!DEPTS[dept0]) {
+    if (legacy && legacy !== "سيفتي") { dept0 = SAFETY_SUBS.some((s) => s.key === legacy) ? "safety" : "parts"; sub0 = sub0 || legacy; }
+    else dept0 = "safety";
+  }
+  if (sub0 && !parts.some((p) => p._dept === dept0 && p._sub === sub0)) sub0 = "";
   const state = {
     q: params.get("q") || "",
-    cat: params.get("cat") || "",
+    dept: dept0,
+    sub: sub0,
     bike: BIKES.some((b) => b.key === params.get("bike")) ? params.get("bike") : "",
     sort: params.get("sort") || "new",
   };
@@ -147,7 +174,7 @@ const PARTS = [
   if (saleOn) {
     const bn = document.createElement("a");
     bn.className = "cat-sale";
-    bn.href = "?cat=" + encodeURIComponent(CAT_SALE.cat);
+    bn.href = "?d=safety";
     bn.innerHTML = `<span>🛡️ <b>خصم ${CAT_SALE.pct}% على كل السيفتي</b> · خوذ وجوانتيات وماسكات</span><span class="cs-timer">باقي <b id="csLeft">—</b></span>`;
     root.parentNode.insertBefore(bn, root);
     const left = () => {
@@ -258,17 +285,21 @@ const PARTS = [
     high: (a, b) => (b.price || 0) - (a.price || 0),
   };
 
-  function filtered(ignore) {
+  // o.dept: قسم تاني بدل الحالي · o.noSub / o.noBike: تجاهل الفلتر ده
+  function filtered(o = {}) {
     const tokens = norm(state.q).split(" ").filter(Boolean);
+    const d = o.dept || state.dept;
     return parts.filter((p) =>
-      (ignore === "cat" || !state.cat || p.category === state.cat) &&
-      (ignore === "bike" || !state.bike || p._bike === state.bike) &&
+      p._dept === d &&
+      (o.noSub || o.dept || !state.sub || p._sub === state.sub) &&
+      (o.noBike || o.dept || !state.bike || p._bike === state.bike) &&
       tokens.every((t) => p._hay.includes(t)));
   }
 
   function syncUrl() {
     const u = new URLSearchParams();
-    if (state.cat) u.set("cat", state.cat);
+    if (state.dept !== "safety") u.set("d", state.dept);
+    if (state.sub) u.set("sub", state.sub);
     if (state.bike) u.set("bike", state.bike);
     if (state.sort !== "new") u.set("sort", state.sort);
     const qs = u.toString();
@@ -276,13 +307,45 @@ const PARTS = [
   }
 
   const catsEl = document.getElementById("partsChips");
+  const deptEl = document.getElementById("partsDept");
+
+  function setDept(d) {
+    if (d === state.dept) return;
+    state.dept = d; state.sub = ""; state.bike = "";
+    update();
+    const top = document.getElementById("parts").getBoundingClientRect().top;
+    if (top < 0) document.getElementById("parts").scrollIntoView({ behavior: "smooth" });
+  }
+
+  // صورة حقيقية لكل تصنيف (من القطع المختارة الأول) بدل الإيموجي
+  function subThumb(c) {
+    const items = parts.filter((p) => p._dept === state.dept && p._sub === c && p.photos > 0);
+    const pick = [...BEST, ...PICKS].map((k) => items.find((p) => p.code === k)).find(Boolean) || items[0];
+    return pick ? `<img class="gi-img" src="${src(pick, 1)}" alt="" loading="lazy" decoding="async" />` : subIcon(c);
+  }
+
+  function renderDept() {
+    if (!deptEl) return;
+    deptEl.innerHTML = "";
+    Object.entries(DEPTS).forEach(([k, d]) => {
+      const n = filtered({ dept: k }).length;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "dept-btn dept-" + k + (state.dept === k ? " active" : "");
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", state.dept === k ? "true" : "false");
+      b.innerHTML = `<span class="dp-ico" aria-hidden="true">${d.icon}</span><span class="dp-txt"><b>${d.label}</b><small>${d.sub}</small></span><span class="dp-n">${n}<small>قطعة</small></span>`;
+      b.onclick = () => setDept(k);
+      deptEl.appendChild(b);
+    });
+  }
   const bikeSel = document.getElementById("partsBike");
   const sortEl = document.getElementById("partsSort");
 
   // أقسام كـ"كروت" صغيرة بصف واحد بيتسحب
   function renderChips() {
     if (catsEl) {
-      const pool = filtered("cat");
+      const pool = filtered({ noSub: true });
       catsEl.innerHTML = "";
       const tile = (icon, label, n, active, onClick) => {
         const t = document.createElement("button");
@@ -292,17 +355,17 @@ const PARTS = [
         t.onclick = onClick;
         catsEl.appendChild(t);
       };
-      tile("🧰", "الكل", pool.length, !state.cat, () => { state.cat = ""; update(); });
-      [...new Set(parts.map((p) => p.category).filter(Boolean))].sort((a, b) => catRank(a) - catRank(b)).forEach((c) => {
-        const n = pool.filter((p) => p.category === c).length;
-        if (!n && state.cat !== c) return;
-        tile(catIcon(c), esc(c), n, state.cat === c, () => { state.cat = state.cat === c ? "" : c; update(); });
+      tile(state.dept === "safety" ? "🛡️" : "🧰", "الكل", pool.length, !state.sub, () => { state.sub = ""; update(); });
+      [...new Set(parts.filter((p) => p._dept === state.dept).map((p) => p._sub))].sort((a, b) => subRank(a) - subRank(b)).forEach((c) => {
+        const n = pool.filter((p) => p._sub === c).length;
+        if (!n && state.sub !== c) return;
+        tile(subThumb(c), esc(c), n, state.sub === c, () => { state.sub = state.sub === c ? "" : c; update(); });
       });
       const a = catsEl.querySelector(".active");
       if (a && userActed) catsEl.scrollTo({ left: a.offsetLeft - catsEl.clientWidth / 2 + a.offsetWidth / 2, behavior: "smooth" });
     }
     if (bikeSel) {
-      const pool = filtered("bike");
+      const pool = filtered({ noBike: true });
       const opts = BIKES.filter((b) => b.key !== "uni").map((b) => [b, pool.filter((p) => p._bike === b.key).length]).filter(([, n]) => n);
       bikeSel.innerHTML = `<option value="">🏍️ كل البايكات</option>` + opts.map(([b, n]) => `<option value="${b.key}">${b.label} (${n})</option>`).join("");
       bikeSel.value = state.bike;
@@ -346,7 +409,7 @@ const PARTS = [
           <button type="button" class="btn btn-ghost gk-browse">اختار بنفسك</button>
         </div>
       </div>`;
-    el.querySelector(".gk-browse").onclick = () => { state.cat = "سيفتي"; update(); document.getElementById("parts").scrollIntoView({ behavior: "smooth" }); };
+    el.querySelector(".gk-browse").onclick = () => { state.sub = "خوذ"; update(); document.getElementById("parts").scrollIntoView({ behavior: "smooth" }); };
     return el;
   }
 
@@ -354,29 +417,33 @@ const PARTS = [
     const list = filtered().sort(SORTS[state.sort] || SORTS.new);
     root.innerHTML = "";
     root.className = "parts-results";
-    const grouped = !state.cat && !state.q.trim() && !state.bike && state.sort === "new";
+    const grouped = !state.sub && !state.q.trim() && !state.bike && state.sort === "new";
     const c = document.getElementById("partsCount");
-    if (c) c.innerHTML = grouped ? "" : `<b>${list.length}</b> قطعة${state.cat ? ` في ${esc(state.cat)}` : ""}${state.q.trim() ? ` لـ "${esc(state.q.trim())}"` : ""}`;
+    if (c) c.innerHTML = grouped ? "" : `<b>${list.length}</b> قطعة في ${esc(state.sub || DEPTS[state.dept].label)}${state.q.trim() ? ` لـ "${esc(state.q.trim())}"` : ""}`;
     if (!list.length) {
-      root.insertAdjacentHTML("beforeend", `<div class="parts-empty">مفيش قطع بالبحث ده. جرّب كلمة تانية، أو اطلبها مني وأنا أجيبهالك.</div>`);
+      const other = state.dept === "safety" ? "parts" : "safety";
+      const n = state.q.trim() ? filtered({ dept: other }).length : 0;
+      root.insertAdjacentHTML("beforeend", `<div class="parts-empty">مفيش قطع بالبحث ده في ${DEPTS[state.dept].label}.${n ? `<br><button type="button" class="btn btn-ghost pe-switch">لقينا ${n} في ${DEPTS[other].label} ←</button>` : " جرّب كلمة تانية، أو اطلبها مني وأنا أجيبهالك."}</div>`);
+      const sw = root.querySelector(".pe-switch");
+      if (sw) sw.onclick = () => setDept(other);
     } else if (grouped) {
-      const kit = kitCard();
+      const kit = state.dept === "safety" ? kitCard() : null;
       if (kit) root.appendChild(kit);
       const featured = [...BEST, ...PICKS].map((c) => list.find((p) => p.code === c)).filter(Boolean);
-      if (featured.length) {
+      if (featured.length > 1) {
         const sec = document.createElement("section");
         sec.className = "parts-group";
         sec.innerHTML = `<div class="parts-group-head"><h2>⭐ مختارات YJ</h2></div>`;
         sec.appendChild(rail(featured));
         root.appendChild(sec);
       }
-      const cats = [...new Set(list.map((p) => p.category || "أخرى"))].sort((a, b) => catRank(a) - catRank(b));
+      const cats = [...new Set(list.map((p) => p._sub))].sort((a, b) => subRank(a) - subRank(b));
       cats.forEach((cat) => {
-        const items = list.filter((p) => (p.category || "أخرى") === cat);
+        const items = list.filter((p) => p._sub === cat);
         const sec = document.createElement("section");
         sec.className = "parts-group";
-        sec.innerHTML = `<div class="parts-group-head"><h2>${catIcon(cat)} ${esc(cat)}</h2><button type="button" class="parts-more">الكل (${items.length}) ←</button></div>`;
-        sec.querySelector(".parts-more").onclick = () => { state.cat = cat; update(); document.getElementById("parts").scrollIntoView({ behavior: "smooth" }); };
+        sec.innerHTML = `<div class="parts-group-head"><h2>${subIcon(cat)} ${esc(cat)}</h2><button type="button" class="parts-more">الكل (${items.length}) ←</button></div>`;
+        sec.querySelector(".parts-more").onclick = () => { state.sub = cat; update(); document.getElementById("parts").scrollIntoView({ behavior: "smooth" }); };
         sec.appendChild(rail(items));
         root.appendChild(sec);
       });
@@ -389,7 +456,7 @@ const PARTS = [
 
   let userActed = false;
   const PREVIEW = 4;
-  function update() { renderChips(); render(); syncUrl(); userActed = true; }
+  function update() { renderDept(); renderChips(); render(); syncUrl(); userActed = true; }
 
   const q = document.getElementById("partsQ");
   if (q) {

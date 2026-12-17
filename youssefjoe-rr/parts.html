@@ -36,7 +36,7 @@
         <li><a href="/" data-nav="home">الرئيسية</a></li>
         <li><a href="/bikes" data-nav="bikes">البايكات</a></li>
         <li><a href="#quiz" data-quiz>اخترلي بايك</a></li>
-        <li><a href="/parts" data-nav="parts">قطع الغيار</a></li>
+        <li><a href="/parts" data-nav="parts">سيفتي وقطع غيار</a></li>
         <li><a href="/sell" data-nav="sell">بيع بايكك</a></li>
         <li><a href="/#about">عنّي</a></li>
       </ul>
@@ -67,6 +67,7 @@
   <!-- PARTS -->
   <section class="section gear" id="parts">
     <div class="container">
+      <div class="dept" id="partsDept" role="tablist" aria-label="اختار القسم"></div>
       <div class="gear-bar">
         <label class="parts-search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -82,7 +83,10 @@
         </div>
       </div>
       <div class="gear-cats" id="partsChips"></div>
-      <p class="gear-policy">🔒 <b>الاسترجاع والاستبدال:</b> عيب الصناعة: من حقك تستبدل القطعة أو ترجّعها خلال 30 يوم من تاريخ الاستلام. ومن غير ما تقول سبب: من حقك ترجّعها أو تستبدلها خلال 14 يوم من تاريخ الاستلام، مع مراعاة الاستثناءات اللي في القانون. <b>المقاسات:</b> المقاس مسؤولية العميل، وفريق YJ بيأكد المقاس معاك كتابةً على واتساب قبل الشحن. ومفيش استرجاع لو القطعة رجعت مستعملة أو مش بحالتها الأصلية أو من غير علبتها وتاجها. مفيش في الشروط دي حاجة بتقلل من حقوقك اللي بيمنحها لك قانون حماية المستهلك المصري.</p>
+      <details class="gear-policy">
+        <summary><span>🔒 <b>استرجاع خلال 14 يوم</b> · استبدال عيب الصناعة خلال 30 يوم</span><span class="gp-more">التفاصيل</span></summary>
+        <p><b>الاسترجاع والاستبدال:</b> عيب الصناعة: من حقك تستبدل القطعة أو ترجّعها خلال 30 يوم من تاريخ الاستلام. ومن غير ما تقول سبب: من حقك ترجّعها أو تستبدلها خلال 14 يوم من تاريخ الاستلام، مع مراعاة الاستثناءات اللي في القانون. <b>المقاسات:</b> المقاس مسؤولية العميل، وفريق YJ بيأكد المقاس معاك كتابةً على واتساب قبل الشحن. ومفيش استرجاع لو القطعة رجعت مستعملة أو مش بحالتها الأصلية أو من غير علبتها وتاجها. مفيش في الشروط دي حاجة بتقلل من حقوقك اللي بيمنحها لك قانون حماية المستهلك المصري.</p>
+      </details>
       <div class="gear-count" id="partsCount"></div>
       <div id="partsGrid"></div>
     </div>
@@ -117,7 +121,7 @@
     <a href="/" data-nav="home"><span class="ti">🏠</span>الرئيسية</a>
     <a href="/bikes" data-nav="bikes"><span class="ti">🏍️</span>البايكات</a>
     <button type="button" class="tab-quiz" data-quiz><span class="ti">🎯</span>اخترلي</button>
-    <a href="/parts" data-nav="parts"><span class="ti">🔧</span>قطع غيار</a>
+    <a href="/parts" data-nav="parts"><span class="ti">🛍️</span>المتجر</a>
     <a href="/sell" data-nav="sell"><span class="ti">💰</span>بيع بايكك</a>
   </nav>
 
