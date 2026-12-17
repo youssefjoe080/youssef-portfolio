@@ -6,7 +6,7 @@
 (function () {
   const WA = "201041322971";
   // رقم التحويل اللي بيظهر في الفورم — لو فاضي بيظهر «اسأل على واتساب»
-  const PAY = { instapay: "", vodafone: "" };
+  const PAY = { instapay: "01065173490", vodafone: "" };
   const SB_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js";
   const MAX_FILE = 5 * 1024 * 1024;
 
@@ -48,7 +48,7 @@
   const pay = $("#spPay");
   const payBits = [PAY.instapay && `إنستاباي: <b>${esc(PAY.instapay)}</b>`, PAY.vodafone && `فودافون كاش: <b>${esc(PAY.vodafone)}</b>`].filter(Boolean);
   pay.innerHTML = payBits.length
-    ? `حوّل <b>100</b> جنيه على ${payBits.join(" أو ")}، وبعدها املا الفورم.`
+    ? `حوّل <b>100</b> جنيه على ${payBits.join(" أو ")}، وبعدها املا الفورم.${PAY.vodafone ? "" : ` لو هتحوّل من محفظة (فودافون كاش أو غيرها) <a href="${wa("السلام عليكم، عايز أحوّل اشتراك YJ (100 ج.م) من محفظة.")}" target="_blank" rel="noopener">كلّمنا على واتساب</a>.`}`
     : `حوّل <b>100</b> جنيه إنستاباي أو فودافون كاش. مش معاك رقم التحويل؟ <a href="${wa("السلام عليكم، عايز رقم التحويل لاشتراك YJ (100 ج.م).")}" target="_blank" rel="noopener">اسأل على واتساب</a>`;
   pay.hidden = false;
 
