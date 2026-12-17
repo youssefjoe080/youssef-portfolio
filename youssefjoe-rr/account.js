@@ -6,6 +6,7 @@
 //   لو مش موجودين: زرار جوجل بيبقى مقفول ومكتوب تحته «الدخول بجوجل هيتفعل قريب».
 // - بيانات كل مستخدم في جدول rider_data (صف واحد لكل مستخدم) — شوف supabase/rider_data.sql في جذر الريبو
 // - صور الفواتير وملفات PDF للصيانة: Supabase Storage (مكان خاص اسمه maintenance-docs) — شوف supabase/maintenance_docs.sql
+// - الاشتراك (100 ج/شهر) وعلامة «متراجعة من YJ»: جداول subscriptions و reviewed_logs (قراية بس للعميل) — شوف supabase/subscriptions.sql
 // - الحساب التجريبي: /account?demo=1 أو زرار «جرّب حساب تجريبي» — بياناته ثابتة والتعديل عليه مش بيتحفظ.
 (function () {
   const root = document.getElementById("acc");
@@ -69,6 +70,8 @@
   let user = null;        // مستخدم جوجل الحالي
   let mine = null;        // بياناته من rider_data
   let demo = null;        // الحساب التجريبي — في الذاكرة بس
+  let sub = null;         // {until} لو مشترك ومفعّل
+  let reviews = new Map(); // log_id → تاريخ مراجعة YJ
   let busy = true;        // بنحمّل الإعدادات/بيانات المستخدم
   const empty = () => ({ bikes: [], due: [], log: [] });
 
@@ -76,7 +79,22 @@
     const { data: row, error } = await sb.from("rider_data").select("data").eq("user_id", user.id).maybeSingle();
     if (error) { console.warn("[account] load", error.message); toastMsg("مقدرناش نجيب بياناتك، جرّب تاني"); }
     mine = Object.assign(empty(), (row && row.data) || {});
+    await loadSub();
   }
+  // الاشتراك ومراجعات YJ (لو الجداول لسه مش متعملة → مش مشترك، عادي)
+  async function loadSub() {
+    sub = null; reviews = new Map();
+    try {
+      const [{ data: s }, { data: r }] = await Promise.all([
+        sb.from("subscriptions").select("active_until").eq("user_id", user.id).maybeSingle(),
+        sb.from("reviewed_logs").select("log_id, reviewed_at").eq("user_id", user.id),
+      ]);
+      if (s && s.active_until && s.active_until >= today()) sub = { until: s.active_until };
+      (r || []).forEach((x) => reviews.set(x.log_id, x.reviewed_at));
+    } catch (e) { console.warn("[account] sub", e); }
+  }
+  // «متراجعة من YJ»: YJ راجعها، ومفيش ملف اترفع بعد المراجعة
+  const isReviewed = (x) => { if (isDemo()) return false; const at = reviews.get(x.id); return !!at && docsOf(x).length > 0 && docsOf(x).every((f) => !f.at || f.at <= at); };
   async function saveMine() {
     const { error } = await sb.from("rider_data").upsert({ user_id: user.id, data: mine, updated_at: new Date().toISOString() });
     if (error) { console.warn("[account] save", error.message); toastMsg("ما اتحفظش، اتأكد من النت وجرّب تاني"); }
@@ -452,11 +470,12 @@
       ${log.length ? `<section class="sec2 logsec">
         <div class="sec2-head"><h2>سجل الصيانة</h2><span class="vf-count${vfN ? " on" : ""}">${IC.shield}${vfN} من ${log.length} بفاتورة</span></div>
         ${vfN < log.length ? `<p class="vf-tip">صوّر الفاتورة وارفعها مع كل صيانة. المشتري بيصدّق الورق، مش الكلام.</p>` : ""}
+        ${vfN && !sub ? `<a class="yj-tease" href="/subscribe">${IC.shield}<span>خلّي YJ يراجع فواتيرك وتاخد علامة <b>«متراجعة من YJ»</b></span><span aria-hidden="true">←</span></a>` : ""}
         <div class="list2">${log.map((x) => { const docs = docsOf(x); return `
           <div class="row2 lg-row">
             <span class="r2-ico ${docs.length ? "vf" : "muted"}">${ICON[x.type] || IC.wrench}</span>
             <div class="r2-main">
-              <b>${esc(x.type)}${docs.length ? ` <span class="vf-badge">${IC.shield}بفاتورة</span>` : ""}</b>
+              <b>${esc(x.type)}${isReviewed(x) ? ` <span class="vf-badge yj">${IC.shield}متراجعة من YJ</span>` : docs.length ? ` <span class="vf-badge">${IC.shield}بفاتورة</span>` : ""}</b>
               <small>${meta(x, true)}</small>${x.notes ? `<p>${esc(x.notes)}</p>` : ""}
               <div class="lg-docs">${docs.map((f, i) => `<button type="button" class="lg-doc" data-log="${x.id}" data-i="${i}" aria-label="افتح ${isPdf(f) ? "ملف الـ PDF" : "صورة الفاتورة"}">${isPdf(f) ? `<span class="lg-pdf">${IC.pdf}<small>PDF</small></span>` : `<img alt="" data-doc="${x.id}:${i}" />`}</button>`).join("")}${docs.length < MAX_DOCS ? `<button type="button" class="lg-add" data-adddoc="${x.id}">${IC.clip}<span>${docs.length ? "ضيف" : "ضيف صورة الفاتورة"}</span></button>` : ""}</div>
             </div>
@@ -467,7 +486,7 @@
 
       ${partsSection(d)}
 
-      <section class="sub2"><span class="s2-ico">${IC.star}</span><span>الاشتراك</span><b>مش مفعل</b></section>
+      ${subSection(d, log)}
       ${soonSection()}
       ${deleteSection()}`;
 
@@ -491,6 +510,23 @@
     });
     bindLogout();
     bindDelete();
+  }
+
+  // ---------- الاشتراك ----------
+  function subSection(d, log) {
+    if (!sub || isDemo()) return `<a class="sub2 sub2-link" href="/subscribe"><span class="s2-ico">${IC.star}</span><span>الاشتراك</span><b>مش مفعّل · <span class="ltr">100</span> ج/شهر</b><span class="s2-go" aria-hidden="true">←</span></a>`;
+    const email = (user && user.email) || "";
+    const pend = log.filter((x) => docsOf(x).length && !isReviewed(x));
+    const lines = pend.slice(0, 15).map((x) => `- ${x.type} · ${fmtDate(x.date)} (${docsOf(x).length} ملف)`).join("\n");
+    const waReview = `https://wa.me/${WA_NUM}?text=${encodeURIComponent(`⭐ مشترك YJ — عايز مراجعة فواتير سجل الصيانة.\nإيميل حسابي: ${email}\n${lines}`)}`;
+    const waPrio = `https://wa.me/${WA_NUM}?text=${encodeURIComponent(`⭐ مشترك YJ — إيميل حسابي: ${email}\n`)}`;
+    return `<section class="sub-on">
+        <div class="so-top"><span class="so-ico">${IC.star}</span><div><b>اشتراك YJ مفعّل</b><small>لحد ${fmtDate(sub.until)}</small></div><a class="so-more" href="/subscribe">المميزات</a></div>
+        <div class="so-actions">
+          ${pend.length ? `<a class="btn btn-primary" href="${waReview}" target="_blank" rel="noopener">${IC.shield}<span>اطلب مراجعة الفواتير (${pend.length})</span></a>` : `<span class="so-done">${IC.check}${log.some(isReviewed) ? "كل فواتيرك متراجعة" : "ارفع فاتورة مع أي صيانة وبعدها اطلب مراجعتها"}</span>`}
+          <a class="btn btn-ghost" href="${waPrio}" target="_blank" rel="noopener">كلّم YJ (أولوية)</a>
+        </div>
+      </section>`;
   }
 
   // ---------- قطع غيار لموتوسيكلك (من داتا المتجر parts.js) ----------
@@ -609,14 +645,14 @@
             <div><b>${L[0] ? fmtDate(L[0].date) : "—"}</b><small>آخر صيانة</small></div>
           </div>
           ${L.length ? `<table class="rp-table"><thead><tr><th>التاريخ</th><th>الصيانة</th><th>العداد</th><th>ملاحظات</th><th>الإثبات</th></tr></thead><tbody>
-            ${L.map((x) => { const n = docsOf(x).length; return `<tr><td>${fmtDate(x.date)}</td><td><b>${esc(x.type)}</b></td><td>${x.km != null ? `<span class="ltr">${fmtEGP(x.km)}</span>` : "—"}</td><td>${esc(x.notes || "—")}</td><td>${n ? `<span class="rp-ok">✓ ${n === 1 ? "فاتورة" : n + " ملفات"}</span>` : "—"}</td></tr>`; }).join("")}
+            ${L.map((x) => { const n = docsOf(x).length; return `<tr><td>${fmtDate(x.date)}</td><td><b>${esc(x.type)}</b></td><td>${x.km != null ? `<span class="ltr">${fmtEGP(x.km)}</span>` : "—"}</td><td>${esc(x.notes || "—")}</td><td>${isReviewed(x) ? `<span class="rp-ok rp-yj">✓ متراجعة من YJ</span>` : n ? `<span class="rp-ok">✓ ${n === 1 ? "فاتورة" : n + " ملفات"}</span>` : "—"}</td></tr>`; }).join("")}
           </tbody></table>` : `<p class="rp-empty">مفيش صيانات متسجلة للموتوسيكل ده لسه.</p>`}
           ${vf ? `<h3>الفواتير</h3><div class="rp-docs">${L.flatMap((x) => docsOf(x).map((f) => isPdf(f)
               ? `<div class="rp-pdf">${IC.pdf}<div><b>${esc(x.type)} · ${fmtDate(x.date)}</b><small>ملف PDF: ${esc(f.name || "")} — صاحب الموتوسيكل يقدر يفتحه من حسابه</small></div></div>`
               : `<figure>${urlOf(f) ? `<img src="${urlOf(f)}" alt="" />` : `<span class="rp-miss">الصورة مش متاحة دلوقتي</span>`}<figcaption>${esc(x.type)} · ${fmtDate(x.date)}</figcaption></figure>`)).join("")}</div>` : ""}
         </section>`;
       }).join("")}
-      <footer class="rp-foot">السجل ده بيكتبه صاحب الموتوسيكل بنفسه على حسابه في موقع YJ، والفواتير مرفوعة منه. · youssefjoe-rr.vercel.app</footer>`;
+      <footer class="rp-foot">السجل ده بيكتبه صاحب الموتوسيكل بنفسه على حسابه في موقع YJ، والفواتير مرفوعة منه.${bikes.some((b) => logsOf(b).some(isReviewed)) ? " علامة «متراجعة من YJ» معناها إن YJ شاف الفاتورة واتأكد إنها ماشية مع الصيانة المكتوبة، ومش ضمان على حالة الموتوسيكل." : ""} · youssefjoe-rr.vercel.app</footer>`;
     // نستنى الصور تحمّل قبل الطباعة (بحد أقصى 8 ثواني)
     const imgs = [...paper.querySelectorAll("img")];
     await Promise.race([Promise.all(imgs.map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; })))), new Promise((r) => setTimeout(r, 8000))]);
@@ -705,7 +741,7 @@
   function bindLogout() {
     document.getElementById("logout").onclick = async () => {
       if (isDemo()) { demo = null; history.replaceState(null, "", location.pathname); }
-      else { try { await sb.auth.signOut(); } catch (e) { /* ignore */ } user = null; mine = null; }
+      else { try { await sb.auth.signOut(); } catch (e) { /* ignore */ } user = null; mine = null; sub = null; reviews = new Map(); }
       render(); window.scrollTo(0, 0);
     };
   }
@@ -731,7 +767,7 @@
     cfgState = "ready";
     const onUser = async (u) => {
       if (u && (!user || user.id !== u.id)) { user = u; busy = true; if (!demo) render(); await loadMine(); }
-      else if (!u) { user = null; mine = null; }
+      else if (!u) { user = null; mine = null; sub = null; reviews = new Map(); }
       busy = false; if (!demo) render();
     };
     const { data: { session } } = await sb.auth.getSession();
