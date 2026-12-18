@@ -68,7 +68,7 @@
     sync();
     if (!items.length) {
       count.textContent = "";
-      list.innerHTML = `<div class="mx-empty"><span aria-hidden="true">🔧</span><b>بنضيف الميكانيكية دلوقتي</b><p>لو إنت ميكانيكي، كن أول واحد في منطقتك.</p><a class="btn btn-primary" href="/mechanic-join">ضيف ورشتك</a></div>`;
+      list.innerHTML = `<div class="mx-empty"><span aria-hidden="true">🔧</span><b>بنضيف الميكانيكية دلوقتي</b><p>لو إنت ميكانيكي، كن أول واحد في منطقتك.</p><a class="btn btn-primary" href="/mechanic-join">سجل ورشتك — أول شهر مجانًا</a></div>`;
       return;
     }
     const res = items

@@ -42,7 +42,8 @@ function validate(b) {
     specialty: [...new Set((Array.isArray(b.specialty) ? b.specialty : []).map(String))].filter((x) => SPECS[x]),
     type: TYPES[b.type] ? b.type : "",
     maps_url: mapsOf(b.maps_url),
-    txn_ref: digits(b.txn_ref).replace(/[\s\u200e\u200f]/g, "").toUpperCase(),
+    free: b.free === true, // أول شهر مجانًا (للرقم الجديد بس — السيرفر بيتأكد)
+    txn_ref: b.free === true ? null : digits(b.txn_ref).replace(/[\s\u200e\u200f]/g, "").toUpperCase(),
   };
   if (v.name.length < 2) return { error: "اكتب اسم الورشة أو اسمك." };
   if (!GOVS.includes(v.governorate)) return { error: "اختار المحافظة." };
@@ -52,7 +53,7 @@ function validate(b) {
   if (!v.type) return { error: "اختار: ورشة ولا بتروح للزبون." };
   if (v.maps_url === null) return { error: "لينك اللوكيشن لازم يكون من جوجل ماب." };
   if (v.type === "shop" && !v.maps_url) return { error: "حط لينك لوكيشن الورشة من جوجل ماب." };
-  if (!/^[A-Z0-9-]{4,40}$/.test(v.txn_ref)) return { error: "اكتب رقم العملية أو آخر 4 أرقام منها (أرقام وحروف إنجليزي بس)." };
+  if (!v.free && !/^[A-Z0-9-]{4,40}$/.test(v.txn_ref)) return { error: "اكتب رقم العملية أو آخر 4 أرقام منها (أرقام وحروف إنجليزي بس)." };
   v.maps_url = v.maps_url || null;
   return { v };
 }

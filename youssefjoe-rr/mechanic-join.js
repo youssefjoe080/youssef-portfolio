@@ -43,6 +43,10 @@
   const hint = $("#mjMapsHint");
   const syncType = () => { hint.textContent = form.type.value === "mobile" ? "(اختياري)" : "(إجباري للورشة)"; };
   form.querySelectorAll('input[name="type"]').forEach((r) => (r.onchange = syncType)); syncType();
+  // أول شهر مجانًا: من غير رقم عملية ولا صورة تحويل. «بجدّد» بس هو اللي بيطلب التحويل.
+  const isFree = () => form.plan.value !== "renew";
+  const syncPlan = () => { $("#mjPay").hidden = isFree(); $("#mjFreeNote").hidden = !isFree(); };
+  form.querySelectorAll('input[name="plan"]').forEach((r) => (r.onchange = syncPlan)); syncPlan();
 
   // ---------- مساعدين ----------
   function loadImg(file) {
@@ -88,27 +92,29 @@
     const data = {
       name: f.name.value.trim(), governorate: f.governorate.value, district: f.district.value.trim(), area: f.area.value.trim(),
       phone: f.phone.value.trim(), specialty: [...f.querySelectorAll('input[name="specialty"]:checked')].map((x) => x.value),
-      type: f.type.value, maps_url: f.maps_url.value.trim(), txn_ref: f.txn_ref.value.trim(), website: f.website.value,
+      type: f.type.value, maps_url: f.maps_url.value.trim(), txn_ref: isFree() ? "" : f.txn_ref.value.trim(), free: isFree(), website: f.website.value,
     };
     if (data.name.length < 2) { f.name.focus(); return showErr("اكتب اسم الورشة أو اسمك."); }
     if (!data.governorate) { f.governorate.focus(); return showErr("اختار المحافظة."); }
     if (data.district.length < 2) { f.district.focus(); return showErr("اكتب الحي أو المنطقة."); }
     if (!data.specialty.length) return showErr("اختار تخصص واحد على الأقل.");
     if (data.type === "shop" && !data.maps_url) { f.maps_url.focus(); return showErr("حط لينك لوكيشن الورشة من جوجل ماب."); }
-    const proof = getProof();
-    if (!proof) return showErr("ارفع صورة التحويل.");
+    const free = data.free, proof = free ? null : getProof();
+    if (!free && !data.txn_ref) { f.txn_ref.focus(); return showErr("اكتب رقم العملية أو آخر 4 أرقام منها."); }
+    if (!free && !proof) return showErr("ارفع صورة التحويل.");
     busy = true; btn.disabled = true;
     const label = btn.textContent, step = (t) => { btn.textContent = t; };
     try {
       step("بنجهّز الصور…");
-      let proofBlob, proofKind, proofType;
-      if (isPdf(proof)) { proofBlob = proof; proofKind = "pdf"; proofType = "application/pdf"; }
+      let proofBlob = null, proofKind, proofType;
+      if (free) { /* مفيش تحويل */ }
+      else if (isPdf(proof)) { proofBlob = proof; proofKind = "pdf"; proofType = "application/pdf"; }
       else {
         try { proofBlob = await toJpeg(proof, 2000, 0.88); if (proofBlob.size > MAX_PROOF) proofBlob = await toJpeg(proof, 1600, 0.8); }
         catch (x) { return showErr("مقدرناش نقرا صورة التحويل — خد سكرين شوت وارفعها."); }
         proofKind = "jpg"; proofType = "image/jpeg";
       }
-      if (proofBlob.size > MAX_PROOF) return showErr("صورة التحويل لازم تبقى أقل من 5 ميجا.");
+      if (proofBlob && proofBlob.size > MAX_PROOF) return showErr("صورة التحويل لازم تبقى أقل من 5 ميجا.");
       let photoBlob = null;
       const photo = getPhoto();
       if (photo) {
@@ -116,22 +122,23 @@
         catch (x) { return showErr("مقدرناش نقرا صورة الورشة — جرّب صورة تانية أو شيلها."); }
       }
       step("بنراجع البيانات…");
-      const s1 = await post("join-start", { ...data, proof: { kind: proofKind, size: proofBlob.size }, photo: photoBlob ? { size: photoBlob.size } : null });
+      const s1 = await post("join-start", { ...data, proof: proofBlob ? { kind: proofKind, size: proofBlob.size } : null, photo: photoBlob ? { size: photoBlob.size } : null });
       if (!s1.ok) {
         if (s1.code === "not_configured") { showErr(s1.error); err.insertAdjacentHTML("beforeend", ` <a href="https://wa.me/201041322971?text=${encodeURIComponent(`السلام عليكم، عايز أضيف ورشتي على YJ: ${data.name} — ${data.district}، ${data.governorate} — ${data.phone}`)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">ابعت الطلب على واتساب</a>`); return; }
+        if (s1.code === "free_used") { form.plan.value = "renew"; syncPlan(); }
         return showErr(s1.error);
       }
       step("بنرفع الصور…");
-      try { await upload(s1.proof, proofBlob, proofType); if (s1.photo && photoBlob) await upload(s1.photo, photoBlob, "image/jpeg"); }
+      try { if (s1.proof && proofBlob) await upload(s1.proof, proofBlob, proofType); if (s1.photo && photoBlob) await upload(s1.photo, photoBlob, "image/jpeg"); }
       catch (x) { console.warn("[mechanic-join] upload", x); return showErr("الصور ما اترفعتش — اتأكد من النت وجرّب تاني."); }
       step("بنبعت الطلب…");
-      const s2 = await post("join-submit", { ...data, proof_path: s1.proof.path, photo_path: s1.photo && photoBlob ? s1.photo.path : null });
-      if (!s2.ok) return showErr(s2.error);
+      const s2 = await post("join-submit", { ...data, proof_path: s1.proof ? s1.proof.path : null, photo_path: s1.photo && photoBlob ? s1.photo.path : null });
+      if (!s2.ok) { if (s2.code === "free_used") { form.plan.value = "renew"; syncPlan(); } return showErr(s2.error); }
       form.hidden = true;
       done.innerHTML = `<div class="sd-ok" aria-hidden="true">✓</div>
         <h3>طلبك وصل</h3>
         <div class="sd-id">رقم الطلب <span class="ltr">#${esc(s2.id)}</span></div>
-        <p>هنراجع التحويل وننزّل بروفايل ورشتك لمدة 30 يوم. لو عندك سؤال ابعتلنا رقم الطلب على واتساب.</p>
+        <p>${free ? "هنراجع البيانات وننزّل بروفايل ورشتك 30 يوم مجانًا." : "هنراجع التحويل وننزّل بروفايل ورشتك لمدة 30 يوم."} لو عندك سؤال ابعتلنا رقم الطلب على واتساب.</p>
         <a class="btn btn-primary" href="/mechanics">شوف صفحة الميكانيكية</a>
         <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/201041322971?text=${encodeURIComponent(`السلام عليكم، بعت طلب إضافة ورشة رقم #${s2.id}`)}">واتساب</a>`;
       done.hidden = false;

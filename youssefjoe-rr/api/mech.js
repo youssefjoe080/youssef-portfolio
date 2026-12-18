@@ -127,6 +127,19 @@ function goneHtml() {
 }
 
 // ---------- طلب «ضيف ورشتك» ----------
+// الشهر المجاني مرة واحدة للرقم: لو ليه بروفايل، أو طلب مجاني قبل كده (مستني أو اتوافق) → لازم يدفع
+async function freeUsed(phone) {
+  const p = encodeURIComponent(phone);
+  const [m, r] = await Promise.all([
+    supa.rest(`mechanics?select=id&phone=eq.${p}&limit=1`),
+    supa.rest(`mechanic_requests?select=id&phone=eq.${p}&is_free=eq.true&status=neq.rejected&limit=1`),
+  ]);
+  return (m || []).length > 0 || (r || []).length > 0;
+}
+const FREE_USED = "الرقم ده خد الشهر المجاني قبل كده. اختار «بجدّد اشتراكي» وحوّل 100 جنيه.";
+const FREE_NOT_READY = "أول شهر مجاني لسه بيتفعّل — كلّمنا على واتساب وإحنا نسجّلك.";
+const notReady = (e) => /is_free/.test(String(e && (e.message || "") + JSON.stringify(e.data || {})));
+
 async function pendingFor(phone) {
   const rows = await supa.rest(`mechanic_requests?select=id&status=eq.pending&phone=eq.${encodeURIComponent(phone)}`);
   return (rows || []).length;
@@ -181,40 +194,46 @@ module.exports = async (req, res) => {
     if (throttled("ms:" + ip, 10, 60 * 60 * 1000)) return fail(res, 429, "محاولات كتير — استنى شوية وجرّب تاني.");
     const proof = b.proof || {}, photo = b.photo || null;
     const pk = proof.kind === "pdf" ? "pdf" : proof.kind === "jpg" ? "jpg" : "";
-    if (!pk || !(proof.size > 0) || proof.size > MAX_PROOF) return fail(res, 400, "صورة التحويل لازم تبقى صورة أو PDF أقل من 5 ميجا.");
+    if (!v.free && (!pk || !(proof.size > 0) || proof.size > MAX_PROOF)) return fail(res, 400, "صورة التحويل لازم تبقى صورة أو PDF أقل من 5 ميجا.");
     if (photo && (!(photo.size > 0) || photo.size > MAX_PHOTO)) return fail(res, 400, "صورة الورشة كبيرة — جرّب صورة تانية.");
     try { if ((await pendingFor(v.phone)) >= 2) return fail(res, 429, "عندك طلب لسه بيتراجع على الرقم ده. استنى نراجعه، أو كلّمنا على واتساب."); }
     catch (e) { console.error("[mech] pending", e.status, e.message); return fail(res, 502); }
+    if (v.free) {
+      try { if (await freeUsed(v.phone)) return fail(res, 409, FREE_USED, { code: "free_used" }); }
+      catch (e) { if (notReady(e)) return fail(res, 503, FREE_NOT_READY, { code: "not_configured" }); console.error("[mech] free", e.status, e.message); return fail(res, 502); }
+    }
     try {
-      const pr = await supa.signedUpload("subscription-proofs", `mech/${crypto.randomUUID()}.${pk}`);
+      const pr = v.free ? null : await supa.signedUpload("subscription-proofs", `mech/${crypto.randomUUID()}.${pk}`);
       const ph = photo ? await supa.signedUpload("mechanic-photos", `pending/${crypto.randomUUID()}.jpg`) : null;
-      return json(res, 200, { ok: true, proof: { bucket: "subscription-proofs", path: pr.path, token: pr.token }, photo: ph ? { bucket: "mechanic-photos", path: ph.path, token: ph.token } : null });
+      return json(res, 200, { ok: true, proof: pr ? { bucket: "subscription-proofs", path: pr.path, token: pr.token } : null, photo: ph ? { bucket: "mechanic-photos", path: ph.path, token: ph.token } : null });
     } catch (e) { console.error("[mech] signed upload", e.status, e.message); return fail(res, 502); }
   }
 
   if (op === "join-submit") {
     if (throttled("mj:" + ip, 10, 60 * 60 * 1000)) return fail(res, 429, "محاولات كتير — استنى شوية وجرّب تاني.");
-    const proofPath = String(b.proof_path || ""), photoPath = b.photo_path ? String(b.photo_path) : null;
-    if (!PROOF_RE.test(proofPath)) return fail(res, 400, "ارفع صورة التحويل الأول.");
+    const proofPath = v.free ? null : String(b.proof_path || ""), photoPath = b.photo_path ? String(b.photo_path) : null;
+    if (!v.free && !PROOF_RE.test(proofPath)) return fail(res, 400, "ارفع صورة التحويل الأول.");
     if (photoPath && !PHOTO_RE.test(photoPath)) return fail(res, 400, "صورة الورشة ما اترفعتش — جرّب تاني.");
     try {
       if ((await pendingFor(v.phone)) >= 2) return fail(res, 429, "عندك طلب لسه بيتراجع على الرقم ده.");
-      if (!(await supa.objectExists("subscription-proofs", proofPath))) return fail(res, 400, "صورة التحويل ما اترفعتش — جرّب تاني.");
+      if (v.free && (await freeUsed(v.phone))) return fail(res, 409, FREE_USED, { code: "free_used" });
+      if (!v.free && !(await supa.objectExists("subscription-proofs", proofPath))) return fail(res, 400, "صورة التحويل ما اترفعتش — جرّب تاني.");
       if (photoPath && !(await supa.objectExists("mechanic-photos", photoPath))) return fail(res, 400, "صورة الورشة ما اترفعتش — جرّب تاني.");
-    } catch (e) { console.error("[mech] check", e.status, e.message); return fail(res, 502); }
+    } catch (e) { if (notReady(e)) return fail(res, 503, FREE_NOT_READY, { code: "not_configured" }); console.error("[mech] check", e.status, e.message); return fail(res, 502); }
     let row;
     try {
       const rows = await supa.rest("mechanic_requests?select=id", {
         method: "POST", headers: { Prefer: "return=representation" },
-        body: { name: v.name, governorate: v.governorate, district: v.district, area: v.area, phone: v.phone, specialty: v.specialty, type: v.type, maps_url: v.maps_url, txn_ref: v.txn_ref, proof_path: proofPath, photo_path: photoPath },
+        body: { name: v.name, governorate: v.governorate, district: v.district, area: v.area, phone: v.phone, specialty: v.specialty, type: v.type, maps_url: v.maps_url, txn_ref: v.txn_ref, proof_path: proofPath, photo_path: photoPath, ...(v.free ? { is_free: true } : {}) },
       });
       row = rows && rows[0];
       if (!row) throw new Error("no row");
     } catch (e) {
       if (e.data && e.data.code === "23505") return fail(res, 409, "الطلب ده اتبعت قبل كده.");
+      if (v.free && notReady(e)) return fail(res, 503, FREE_NOT_READY, { code: "not_configured" });
       console.error("[mech] insert", e.status, e.message); return fail(res, 502);
     }
-    await notify(`🔧 طلب ميكانيكي جديد #${row.id}\n${v.name} — ${v.district}، ${v.governorate}\nالرقم: ${v.phone}\nرقم العملية: ${v.txn_ref}\n\nراجع ووافق: ${SITE}/admin/mechanics`);
+    await notify(`🔧 طلب ميكانيكي جديد #${row.id}\n${v.name} — ${v.district}، ${v.governorate}\nالرقم: ${v.phone}\n${v.free ? "🎁 أول شهر مجاني" : `رقم العملية: ${v.txn_ref}`}\n\nراجع ووافق: ${SITE}/admin/mechanics`);
     return json(res, 200, { ok: true, id: Number(row.id) });
   }
   return fail(res, 400, "خطوة مش معروفة.");

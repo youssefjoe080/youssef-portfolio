@@ -31,6 +31,7 @@ const ERR = {
   request_not_pending: [409, "الطلب ده اتراجع قبل كده."],
   request_not_found: [404, "الطلب ده مش موجود."],
   mechanic_not_found: [404, "الميكانيكي ده مش موجود."],
+  free_not_allowed: [409, "الرقم ده ليه بروفايل قبل كده — الشهر المجاني للورش الجديدة بس. ارفضه واطلب منه يحوّل 100."],
 };
 const dbError = (res, e) => {
   const k = Object.keys(ERR).find((x) => String(e.message || "").includes(x));
@@ -60,15 +61,15 @@ module.exports = async (req, res) => {
     } catch (e) { return dbError(res, e); }
     requests = requests || []; mechanics = mechanics || []; reviews = reviews || [];
     let links = [];
-    try { links = await supa.signedUrls("subscription-proofs", requests.map((r) => r.proof_path), 900); } catch (e) { console.error("[admin-mech] sign", e.message); }
+    try { links = await supa.signedUrls("subscription-proofs", requests.map((r) => r.proof_path).filter(Boolean), 900); } catch (e) { console.error("[admin-mech] sign", e.message); }
     const urlOf = new Map(links.map((l) => [l.path, l.url]));
     const byPhone = new Map(mechanics.map((m) => [m.phone, m]));
-    const txnCount = requests.reduce((m, r) => m.set(r.txn_ref, (m.get(r.txn_ref) || 0) + 1), new Map());
+    const txnCount = requests.reduce((m, r) => (r.txn_ref ? m.set(r.txn_ref, (m.get(r.txn_ref) || 0) + 1) : m), new Map());
     const nameOf = new Map(mechanics.map((m) => [Number(m.id), m.name]));
     const out = requests.map((r) => {
       const ex = byPhone.get(r.phone);
-      return { ...r, id: Number(r.id), proof_url: urlOf.get(r.proof_path) || null, proof_kind: /\.pdf$/.test(r.proof_path) ? "pdf" : "image",
-        photo_url: photoUrl(r.photo_path), txn_seen: (txnCount.get(r.txn_ref) || 1) - 1,
+      return { ...r, id: Number(r.id), proof_url: urlOf.get(r.proof_path) || null, proof_kind: /\.pdf$/.test(r.proof_path || "") ? "pdf" : "image", is_free: !!r.is_free,
+        photo_url: photoUrl(r.photo_path), txn_seen: r.txn_ref ? (txnCount.get(r.txn_ref) || 1) - 1 : 0,
         existing: ex ? { id: Number(ex.id), subscription_until: ex.subscription_until } : null };
     });
     return send(res, 200, {

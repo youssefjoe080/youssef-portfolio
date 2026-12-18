@@ -33,7 +33,7 @@
     $("#pendN").textContent = P.length;
     $("#pending").innerHTML = P.length ? P.map((r) => `
       <article class="req" data-id="${r.id}">
-        ${r.proof_url ? `<a class="req-proof" href="${esc(r.proof_url)}" target="_blank" rel="noopener">${r.proof_kind === "pdf" ? "PDF" : `<img src="${esc(r.proof_url)}" alt="صورة التحويل #${r.id}" loading="lazy" />`}</a>` : `<span class="req-proof">—</span>`}
+        ${r.proof_url ? `<a class="req-proof" href="${esc(r.proof_url)}" target="_blank" rel="noopener">${r.proof_kind === "pdf" ? "PDF" : `<img src="${esc(r.proof_url)}" alt="صورة التحويل #${r.id}" loading="lazy" />`}</a>` : `<span class="req-proof">${r.is_free ? "🎁" : "—"}</span>`}
         <div class="req-main">
           <small style="color:var(--muted)">طلب #${r.id} · ${esc(fmt(r.created_at))}</small>
           <b style="direction:rtl;text-align:start">${esc(r.name)}</b>
@@ -44,7 +44,7 @@
             ${r.maps_url ? `<span><a href="${esc(r.maps_url)}" target="_blank" rel="noopener">افتح اللوكيشن</a></span>` : ""}
             ${r.photo_url ? `<span><a href="${esc(r.photo_url)}" target="_blank" rel="noopener">صورة الورشة</a></span>` : `<span style="color:var(--muted)">من غير صورة</span>`}
           </div>
-          <div class="req-meta"><span>رقم العملية: <b class="ltr" style="font-size:.95rem">${esc(r.txn_ref)}</b></span>${r.txn_seen ? `<span class="tag warn">الرقم ده اتكرر في ${r.txn_seen} طلب تاني</span>` : ""}</div>
+          <div class="req-meta">${r.is_free ? `<span class="tag ok tag-free">🎁 أول شهر مجاني — مفيش تحويل</span>` : `<span>رقم العملية: <b class="ltr" style="font-size:.95rem">${esc(r.txn_ref)}</b></span>`}${r.txn_seen ? `<span class="tag warn">الرقم ده اتكرر في ${r.txn_seen} طلب تاني</span>` : ""}</div>
           <div class="req-meta">${r.existing ? `<span class="tag warn">تجديد: الرقم ده ليه بروفايل ${active(r.existing) ? `شغال لحد ${esc(fmtDay(r.existing.subscription_until))}` : "منتهي"}</span>` : `<span class="tag ok">ورشة جديدة</span>`}</div>
         </div>
         <label class="req-ver"><input type="checkbox" data-ver /> موثّق (اتأكدت من الورشة بنفسك)</label>
@@ -74,7 +74,7 @@
         ${r.comment ? `<p>${esc(r.comment)}</p>` : ""}<small style="color:var(--muted)">${esc(fmt(r.created_at))}</small></div>`).join("") : `<div class="empty">لسه مفيش تقييمات</div>`;
 
     const ST = { approved: `<span class="tag ok">اتوافق</span>`, rejected: `<span class="tag bad">اترفض</span>` };
-    $("#history").innerHTML = H.length ? H.map((r) => `<tr><td>${r.id}</td><td>${esc(r.name)}</td><td class="e">${esc(r.phone)}</td><td class="e">${esc(r.txn_ref)}</td><td>${ST[r.status] || esc(r.status)}</td><td class="opt">${esc(fmt(r.created_at))}</td><td>${esc(r.note || "—")}</td><td>${r.proof_url ? `<a href="${esc(r.proof_url)}" target="_blank" rel="noopener">${r.proof_kind === "pdf" ? "PDF" : "افتح"}</a>` : "—"}</td></tr>`).join("")
+    $("#history").innerHTML = H.length ? H.map((r) => `<tr><td>${r.id}</td><td>${esc(r.name)}</td><td class="e">${esc(r.phone)}</td><td class="e">${r.is_free ? "🎁 مجاني" : esc(r.txn_ref)}</td><td>${ST[r.status] || esc(r.status)}</td><td class="opt">${esc(fmt(r.created_at))}</td><td>${esc(r.note || "—")}</td><td>${r.proof_url ? `<a href="${esc(r.proof_url)}" target="_blank" rel="noopener">${r.proof_kind === "pdf" ? "PDF" : "افتح"}</a>` : "—"}</td></tr>`).join("")
       : `<tr><td colspan="8" style="text-align:center;color:var(--muted)">مفيش طلبات قديمة لسه</td></tr>`;
 
     document.querySelectorAll("[data-act]").forEach((b) => (b.onclick = () => actReq(b)));
@@ -100,7 +100,8 @@
   function actReq(b) {
     const card = b.closest(".req"), id = Number(card.dataset.id), name = card.querySelector(".req-main b").textContent;
     if (b.dataset.act === "approve") {
-      if (!confirm(`توافق على «${name}» وتنزّل البروفايل 30 يوم؟ اتأكد إن الـ100 جنيه وصلوا.`)) return;
+      const free = !!card.querySelector(".tag-free");
+      if (!confirm(free ? `توافق على «${name}» وتنزّل البروفايل 30 يوم مجانًا (أول شهر)؟` : `توافق على «${name}» وتنزّل البروفايل 30 يوم؟ اتأكد إن الـ100 جنيه وصلوا.`)) return;
       card.querySelectorAll("button").forEach((x) => (x.disabled = true));
       return run({ action: "approve", id, verified: card.querySelector("[data-ver]").checked || undefined }, (d) => `${d.renewed ? "اتجدد" : "اتنشر"} ✓ لحد ${fmtDay(d.subscription_until)}`);
     }
