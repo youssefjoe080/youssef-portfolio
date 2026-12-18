@@ -66,7 +66,7 @@ const NAV = `<header class="nav"><div class="container nav-inner">
   <div class="nav-actions"><a class="nav-acc" href="/account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>حسابي</span></a></div>
 </div></header>`;
 const TABBAR = `<nav class="tabbar" aria-label="التنقل">
-  <a href="/"><span class="ti">🏠</span>الرئيسية</a><a href="/bikes"><span class="ti">🏍️</span>البايكات</a>
+  <a href="/mechanics" class="active"><span class="ti">🔧</span>مكانيكي</a><a href="/bikes"><span class="ti">🏍️</span>البايكات</a>
   <a href="/bikes#quiz" class="tab-quiz"><span class="ti">🎯</span>اخترلي</a><a href="/parts"><span class="ti">🛍️</span>المتجر</a><a href="/sell"><span class="ti">💰</span>بيع بايكك</a>
 </nav>`;
 const FOOT = `<footer><div class="container"><span>© ${new Date().getFullYear()} YJ — يوسف حامد</span>

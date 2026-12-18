@@ -49,6 +49,7 @@ button { font-family: inherit; cursor: pointer; }
 .btn-primary:hover { background: var(--accent-2); transform: translateY(-2px); }
 .btn-ghost { border-color: var(--line); background: rgba(255,255,255,.03); }
 .btn-ghost:hover { border-color: rgba(255,255,255,.25); }
+button.btn-ghost { color: var(--text); } /* الـbutton مش بيورث اللون، فكان النص أسود على الخلفية الغامقة */
 .btn-wa { background: var(--wa); color: #06220f; }
 .btn-wa:hover { filter: brightness(1.08); transform: translateY(-2px); }
 .btn svg { width: 18px; height: 18px; flex-shrink: 0; }
@@ -65,6 +66,11 @@ button { font-family: inherit; cursor: pointer; }
 .nav-links { display: flex; gap: 26px; list-style: none; }
 .nav-links a { color: var(--muted); font-weight: 600; font-size: .95rem; }
 .nav-links a:hover { color: var(--text); }
+/* 8 لينكات في المنيو: ما تتكسرش على سطرين في الشاشات المتوسطة */
+.nav-links a { white-space: nowrap; }
+@media (min-width: 901px) and (max-width: 1240px) { .nav-links { gap: 16px; } .nav-links a { font-size: .9rem; } }
+@media (min-width: 901px) and (max-width: 1100px) { .nav-links li:has(> a[href="/#about"]) { display: none; } }
+@media (min-width: 901px) and (max-width: 1000px) { .nav-links { gap: 12px; } .nav-links a { font-size: .875rem; } .nav-links li:has(> a[href="/"]) { display: none; } }
 .nav .btn { padding: 9px 16px; }
 
 /* HERO */
@@ -2141,6 +2147,24 @@ body[data-page="bikes"] .page-head { padding: 30px 0 8px; }
 .mxj-txt small b { color: var(--gold); }
 .mxj-go { color: var(--gold); font-weight: 900; }
 @media (min-width: 700px) { .mx-list { grid-template-columns: 1fr 1fr; } }
+
+/* «شوف مين الميكانيكي القريب منك» */
+.mx-cta { margin: 0 auto 4px; }
+.mx-or { text-align: center; margin: 8px 0 10px; }
+.mxf .quiz-box { width: min(100%, 560px); }
+.mxf .q-opts .q-opt:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.mxf-area { display: grid; gap: 12px; margin-top: 18px; }
+.mxf-card { position: relative; margin-top: 12px; }
+.mxf-card.best { margin-top: 20px; padding-top: 22px; border-color: rgba(225,29,46,.6); box-shadow: 0 12px 34px rgba(225,29,46,.18); }
+.mxf-badge { position: absolute; top: -12px; inset-inline-start: 14px; padding: 3px 12px; border-radius: 999px; background: var(--accent); color: #fff; font-size: .85rem; font-weight: 900; }
+.mxf-why { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.mxf-why span { padding: 2px 9px; border-radius: 999px; font-size: .82rem; font-weight: 700; color: #d6d6de; background: rgba(255,255,255,.06); }
+.mxf-page { justify-self: center; color: var(--muted); font-weight: 700; font-size: .9rem; }
+.mxf-page:hover { color: var(--text); }
+.mxf-more { margin: 18px 2px 0; color: var(--muted); font-weight: 800; font-size: .9rem; }
+.mxf-foot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 18px; }
+.mxf-empty { margin-top: 6px; }
+.mxf-skel { height: 170px; margin-top: 12px; }
 
 /* /m/<id> */
 .mp { max-width: 640px; padding-top: 18px; padding-bottom: 40px; display: grid; gap: 14px; }

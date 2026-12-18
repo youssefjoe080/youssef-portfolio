@@ -88,6 +88,152 @@
   typeBox.addEventListener("click", (e) => { const b = e.target.closest(".mx-chip"); if (!b) return; state.type = b.dataset.v; render(); });
   specBox.addEventListener("click", (e) => { const b = e.target.closest(".mx-chip"); if (!b) return; const v = b.dataset.v; state.spec = state.spec.includes(v) ? state.spec.filter((x) => x !== v) : [...state.spec, v]; render(); });
 
-  fetch("/api/mech?op=list").then((r) => r.json()).then((d) => { items = (d && d.items) || []; render(); })
-    .catch(() => { list.innerHTML = `<div class="mx-empty"><b>مقدرناش نحمّل القايمة</b><p>اتأكد من النت وجرّب تاني.</p><button type="button" class="btn btn-ghost" onclick="location.reload()">جرّب تاني</button></div>`; });
+  // ---------- «شوف مين الميكانيكي القريب منك»: 3 أسئلة ← الأنسب + اختيارين قريبين ----------
+  // الأقرب = نفس الحي اللي كتبه (لو كتب) جوه نفس المحافظة. الأفضل = متخصص في نوع بايكه، والنوع (ورشة/بيجي)، وموثّق، والتقييم.
+  let loaded = false, afterLoad = () => {};
+  const F = document.getElementById("mxFind"), fBtn = document.getElementById("mxFindBtn");
+  if (F && fBtn) {
+    const fBody = F.querySelector(".quiz-body"), fBar = F.querySelector(".quiz-bar i");
+    const BIKE = [
+      { v: "japanese", t: "ياباني", s: "هوندا، ياماها، سوزوكي، كاواساكي" },
+      { v: "chinese", t: "صيني", s: "زونتس، كيواي، والماركات الصيني" },
+      { v: "racing", t: "ريس / سبور", s: "بايكات الريس والسبور" },
+      { v: "scooter", t: "سكوتر", s: "سكوترات أوتوماتيك" },
+      { v: "", t: "مش متأكد", s: "هاتلي أشطر واحد قريب مني" },
+    ];
+    const WAYS = [
+      { v: "shop", t: "🏠 أروحله الورشة", s: "أقرب ورشة ليك" },
+      { v: "mobile", t: "🛵 ييجي لحد عندي", s: "ميكانيكي بييجي البيت" },
+      { v: "", t: "مش فارقة", s: "الأنسب وخلاص" },
+    ];
+    const BIKE_TXT = { japanese: "ياباني", chinese: "صيني", racing: "ريس", scooter: "سكوتر" };
+    const TOTAL = 3;
+    let fStep = 0, fAns = {}, release = null;
+
+    function fOpen() {
+      fStep = 0; fAns = { spec: null, gov: state.gov || "", dist: state.dist || "", type: null };
+      F.classList.add("open"); F.setAttribute("aria-hidden", "false"); document.body.style.overflow = "hidden";
+      fRender();
+      release = typeof window.trapFocus === "function" ? window.trapFocus(F.querySelector(".quiz-box")) : null;
+    }
+    function fClose() {
+      F.classList.remove("open"); F.setAttribute("aria-hidden", "true"); document.body.style.overflow = "";
+      if (release) { release(); release = null; }
+      if (location.hash === "#find") history.replaceState(null, "", location.pathname + location.search);
+    }
+    const head = (q, sub) => `<div class="q-count">سؤال ${fStep + 1} من ${TOTAL}</div><h3 class="q-title">${q}</h3>${sub ? `<p class="q-sub">${sub}</p>` : ""}`;
+    const opts = (arr, cur) => `<div class="q-opts">${arr.map((o) => `<button type="button" class="q-opt${cur === o.v ? " on" : ""}" data-v="${o.v}"><b>${o.t}</b><small>${o.s}</small></button>`).join("")}</div>`;
+    const backBtn = `<button type="button" class="btn btn-ghost q-back">رجوع</button>`;
+    // بعد ما الخطوة تتغير الزرار اللي اتداس عليه بيختفي، فنرجّع الفوكس لأول اختيار (علشان الكيبورد)
+    const focusFirst = () => setTimeout(() => { if (fBody.contains(document.activeElement)) return; const o = fBody.querySelector(".q-opt.on") || fBody.querySelector(".q-opt"); if (o) o.focus({ preventScroll: true }); }, 40);
+
+    function fRender() {
+      fBar.style.width = `${(fStep / TOTAL) * 100}%`;
+      fBody.scrollTop = 0;
+      if (fStep === 0) {
+        fBody.innerHTML = head("بايكك نوعه إيه؟", "علشان نجيبلك ميكانيكي فاهم في نوعه.") + opts(BIKE, fAns.spec);
+        fBody.querySelectorAll(".q-opt").forEach((b) => (b.onclick = () => { fAns.spec = b.dataset.v; fStep = 1; fRender(); }));
+        focusFirst();
+      } else if (fStep === 1) {
+        const govs = [...gov.options].filter((o) => o.value).map((o) => `<option${o.value === fAns.gov ? " selected" : ""}>${esc(o.value)}</option>`).join("");
+        fBody.innerHTML = head("إنت فين؟", "اختار محافظتك، واكتب الحي لو حابب، علشان نطلعلك الأقرب.") + `
+          <div class="mxf-area">
+            <label class="mx-field"><span>المحافظة</span><select id="mxfGov"><option value="">اختار المحافظة</option>${govs}</select></label>
+            <label class="mx-field"><span>الحي أو المنطقة (اختياري)</span><input id="mxfDist" type="text" maxlength="40" autocomplete="off" placeholder="مثال: فيصل، مدينة نصر" value="${esc(fAns.dist)}" /></label>
+          </div>
+          <div class="q-nav">${backBtn}<button type="button" class="btn btn-primary" id="mxfNext"${fAns.gov ? "" : " disabled"}>التالي</button></div>`;
+        const g = fBody.querySelector("#mxfGov"), d = fBody.querySelector("#mxfDist"), nx = fBody.querySelector("#mxfNext");
+        g.onchange = () => { fAns.gov = g.value; nx.disabled = !g.value; };
+        d.oninput = () => { fAns.dist = d.value.trim().slice(0, 40); };
+        d.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); nx.click(); } };
+        nx.onclick = () => { if (!fAns.gov) return g.focus(); fAns.dist = d.value.trim().slice(0, 40); fStep = 2; fRender(); };
+        fBody.querySelector(".q-back").onclick = () => { fStep = 0; fRender(); };
+      } else {
+        fBody.innerHTML = head("تحب تروحله ولا ييجي لحد عندك؟") + opts(WAYS, fAns.type) + `<div class="q-nav">${backBtn}<span></span></div>`;
+        fBody.querySelectorAll(".q-opt").forEach((b) => (b.onclick = () => { fAns.type = b.dataset.v; fStep = 3; fResults(); }));
+        fBody.querySelector(".q-back").onclick = () => { fStep = 1; fRender(); };
+        focusFirst();
+      }
+    }
+
+    // تقييم مظبوط على عدد التقييمات: 5 نجوم من تقييم واحد ما تغلبش 4.7 من 30
+    const bayes = (m) => (m.reviews ? ((Number(m.rating) || 0) * m.reviews + 4 * 3) / (m.reviews + 3) : 4);
+    function score(m) {
+      const r = { m, s: 0, why: [] };
+      if (fAns.spec) {
+        if (m.specialty.includes(fAns.spec)) { r.s += 30; r.why.push(`✓ متخصص ${BIKE_TXT[fAns.spec]}`); }
+        else if (m.specialty.includes("general")) { r.s += 15; r.why.push("✓ ميكانيكي عام"); }
+        else return null;
+      } else r.s += 20;
+      const d = norm(fAns.dist), md = norm(m.district);
+      if (d && (norm(m.district + " " + m.area).includes(d) || (md && d.includes(md)))) { r.s += 30; r.why.push(`📍 في ${m.district} — قريب منك`); }
+      else r.why.push(`📍 ${m.district}، ${m.governorate}`);
+      if (!fAns.type || m.type === fAns.type) { r.s += 15; if (fAns.type) r.why.push(fAns.type === "mobile" ? "✓ بييجي لحد عندك" : "✓ عنده ورشة"); }
+      else r.why.push(m.type === "shop" ? "🏠 ورشة بس" : "🛵 بييجي للبيت بس");
+      if (m.is_verified) r.s += 10;
+      r.s += Math.max(0, (bayes(m) - 3) * 10);
+      if (m.reviews) r.why.push(`★ ${m.rating} من ${m.reviews} تقييم`);
+      return r;
+    }
+    function fcard(r, best) {
+      const m = r.m, w = wa(m.phone);
+      return `<article class="mc mxf-card${best ? " best" : ""}">
+        ${best ? `<span class="mxf-badge">⭐ الأنسب ليك</span>` : ""}
+        <a class="mc-main" href="/m/${m.id}">
+          <span class="mc-photo">${m.photo_url ? `<img src="${esc(m.photo_url)}" alt="" loading="lazy" decoding="async" />` : `<span aria-hidden="true">🔧</span>`}</span>
+          <span class="mc-info">
+            <b class="mc-name">${esc(m.name)}${m.is_verified ? ` <span class="mc-ver" title="YJ اتأكد من الورشة">✓ موثّق</span>` : ""}</b>
+            <span class="mxf-why">${r.why.map((x) => `<span>${esc(x)}</span>`).join("")}</span>
+          </span>
+        </a>
+        <div class="mc-actions">
+          <a class="btn btn-primary" href="tel:${esc(m.phone)}">📞 كلّمه</a>
+          ${m.maps_url ? `<a class="btn btn-ghost" href="${esc(m.maps_url)}" target="_blank" rel="noopener">📍 اللوكيشن</a>` : w ? `<a class="btn btn-ghost" href="https://wa.me/${w}?text=${encodeURIComponent("السلام عليكم، لقيتك على موقع YJ — عايز أسأل على صيانة موتوسيكل.")}" target="_blank" rel="noopener">واتساب</a>` : ""}
+        </div>
+        ${best ? `<a class="mxf-page" href="/m/${m.id}">شوف صفحته وتقييماته ←</a>` : ""}
+      </article>`;
+    }
+    function fResults() {
+      fBar.style.width = "100%";
+      fBody.scrollTop = 0;
+      try { localStorage.setItem("yj_mech_area", JSON.stringify({ gov: fAns.gov, dist: fAns.dist })); } catch (e) { /* ignore */ }
+      if (!loaded) { fBody.innerHTML = `<div class="q-count">بندوّرلك…</div><div class="mx-skel mxf-skel"></div>`; return; }
+      const res = items.filter((m) => m.governorate === fAns.gov).map(score).filter(Boolean)
+        .sort((a, b) => (b.s - a.s) || (b.m.reviews - a.m.reviews) || (b.m.id - a.m.id));
+      const where = (fAns.dist ? fAns.dist + "، " : "") + fAns.gov;
+      const what = fAns.spec ? `ميكانيكي ${BIKE_TXT[fAns.spec]}` : "ميكانيكي";
+      const again = `<button type="button" class="btn btn-ghost" data-f="again">غيّر اختياراتك</button>`;
+      if (!res.length) {
+        const ask = `السلام عليكم، بدوّر على ${what} موتوسيكلات في ${where}${fAns.type === "mobile" ? "، يكون بييجي لحد عندي" : ""}. ممكن ترشّحولي حد؟`;
+        fBody.innerHTML = `<div class="mx-empty mxf-empty"><span aria-hidden="true">🔍</span><b>لسه مفيش ${esc(what)} في ${esc(where)} على YJ</b>
+          <p>ابعتلنا طلبك على واتساب، وهنرشّحلك حد في منطقتك.</p>
+          <div class="mx-empty-actions"><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/201041322971?text=${encodeURIComponent(ask)}">ابعت طلبك على واتساب</a>${again}</div></div>`;
+      } else {
+        const [best, ...rest] = res;
+        fBody.innerHTML = `<div class="q-count">نتيجتك</div><h3 class="q-title">الأنسب ليك في ${esc(where)}</h3>
+          ${fcard(best, true)}
+          ${rest.length ? `<p class="mxf-more">اختيارات تانية قريبة منك</p>${rest.slice(0, 2).map((r) => fcard(r)).join("")}` : ""}
+          <div class="mxf-foot">${res.length > 3 ? `<button type="button" class="btn btn-ghost" data-f="all">شوف الـ${res.length} كلهم</button>` : ""}${again}</div>`;
+      }
+      const ag = fBody.querySelector('[data-f="again"]');
+      if (ag) ag.onclick = () => { fStep = 0; fRender(); };
+      const all = fBody.querySelector('[data-f="all"]');
+      if (all) all.onclick = () => {
+        state.gov = fAns.gov; state.dist = fAns.dist; state.type = ""; state.spec = fAns.spec ? [fAns.spec, "general"] : [];
+        gov.value = state.gov; dist.value = state.dist; render(); fClose();
+        list.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+    }
+
+    fBtn.addEventListener("click", fOpen);
+    F.querySelector(".quiz-close").onclick = fClose;
+    F.addEventListener("click", (e) => { if (e.target === F) fClose(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && F.classList.contains("open")) fClose(); });
+    if (location.hash === "#find") fOpen();
+    window.addEventListener("hashchange", () => { if (location.hash === "#find" && !F.classList.contains("open")) fOpen(); });
+    afterLoad = () => { if (F.classList.contains("open") && fStep === 3) fResults(); };
+  }
+
+  fetch("/api/mech?op=list").then((r) => r.json()).then((d) => { items = (d && d.items) || []; loaded = true; render(); afterLoad(); })
+    .catch(() => { loaded = true; afterLoad(); list.innerHTML = `<div class="mx-empty"><b>مقدرناش نحمّل القايمة</b><p>اتأكد من النت وجرّب تاني.</p><button type="button" class="btn btn-ghost" onclick="location.reload()">جرّب تاني</button></div>`; });
 })();
