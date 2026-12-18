@@ -12,6 +12,10 @@
     {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
+    },
+    {
+      "source": "/m/:id",
+      "destination": "/api/mech?op=page&id=:id"
     }
   ],
   "headers": [

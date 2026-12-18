@@ -51,6 +51,9 @@
     .adm-msg.err { background: #7f1d1d; }
     .adm-msg[hidden] { display: none; }
     @media (max-width: 560px) { .req { grid-template-columns: 76px 1fr; } .req-proof { width: 76px; height: 100px; } .hist .opt { display: none; } }
+    .adm-tabs { display: flex; gap: 8px; margin: 0 0 14px; }
+    .adm-tabs a { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-weight: 800; font-size: .88rem; }
+    .adm-tabs a.on { color: #1a1203; background: var(--gold); border-color: transparent; }
   </style>
 </head>
 <body data-page="admin">
@@ -66,6 +69,7 @@
       </form>
     </section>
     <div id="dash" hidden>
+      <nav class="adm-tabs" aria-label="أقسام الأدمن"><a class="on" href="/admin/subscriptions">طلبات الاشتراك</a><a href="/admin/mechanics">الميكانيكية</a></nav>
       <div class="adm-top">
         <div><h1>طلبات الاشتراك</h1><small id="lastSync"></small></div>
         <div style="display:flex;gap:8px"><button class="btn btn-ghost" type="button" id="reload">تحديث</button><button class="btn btn-ghost" type="button" id="logout">خروج</button></div>
