@@ -12,7 +12,7 @@
 
   let key = "";
   try { key = localStorage.getItem(KEY_NAME) || sessionStorage.getItem(KEY_NAME) || ""; } catch (e) { key = ""; }
-  let msgT;
+  let msgT, MECHS = [];
   function msg(t, bad) { const m = $("#msg"); m.textContent = t; m.className = "adm-msg" + (bad ? " err" : ""); m.hidden = false; clearTimeout(msgT); msgT = setTimeout(() => (m.hidden = true), 3500); }
   async function api(method, body) {
     const r = await fetch("/api/admin-mech", { method, cache: "no-store", headers: { "x-admin-key": key, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
@@ -29,6 +29,7 @@
     $("#login").hidden = true; $("#dash").hidden = false;
     $("#lastSync").textContent = "آخر تحديث: " + fmt(new Date().toISOString());
     const P = d.pending || [], H = d.history || [], MS = d.mechanics || [], RV = d.reviews || [];
+    MECHS = MS;
     $("#pendN").textContent = P.length;
     $("#pending").innerHTML = P.length ? P.map((r) => `
       <article class="req" data-id="${r.id}">
@@ -59,10 +60,11 @@
       <div class="mk${active(m) ? "" : " off"}" data-mid="${m.id}">
         <span class="mk-ph">${m.photo_url ? `<img src="${esc(m.photo_url)}" alt="" loading="lazy" />` : "🔧"}</span>
         <div><b>${esc(m.name)}</b>${m.is_verified ? ` <span class="tag ok">موثّق</span>` : ""}<br><small>${esc(m.district)}، ${esc(m.governorate)} · <span class="ltr">${esc(m.phone)}</span>${m.rating != null ? ` · ★ ${esc(m.rating)}` : ""}</small><br>
-          ${active(m) ? `<span class="tag ok">شغال لحد ${esc(fmtDay(m.subscription_until))}</span>` : `<span class="tag bad">منتهي${m.subscription_until ? ` من ${esc(fmtDay(m.subscription_until))}` : ""}</span>`}</div>
+          ${active(m) ? `<span class="tag ok">شغال لحد ${esc(fmtDay(m.subscription_until))}</span>` : `<span class="tag bad">منتهي${m.subscription_until ? ` من ${esc(fmtDay(m.subscription_until))}` : ""}</span>`}${m.notes ? `<p class="mk-note">📝 ${esc(m.notes)}</p>` : ""}</div>
         <div class="mk-acts">
           <button class="btn btn-ok" type="button" data-m="renew">+30 يوم</button>
           <button class="btn btn-ghost" type="button" data-m="verify" data-v="${m.is_verified ? "0" : "1"}">${m.is_verified ? "شيل «موثّق»" : "خليه موثّق"}</button>
+          <button class="btn btn-ghost" type="button" data-m="note">${m.notes ? "عدّل الملاحظة" : "ملاحظة"}</button>
           ${active(m) ? `<button class="btn btn-no" type="button" data-m="stop">إيقاف</button><a class="btn btn-ghost" href="/m/${m.id}" target="_blank" rel="noopener">البروفايل</a>` : ""}
         </div>
       </div>`).join("") : `<div class="empty">لسه مفيش ميكانيكية</div>`;
@@ -111,6 +113,13 @@
     const row = b.closest(".mk"), mid = Number(row.dataset.mid), name = row.querySelector("b").textContent, a = b.dataset.m;
     if (a === "renew" && !confirm(`تزوّد «${name}» 30 يوم؟ اتأكد إن التحويل وصل.`)) return;
     if (a === "stop" && !confirm(`توقف بروفايل «${name}»؟ هيختفي من الموقع ومش هيتمسح.`)) return;
+    if (a === "note") {
+      const cur = (MECHS.find((m) => m.id === mid) || {}).notes || "";
+      const v = prompt(`ملاحظة على «${name}» (ليك إنت بس، مش بتظهر للناس — سيبها فاضية تتمسح):`, cur);
+      if (v === null || v.trim() === cur.trim()) return;
+      b.disabled = true;
+      return run({ action: "note", mechanic_id: mid, notes: v }, () => "الملاحظة اتحفظت ✓");
+    }
     b.disabled = true;
     if (a === "renew") return run({ action: "renew", mechanic_id: mid }, (d) => `اتجدد ✓ لحد ${fmtDay(d.subscription_until)}`);
     if (a === "stop") return run({ action: "stop", mechanic_id: mid }, () => "اتوقف ✓");

@@ -7,6 +7,7 @@
 //     stop    {mechanic_id}    → البروفايل يختفي من غير ما يتمسح
 //     verify  {mechanic_id, value} → علامة «موثّق»
 //     delete_review {id}       → مسح تقييم (المتوسط بيتحدّث لوحده)
+//     note    {mechanic_id, notes} → ملاحظة خاصة بالأدمن (مش بتظهر للناس)
 const crypto = require("crypto");
 const supa = require("./_lib/supa");
 
@@ -53,7 +54,7 @@ module.exports = async (req, res) => {
     try {
       [requests, mechanics, reviews] = await Promise.all([
         supa.rest("mechanic_requests?select=*&order=status.desc,created_at.desc&limit=300"),
-        supa.rest("mechanics?select=id,name,phone,district,governorate,area,specialty,type,maps_url,photo_url,rating,is_verified,subscription_until,created_at&order=subscription_until.desc.nullslast&limit=500"),
+        supa.rest("mechanics?select=id,name,phone,district,governorate,area,specialty,type,maps_url,photo_url,rating,is_verified,subscription_until,notes,created_at&order=subscription_until.desc.nullslast&limit=500"),
         supa.rest("mechanic_reviews?select=id,mechanic_id,reviewer_name,stars,comment,created_at&order=created_at.desc&limit=60"),
       ]);
     } catch (e) { return dbError(res, e); }
@@ -103,6 +104,13 @@ module.exports = async (req, res) => {
       if (b.action === "verify") {
         if (!mid) return fail(res, 400, "رقم الميكانيكي غلط.");
         const rows = await supa.rest(`mechanics?id=eq.${mid}&select=id`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: { is_verified: !!b.value } });
+        if (!rows || !rows.length) return fail(res, 404, "الميكانيكي ده مش موجود.");
+        return send(res, 200, { ok: true });
+      }
+      if (b.action === "note") {
+        if (!mid) return fail(res, 400, "رقم الميكانيكي غلط.");
+        const notes = String(b.notes == null ? "" : b.notes).trim().slice(0, 500) || null;
+        const rows = await supa.rest(`mechanics?id=eq.${mid}&select=id`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: { notes } });
         if (!rows || !rows.length) return fail(res, 404, "الميكانيكي ده مش موجود.");
         return send(res, 200, { ok: true });
       }
