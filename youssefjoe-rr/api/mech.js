@@ -139,7 +139,11 @@ module.exports = async (req, res) => {
   if (req.method === "GET" && op === "list") {
     if (!supa.ready()) return json(res, 200, { ok: true, items: [], configured: false });
     try { const rows = await supa.rpc("mechanics_public", {}); return json(res, 200, { ok: true, items: (rows || []).map(pub) }, true); }
-    catch (e) { console.error("[mech] list", e.status, e.message); return fail(res, 502); }
+    catch (e) {
+      // الجداول لسه متعملتش في Supabase (supabase/mechanics.sql) → قايمة فاضية بدل رسالة خطأ
+      if (e.status === 404 || (e.data && /^PGRST20/.test(e.data.code || ""))) return json(res, 200, { ok: true, items: [], configured: false });
+      console.error("[mech] list", e.status, e.message); return fail(res, 502);
+    }
   }
 
   if (req.method === "GET" && op === "page") {
@@ -150,7 +154,11 @@ module.exports = async (req, res) => {
       try {
         const [rows, rv] = await Promise.all([supa.rpc("mechanics_public", { p_id: id }), supa.rpc("mechanic_reviews_public", { p_id: id, p_limit: 30 })]);
         m = rows && rows[0] ? pub(rows[0]) : null; reviews = rv || [];
-      } catch (e) { console.error("[mech] page", e.status, e.message); res.statusCode = 502; res.setHeader("Cache-Control", "no-store"); return res.end(goneHtml()); }
+      } catch (e) {
+        const missing = e.status === 404 || (e.data && /^PGRST20/.test(e.data.code || ""));
+        if (!missing) console.error("[mech] page", e.status, e.message);
+        res.statusCode = missing ? 404 : 502; res.setHeader("Cache-Control", "no-store"); return res.end(goneHtml());
+      }
     }
     if (!m) { res.statusCode = 404; res.setHeader("Cache-Control", "public, max-age=0, must-revalidate"); res.setHeader("Vercel-CDN-Cache-Control", "max-age=60"); return res.end(goneHtml()); }
     res.statusCode = 200;
