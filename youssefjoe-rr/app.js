@@ -515,6 +515,8 @@
       $("#modal").classList.remove("open");
       $("#modal").setAttribute("aria-hidden", "true");
       document.body.style.overflow = "";
+      // لو البايك اتفتح من نتيجة «اخترلي بايك» → نرجع للنتيجة
+      if (window.__afterBike) { const back = window.__afterBike; window.__afterBike = null; setTimeout(back, 0); }
     }
     function closeBike() {
       if (!$("#modal").classList.contains("open")) return;

@@ -143,6 +143,7 @@
 
 
   function open() {
+    window.__afterBike = null;
     step = 0; ans = { needs: [], use: [] };
     root.classList.add("open"); root.setAttribute("aria-hidden", "false"); document.body.style.overflow = "hidden";
     renderStep();
@@ -238,6 +239,19 @@
       </div></article>`;
   }
 
+  // «التفاصيل والصور»: نقفل النتيجة مؤقتًا ونفتح البايك، ولما البايك يتقفل (× أو رجوع أو زرار الرجوع في الموبايل)
+  // نرجع لنفس النتيجة ونفس مكان السكرول — من غير ما يعيد الـ6 أسئلة
+  function viewBike(code) {
+    const st = body.scrollTop;
+    close();
+    window.__afterBike = () => {
+      root.classList.add("open"); root.setAttribute("aria-hidden", "false"); document.body.style.overflow = "hidden";
+      releaseTrap = trapFocus(root.querySelector(".quiz-box"));
+      body.scrollTop = st;
+    };
+    openBike(code);
+  }
+
   function showResults() {
     bar.style.width = "100%";
     const all = bikes.map((b) => score(b, ans)).filter(Boolean).sort((x, y) => y.s - x.s || x.b.price - y.b.price);
@@ -284,13 +298,13 @@
       const b = bikes.find((x) => x.code === +c.dataset.code);
       const media = c.querySelector(".r-media");
       media.prepend(imgWithFallback(b, 1, (img) => img.replaceWith(Object.assign(document.createElement("div"), { innerHTML: placeholder(b) }).firstElementChild)));
-      c.querySelector(".r-view").onclick = () => { close(); openBike(b.code); };
+      c.querySelector(".r-view").onclick = () => viewBike(b.code);
     });
     const more = body.querySelector(".r-more");
     if (more) more.onclick = () => { body.querySelector(".r-extra").hidden = false; more.remove(); body.querySelectorAll(".r-extra .r-card").forEach((c) => {
       const b = bikes.find((x) => x.code === +c.dataset.code);
       c.querySelector(".r-media").prepend(imgWithFallback(b, 1, (img) => img.replaceWith(Object.assign(document.createElement("div"), { innerHTML: placeholder(b) }).firstElementChild)));
-      c.querySelector(".r-view").onclick = () => { close(); openBike(b.code); };
+      c.querySelector(".r-view").onclick = () => viewBike(b.code);
     }); };
     body.querySelector(".q-restart").onclick = () => { step = 0; ans = { needs: [], use: [] }; renderStep(); };
     body.querySelector(".r-lead").onsubmit = (e) => submitLead(e, top, a);
