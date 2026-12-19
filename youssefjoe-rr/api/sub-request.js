@@ -12,8 +12,8 @@ const { notify } = require("./_lib/telegram");
 const BUCKET = "subscription-proofs";
 const MAX_FILE = 5 * 1024 * 1024;
 const MAX_PENDING = 3; // طلبات مستنية لنفس الإيميل
-const SITE = "https://youssefjoe-rr.vercel.app";
-const ALLOWED_ORIGINS = [SITE];
+const SITE = "https://www.yj-motor.space";
+const ALLOWED_ORIGINS = [SITE, "https://youssefjoe-rr.vercel.app"];
 const PREVIEW_ORIGIN = /^https:\/\/youssefjoe-rr-[a-z0-9-]+-yyjj2054-6316s-projects\.vercel\.app$/;
 
 function originOk(req) {

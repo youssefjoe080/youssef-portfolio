@@ -1,10 +1,10 @@
 // /sitemap.xml → كل صفحات /b/{code} للبايكات المتاحة + الصفحات الثابتة
 // البيانات من bikes.js بنفس طريقة api/b.js.
-const SITE = "https://youssefjoe-rr.vercel.app"; // ← لما تجيب دومين غيّره هنا بس
+const SITE = "https://www.yj-motor.space";
 const PAGES = ["/", "/bikes", "/value", "/parts", "/sell", "/subscribe", "/mechanics", "/terms", "/privacy"];
 
 module.exports = async (req, res) => {
-  const host = req.headers["x-forwarded-host"] || req.headers.host || "youssefjoe-rr.vercel.app";
+  const host = req.headers["x-forwarded-host"] || req.headers.host || "www.yj-motor.space";
   const origin = `https://${host}`;
   let bikes = [];
   try { bikes = [...require("../bikes.js").BIKES]; } catch (e) {

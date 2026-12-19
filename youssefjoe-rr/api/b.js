@@ -1,6 +1,6 @@
 // صفحة إعلان لبايك واحد: /b/429 → صفحة كاملة بالمحتوى (من غير تحويل) + Open Graph
 // (عشان واتساب وفيسبوك يعرضوا معاينة) + JSON-LD Product (عشان جوجل).
-const SITE = "https://youssefjoe-rr.vercel.app"; // ← لما تجيب دومين غيّره هنا بس
+const SITE = "https://www.yj-motor.space";
 const WHATSAPP = "201041322971";                  // نفس رقم app.js
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -23,7 +23,7 @@ function licenseState(t) {
 
 module.exports = async (req, res) => {
   const code = parseInt(String((req.query && req.query.code) || ""), 10);
-  const host = req.headers["x-forwarded-host"] || req.headers.host || "youssefjoe-rr.vercel.app";
+  const host = req.headers["x-forwarded-host"] || req.headers.host || "www.yj-motor.space";
   const origin = `https://${host}`;
   let b = null, photoCount = 0;
   try {

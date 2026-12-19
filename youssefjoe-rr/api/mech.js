@@ -10,7 +10,7 @@ const supa = require("./_lib/supa");
 const { notify } = require("./_lib/telegram");
 const M = require("./_lib/mech");
 
-const SITE = "https://youssefjoe-rr.vercel.app";
+const SITE = "https://www.yj-motor.space";
 const WA = "201041322971";
 const MAX_PROOF = 5 * 1024 * 1024, MAX_PHOTO = 2 * 1024 * 1024;
 const PREVIEW_ORIGIN = /^https:\/\/youssefjoe-rr-[a-z0-9-]+-yyjj2054-6316s-projects\.vercel\.app$/;
@@ -32,7 +32,7 @@ function originOk(req) {
   let o = h.origin;
   if (!o && h.referer) { try { o = new URL(h.referer).origin; } catch (e) { o = ""; } }
   if (process.env.SELL_ALLOW_ORIGIN && o === process.env.SELL_ALLOW_ORIGIN) return true; // تجربة محلية بس
-  return !!o && (o === SITE || PREVIEW_ORIGIN.test(o));
+  return !!o && (o === SITE || o === "https://youssefjoe-rr.vercel.app" || PREVIEW_ORIGIN.test(o));
 }
 const hits = new Map();
 function throttled(key, limit, windowMs) {

@@ -9,7 +9,7 @@ const { getLive, invalidate } = require("./_lib/live");
 let STATIC = [];
 try { STATIC = require("../bikes.js").BIKES || []; } catch (e) { STATIC = []; }
 
-const ALLOWED_ORIGINS = ["https://youssefjoe-rr.vercel.app"];
+const ALLOWED_ORIGINS = ["https://www.yj-motor.space", "https://youssefjoe-rr.vercel.app"];
 const PREVIEW_ORIGIN = /^https:\/\/youssefjoe-rr-[a-z0-9-]+-yyjj2054-6316s-projects\.vercel\.app$/;
 const TEST_PHONE = "01000000001"; // رقم الاختبار: الصف بيتسجل «مخفي» ومبيظهرش على الموقع
 const MAX_PHOTO = 3.2 * 1024 * 1024; // بعد الضغط في المتصفح الصورة ~200–500KB

@@ -123,7 +123,7 @@ function writable(rt) {
 const chunks = (s, n = 1900) => { const out = []; for (let i = 0; i < s.length; i += n) out.push(s.slice(i, i + n)); return out; };
 
 // ---------- validation ----------
-const ALLOWED_ORIGINS = ["https://youssefjoe-rr.vercel.app"];
+const ALLOWED_ORIGINS = ["https://www.yj-motor.space", "https://youssefjoe-rr.vercel.app"];
 const PREVIEW_ORIGIN = /^https:\/\/youssefjoe-rr-[a-z0-9-]+-yyjj2054-6316s-projects\.vercel\.app$/; // لينكات الـ preview بتاعتنا
 const MAX_BODY = 2048;          // bytes
 const MAX_NAME = 60;
