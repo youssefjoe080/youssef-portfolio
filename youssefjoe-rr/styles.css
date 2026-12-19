@@ -2224,3 +2224,17 @@ body[data-page="bikes"] .page-head { padding: 30px 0 8px; }
 .mj-help p { margin-top: 6px; line-height: 1.8; }
 .mj-photo .dpk-ico { font-size: 1.1rem; }
 .mj-consent { font-size: .8rem; color: var(--muted); line-height: 1.7; margin: 0; }
+
+/* الرئيسية (موبايل): الاختيارات اللي بتنزل تحت «عايز أشتري موتوسيكل» تبان إنها جوه نفس الكارت */
+@media (max-width: 899px) {
+  .gc-buy { transition: border-radius .2s, box-shadow .2s; }
+  .gc-buy[aria-expanded="true"] { border-bottom-left-radius: 0; border-bottom-right-radius: 0; box-shadow: none; }
+  .gc-more { border: 1.5px solid transparent; border-top: 0; border-radius: 0 0 22px 22px; }
+  .gc-more.open { margin-top: -12px; border-color: rgba(225,29,46,.6);
+    background: linear-gradient(180deg, rgba(225,29,46,.18), rgba(225,29,46,.05) 140px, rgba(225,29,46,.03)), var(--bg-2);
+    box-shadow: 0 16px 34px -18px rgba(225,29,46,.55); }
+  .gc-more > .gm-in { padding: 0 12px; transition: padding .3s; }
+  .gc-more.open > .gm-in { padding: 14px 12px 12px; }
+  .gc-more .gm-q { color: #f3c3c8; }
+}
+@media (max-height: 640px) and (max-width: 899px) { .gc-more.open { margin-top: -8px; } }
