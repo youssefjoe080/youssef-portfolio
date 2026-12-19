@@ -121,7 +121,10 @@
       return img;
     }
     function imgWithFallback(b, i, onFail) {
-      return imgChain(EXTS.map((_, e) => photoSrc(b.code, i, e)), `${title(b)} ${b.year || ""}`, onFail);
+      // البايكات اللايف صورها من /api/photo (زي /bikes)، والثابتة من images/bikes
+      const urls = LIVEP[b.code] ? photoChain(b.code, i) : EXTS.map((_, e) => photoSrc(b.code, i, e));
+      if (!urls.length) { const img = new Image(); setTimeout(() => onFail(img), 0); return img; }
+      return imgChain(urls, `${title(b)} ${b.year || ""}`, onFail);
     }
 
     // ---------- render ----------
