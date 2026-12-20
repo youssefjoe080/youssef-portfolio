@@ -21,7 +21,7 @@
     const ALIASES = [
       ["هورنت", "hornet"], ["هوندا", "honda"], ["كاواساكي", "kawasaki"], ["كوزاكي", "kawasaki"],
       ["سوزوكي", "suzuki"], ["هايابوزا", "hayabusa"], ["هيبوزا", "hayabusa"], ["نينجا", "ninja"],
-      ["سبورت", "sport"], ["نيكد", "naked"], ["سكوتر", "scooter"], ["برجمان", "burgman"], ["ستيد", "steed"],
+      ["سبورت", "sport"], ["نيكد", "naked"], ["اسكوتر", "scooter"], ["سكوتر", "scooter"], ["برجمان", "burgman"], ["ستيد", "steed"],
       ["اف فور", "f4i"], ["كود", ""]
     ];
 
@@ -59,13 +59,79 @@
     const waLink = (msg) => { let t = String(msg); try { t = decodeURIComponent(t); } catch (e) { /* نص فيه % عادي */ } return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(t)}`; };
     const title = (b) => `${b.brand} ${b.model}`;
     const fmt = (n) => n.toLocaleString("en-US");
+    // البحث: الناس بتكتب الموديل بالعربي أو بالإنجليزي، ومع غلط إملائي — فبنوحّد الاتنين قبل المقارنة
+    // (كلمة أو كلمتين بالعربي ← اسم الموديل بالإنجليزي). الترتيب مهم: الأطول الأول.
+    const PHRASES = [
+      ["سي بي ار", "cbr"], ["سيبيار", "cbr"], ["سي بي اف", "cbf"], ["سي بي", "cb"], ["سيبي", "cb"],
+      ["هورنيت", "hornet"], ["هورنتت", "hornet"], ["هورنط", "hornet"],
+      ["جي اس اكس ار", "gsxr"], ["جي اس اكس", "gsx"], ["جكسر", "gsxr"], ["جيكسر", "gsxr"], ["جيكسار", "gsxr"], ["جي اس ار", "gsr"],
+      ["ار ار", "rr"], ["ار اس", "rs"], ["ار وان", "r1"], ["ار 1", "r1"], ["ار 6", "r6"], ["ار سكس", "r6"],
+      ["زد اكس", "zx"], ["زد", "z"], ["في تي اكس", "vtx"], ["في تي ار", "vtr"], ["اكس ار", "xr"],
+      ["بي كينج", "bking"], ["بيكينج", "bking"], ["بي كنج", "bking"],
+      ["سيلفر وينج", "silver wing"], ["سلفر وينج", "silver wing"], ["سيلفروينج", "silver wing"],
+      ["فاراديرو", "varadero"], ["فارديرو", "varadero"], ["فراديرو", "varadero"],
+      ["شادو", "shadow"], ["ماجنا", "magna"], ["ام تي", "mt"], ["اف زد", "fz"], ["فيزر", "fazer"], ["فايزر", "fazer"],
+      ["ديوك", "duke"], ["كي تي ام", "ktm"], ["بي ام دبليو", "bmw"], ["بي ام", "bmw"], ["بمو", "bmw"],
+      ["كواساكي", "kawasaki"], ["كاوازاكي", "kawasaki"], ["كاوا", "kawasaki"], ["سوزكي", "suzuki"], ["سوزوكي", "suzuki"],
+      ["ياماها", "yamaha"], ["يماها", "yamaha"], ["بيرجمان", "burgman"], ["هايبوسا", "hayabusa"], ["هايابوسا", "hayabusa"],
+      ["اسكوتر", "scooter"], ["سكوتر", "scooter"], ["كروزر", "cruiser"], ["كروز", "cruiser"], ["تورينج", "touring"], ["تورنج", "touring"],
+      ["سبور", "sport"], ["ريس", "sport"], ["رياضي", "sport"], ["نيكيد", "naked"], ["عريان", "naked"], ["اوف رود", "offroad"], ["اوفرود", "offroad"],
+    ].map(([a, e]) => [a.split(" "), e]).sort((x, y) => y[0].length - x[0].length);
+    const phrases = (s) => {
+      const w = s.split(" "), out = [];
+      for (let i = 0; i < w.length;) {
+        const hit = PHRASES.find(([a]) => a.every((x, k) => w[i + k] === x));
+        if (hit) { out.push(hit[1]); i += hit[0].length; } else out.push(w[i++]);
+      }
+      return out.join(" ");
+    };
     const norm = (s) => {
       s = String(s).toLowerCase()
         .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
-        .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+        .replace(/[\u064B-\u0652\u0640]/g, "")
+        .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي");
       ALIASES.forEach(([a, e]) => { s = s.split(a).join(" " + e + " "); });
-      return s.replace(/[-_]/g, "").replace(/\s+/g, " ").trim();
+      s = s.replace(/[-_]/g, "").replace(/[.,،؛;:!?؟'"()\[\]/\\|+*]/g, " ").replace(/\s+/g, " ").trim();
+      return phrases(s);
     };
+    // كلمات مالهاش لازمة في البحث («عايز بايك هوندا» = «هوندا»)
+    const STOP = new Set(["بايك", "بايكات", "موتوسيكل", "موتسيكل", "موتوسيكلات", "مكنه", "عايز", "عاوز", "محتاج", "دورلي", "دور", "ب", "في", "من", "علي", "و", "موديل", "سنه", "حاجه", "جنيه", "ج", "م", "cc", "سي", "الف", "ك", "ابو", "بتاع", "لو", "سمحت"]);
+    // «هوندا 150 الف» / «لحد 200» = ميزانية لحد الرقم ده (بالألف)، و«600cc» = 600
+    function parseQuery(q) {
+      let s = norm(q), max = 0;
+      s = s.replace(/(^|\s)ب(?=\d)/g, "$1");
+      s = s.replace(/(\d+)\s*(cc|سي سي|سيسي)(?=\s|$)/g, "$1");
+      s = s.replace(/(لحد|تحت|اقل من|اقل|حدود|في حدود|بحد اقصي)\s*(\d{2,4})(\s*(الف|k))?(?=\s|$)/g, (_, a, n) => { max = +n; return " "; });
+      s = s.replace(/(\d{2,4})\s*(الف|k)(?=\s|$)/g, (_, n) => { max = +n; return " "; });
+      return { tokens: s.split(" ").filter((t) => t && !STOP.has(t) && !(t.length === 1 && /[\u0600-\u06FF]/.test(t))), max };
+    }
+    // غلط إملائي: حرف زيادة/ناقص/غلط/مبدّل = مسافة 1
+    function editDist(a, b, k) {
+      if (Math.abs(a.length - b.length) > k) return k + 1;
+      let p2 = [], p = Array.from({ length: b.length + 1 }, (_, j) => j);
+      for (let i = 1; i <= a.length; i++) {
+        const c = [i]; let best = i;
+        for (let j = 1; j <= b.length; j++) {
+          c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+          if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) c[j] = Math.min(c[j], p2[j - 2] + 1);
+          best = Math.min(best, c[j]);
+        }
+        if (best > k) return k + 1;
+        p2 = p; p = c;
+      }
+      return p[b.length];
+    }
+    const NUM_RE = new Map();
+    function tokHit(b, t) {
+      if (/^\d+$/.test(t)) { // رقم: لازم يبقى رقم لوحده (600 تلاقي CBR600RR، بس 150 ما تلاقيش 2015)
+        if (!NUM_RE.has(t)) NUM_RE.set(t, new RegExp("(^|\\D)" + t + "(\\D|$)"));
+        return NUM_RE.get(t).test(b._hay);
+      }
+      if (b._hay.includes(t)) return t.length > 2 || b._words.some((w) => w.startsWith(t));
+      if (t.length < 5 || /\d/.test(t)) return false; // الكلمات القصيرة (gsxr/gsr) لازم تبقى مظبوطة
+      const k = t.length >= 7 ? 2 : 1;
+      return b._words.some((w) => w.length >= 3 && (editDist(t, w, k) <= k || (w.length > t.length && editDist(t, w.slice(0, t.length), k) <= k)));
+    }
 
     // عروض لفترة محدودة: sale = { off: 5, until: "ISO" } — بتتلغي لوحدها لما الوقت يخلص
     const NOW = Date.now();
@@ -75,8 +141,9 @@
       ...b,
       fam: familyOf(b.model),
       bkey: brandKey(b.brand),
-      _hay: norm([b.code, "code" + b.code, b.brand, b.model, b.model.replace(/\s/g, ""), b.year, b.cc, b.type, TYPES[b.type], BRAND_AR[b.brand], b.location].join(" ")),
+      _hay: norm([b.code, "code" + b.code, b.brand, b.model, b.model.replace(/\s/g, ""), b.model.replace(/([a-z])(\d)/gi, "$1 $2").replace(/(\d)([a-z])/gi, "$1 $2"), b.year, b.cc, b.type, TYPES[b.type], BRAND_AR[b.brand], b.location].join(" ")),
     }));
+    bikes.forEach((b) => { b._words = [...new Set(b._hay.split(" "))]; });
     // YJ Value Picks (valuePicks.js) — اختياري: لو الملف مش محمّل الموقع شغال عادي
     const VP = {};
     if (typeof VALUE_PICKS !== "undefined") VALUE_PICKS.forEach((v) => { if (v && v.code && v.min >= 0 && v.max >= v.min) VP[v.code] = v; });
@@ -179,9 +246,14 @@
       if (!skip.includes("b") && state.brand && b.bkey !== state.brand) return false;
       if (!skip.includes("m") && state.model && b.fam !== state.model) return false;
       if (!skip.includes("p") && state.budget && !inBudget(b, state.budget)) return false;
-      const tokens = norm(state.q).split(" ").filter(Boolean);
-      return tokens.every((t) => b._hay.includes(t));
+      if (skip.includes("q")) return true;
+      const q = query();
+      if (q.max && b.price > q.max) return false;
+      return q.tokens.every((t) => tokHit(b, t));
     }
+    let _qs = null, _qv = null;
+    const query = () => { if (_qs !== state.q) { _qs = state.q; _qv = parseQuery(state.q); } return _qv; };
+    let relaxed = false; // true = مفيش بايك فيه كل الكلمات، فبنعرض الأقرب
     // «150 — 250» = أكتر من 150 لحد 250 — عشان البايك اللي بـ 150 بالظبط ما يتحسبش في خانتين
     function inBudget(b, v) { const [lo, hi] = v.split("-").map(Number); return b.price <= hi && (lo === 0 || b.price > lo); }
     const sorter = (s) => (a, b) =>
@@ -190,7 +262,16 @@
       s === "year" ? (b.year || 0) - (a.year || 0) || b.code - a.code : b.code - a.code;
     function filtered() {
       const rank = { available: 0, reserved: 1, sold: 2 };
-      return bikes.filter((b) => passes(b)).sort(sorter(state.sort)).sort((a, b) => rank[a.status] - rank[b.status]);
+      relaxed = false;
+      let list = bikes.filter((b) => passes(b));
+      const q = query();
+      if (!list.length && q.tokens.length > 1) {
+        // مفيش بايك فيه كل الكلمات: نعرض اللي فيه أكتر عدد منها (والميزانية لو اتكتبت)
+        const sc = new Map();
+        bikes.forEach((b) => { if (!passes(b, "q") || (q.max && b.price > q.max)) return; const n = q.tokens.filter((t) => tokHit(b, t)).length; if (n) sc.set(b, n); });
+        if (sc.size) { relaxed = true; return [...sc.keys()].sort(sorter(state.sort)).sort((a, b) => sc.get(b) - sc.get(a)).sort((a, b) => rank[a.status] - rank[b.status]); }
+      }
+      return list.sort(sorter(state.sort)).sort((a, b) => rank[a.status] - rank[b.status]);
     }
     const isLanding = () => !state.q && state.type === "all" && !state.brand && !state.model && !state.budget && !state.sale && !state.all;
     const minPrice = (list) => Math.min(...list.map((b) => b.price));
@@ -257,7 +338,7 @@
       const list = filtered();
       grid.innerHTML = "";
       const parts = [state.type !== "all" && TYPES[state.type], !state.model && state.brand && BRAND_LABEL(state.brand), state.model, state.budget && (BUDGETS.find(([v]) => v === state.budget) || [, "ميزانية مخصوصة"])[1], state.q && `"${state.q}"`, state.sale && "العروض"].filter(Boolean);
-      $("#count").innerHTML = `<b>${list.length}</b> بايك${parts.length ? ` <span>· ${parts.map(esc).join(" · ")}</span>` : ""}`;
+      $("#count").innerHTML = `<b>${list.length}</b> بايك${parts.length ? ` <span>· ${parts.map(esc).join(" · ")}</span>` : ""}${relaxed ? ` <span class="relaxed">· مفيش بايك فيه كل الكلام ده، دول الأقرب</span>` : ""}`;
       if (!list.length) {
         grid.className = "grid";
         grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><h3>مفيش نتيجة مطابقة دلوقتي</h3>
