@@ -670,7 +670,8 @@
   // ---------- طريقة العرض: الاختيارين ----------
   const MODE_NAMES = { commission: "YJ يبيعلك البايك (عمولة 5,000 بعد البيع)", ad: "تعرضه بنفسك (200 جنيه)" };
   function setMode(m, scroll) {
-    MODE = m === "ad" ? "ad" : m === "commission" ? "commission" : "";
+    // العمولة متوقفة مؤقتًا (عندنا بايكات كتير شغالين عليها) → أي اختيار بيروح للـ200
+    MODE = m === "ad" || m === "commission" ? "ad" : "";
     $$(".mode-card").forEach((c) => { const on = c.dataset.mode === MODE; c.classList.toggle("on", on); c.setAttribute("aria-checked", String(on)); });
     $$("[data-mode]", document).forEach((el) => { if (el.classList.contains("mode-card")) return; el.hidden = !MODE || el.dataset.mode !== MODE; });
     $("#sellSec").hidden = !MODE;

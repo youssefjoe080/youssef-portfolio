@@ -143,6 +143,8 @@ async function handleSubmit(req, res) {
   if (b.website) return send(res, 200, { ok: true, code: 0, status: "review" }); // honeypot
 
   const isAd = b.mode === "ad";
+  // العمولة متوقفة مؤقتًا: عندنا بايكات كتير شغالين عليها، فبنستقبل إعلانات الـ200 بس
+  if (!isAd) return send(res, 409, { ok: false, code: "commission_paused", error: "استلام البايكات بالعمولة متوقف مؤقتًا. اعرض بايكك بنفسك بـ200 جنيه." });
   const chk = L.validate(b);
   let ad = null;
   if (isAd) {
