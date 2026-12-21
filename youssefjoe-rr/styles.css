@@ -1645,8 +1645,8 @@ body[data-page="bikes"] .page-head { padding: 30px 0 8px; }
 .sform .seg input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
 .sform textarea { min-height: 74px; }
 .price-in { position: relative; margin-top: 6px; }
-.price-in input { margin-top: 0 !important; padding-inline-end: 58px; font-size: 1.15rem !important; font-weight: 800; letter-spacing: .5px; }
-.price-in span { position: absolute; inset-inline-end: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 700; font-size: .9rem; pointer-events: none; }
+.price-in input { margin-top: 0 !important; padding-left: 66px !important; padding-right: 14px !important; font-size: 1.15rem !important; font-weight: 800; letter-spacing: .5px; }
+.price-in span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 700; font-size: .9rem; pointer-events: none; }
 .price-prev { margin-top: 8px; font-size: .9rem; color: var(--muted); }
 .price-prev b { color: #4ade80; }
 .price-prev[hidden] { display: none; }
