@@ -20,13 +20,19 @@
   const CS_WA = typeof WHATSAPP !== "undefined" ? WHATSAPP : "201041322971"; // خدمة العملاء
   const MIN_PHOTOS = 3, MAX_PHOTOS = 8;
 
+  // طريقة العرض: commission = YJ يبيعلك (العمولة) / ad = تعرضه بنفسك بـ200 جنيه
+  let MODE = "";
+  const isAd = () => MODE === "ad";
+  let proof = { state: "none", id: "", url: "", at: 0 }; // سكرين التحويل (للإعلان بـ200 بس)
+  let phoneBlocked = ""; // رسالة لو الرقم عنده بايك بالعمولة عندنا (الـ200 للجداد بس)
+
   const val = (n) => { const el = form.elements[n]; if (!el) return ""; if (el instanceof RadioNodeList) return el.value; if (el.type === "checkbox") return el.checked; return el.value; };
   const txt = (n) => String(val(n) || "").trim();
 
   // ---------- قواعد التحقق (نفس رسايل السيرفر) ----------
   const RULES = {
     name: () => { const v = txt("name"); return v.length < 2 ? "اكتب اسمك." : v.length > 60 ? "الاسم طويل أوي." : /\d{3,}/.test(latin(v)) ? "اكتب اسمك من غير أرقام." : ""; },
-    phone: () => { const v = txt("phone"); if (!v) return "اكتب رقم موبايلك."; return /^01[0125]\d{8}$/.test(normPhone(v)) ? "" : "الرقم لازم يكون موبايل مصري: 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015."; },
+    phone: () => { const v = txt("phone"); if (!v) return "اكتب رقم موبايلك."; if (!/^01[0125]\d{8}$/.test(normPhone(v))) return "الرقم لازم يكون موبايل مصري: 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015."; return isAd() && phoneBlocked ? phoneBlocked : ""; },
     brand: () => { const v = txt("brand"); if (!v) return "اختار الماركة."; if (v === "other") { const o = txt("brand_other"); return o.length < 2 ? "اكتب اسم الماركة." : ""; } return ""; },
     model: () => { const v = txt("model"); return v.length < 2 ? "اكتب الموديل (مثال: Hornet 600)." : v.length > 40 ? "اسم الموديل طويل أوي — اكتبه باختصار." : ""; },
     type: () => (val("type") ? "" : "اختار نوع البايك."),
@@ -42,7 +48,10 @@
     city: () => { const v = txt("city"); return v.length < 2 ? "اكتب مكان المعاينة (المنطقة)." : v.length > 40 ? "اكتب المنطقة بس، من غير العنوان بالتفصيل." : ""; },
     price: () => { const p = priceK(txt("price")); return !Number.isFinite(p) ? "اكتب السعر النهائي بالأرقام." : p < 10 ? "السعر قليل أوي — اكتبه بالجنيه (مثال: 175000)." : p > 5000 ? "السعر كبير أوي — راجعه." : ""; },
     photos: () => { const ok = photos.filter((p) => p.state !== "err").length; return ok < MIN_PHOTOS ? (ok ? `ضيف ${MIN_PHOTOS - ok} ${MIN_PHOTOS - ok === 1 ? "صورة كمان" : "صور كمان"} — 3 على الأقل.` : "ارفع 3 صور على الأقل.") : ""; },
-    agree: () => (val("agree") ? "" : "لازم توافق على شروط النشر والعمولة."),
+    agree: () => (val("agree") ? "" : isAd() ? "لازم توافق على شروط الإعلان." : "لازم توافق على شروط النشر والعمولة."),
+    txn: () => (!isAd() ? "" : /^[A-Z0-9-]{4,40}$/.test(latin(txt("txn")).replace(/[\s\u200e\u200f]/g, "").toUpperCase()) ? "" : "اكتب رقم العملية من إنستاباي (أو آخر 4 أرقام منه)."),
+    proof: () => (!isAd() ? "" : proof.state === "done" || proof.state === "up" ? "" : proof.state === "err" ? "سكرين التحويل ما اترفعش — جرّب تاني." : "ارفع سكرين التحويل."),
+    show_phone: () => (!isAd() || val("show_phone") ? "" : "لازم توافق إن رقمك يظهر للمشترين — ده الإعلان نفسه."),
     hide_plate: () => {
       if (!val("hide_plate")) return "اختار تحب نخفي اللوحة ولا لأ.";
       const n = val("hide_plate") === "yes" ? photos.filter((p) => p.state === "plate").length : 0;
@@ -51,18 +60,21 @@
     extras: () => (txt("extras").length > 300 ? "التفاصيل طويلة — اختصرها لـ 300 حرف." : ""),
   };
   // الشيك ليست: كل سطر = مجموعة خانات
-  const CHECK = [
+  const CHECK_BASE = [
     ["اسمك", ["name"]], ["رقم الموبايل", ["phone"]], ["الماركة والموديل", ["brand", "model"]], ["نوع البايك", ["type"]],
     ["السنة والسعة", ["year", "cc"]], ["العداد", ["km"]], ["الرخصة", ["license"]], ["مرشوش ولا لأ", ["painted"]],
     ["حالل / مصاريف", ["opened", "opened_what", "needs", "needs_what"]], ["مكان المعاينة", ["city"]], ["السعر", ["price"]],
-    ["3 صور على الأقل", ["photos"]], ["إخفاء اللوحة", ["hide_plate"]], ["الموافقة", ["agree"]],
+    ["3 صور على الأقل", ["photos"]], ["إخفاء اللوحة", ["hide_plate"]],
   ];
+  let CHECK = [];
+  const buildCheck = () => { CHECK = isAd() ? [...CHECK_BASE, ["التحويل (200 جنيه)", ["txn", "proof"]], ["الموافقة", ["show_phone", "agree"]]] : [...CHECK_BASE, ["الموافقة", ["agree"]]]; };
+  buildCheck();
   const touched = new Set();
 
   function fieldEl(k) { return $(`.fld[data-k="${k}"]`, form); }
   function showErr(k, force) {
     const box = fieldEl(k);
-    if (!box || box.hidden) return "";
+    if (!box || box.hidden || box.closest("[hidden]")) return "";
     const msg = RULES[k] ? RULES[k]() : "";
     const show = msg && (force || touched.has(k));
     const p = $(`#e-${k}`);
@@ -87,7 +99,7 @@
     }).join("");
     const left = CHECK.length - done;
     $("#slTitle").textContent = left ? "كمّل البيانات" : "كله جاهز ✓";
-    $("#slSub").textContent = left ? `باقي ${left} ${left === 1 ? "حاجة" : left <= 10 ? "حاجات" : "حاجة"} من ${CHECK.length}` : "دوس «سجّل البايك وانشره»";
+    $("#slSub").textContent = left ? `باقي ${left} ${left === 1 ? "حاجة" : left <= 10 ? "حاجات" : "حاجة"} من ${CHECK.length}` : isAd() ? "دوس «ابعت الإعلان»" : "دوس «سجّل البايك وانشره»";
     const bar = $("#slBar"), c = 2 * Math.PI * 15.5;
     bar.style.strokeDasharray = `${c}`;
     bar.style.strokeDashoffset = `${c * (1 - done / CHECK.length)}`;
@@ -497,7 +509,13 @@
       focusField("photos");
       return;
     }
-    overlay(true, "بنسجّل بايكك…", "بنراجع البيانات والسعر", 75);
+    if (isAd()) {
+      if (proof.state === "done" && Date.now() - proof.at > 45 * 60 * 1000) await uploadProof(); // الرفع القديم ممكن يكون انتهى
+      const t0 = Date.now();
+      while (proof.state === "up" && Date.now() - t0 < 60000) { overlay(true, "بنرفع سكرين التحويل…", "", 65); await new Promise((r) => setTimeout(r, 300)); }
+      if (proof.state !== "done") { overlay(false); touched.add("proof"); showErr("proof", true); focusField("proof"); return; }
+    }
+    overlay(true, isAd() ? "بنبعت الإعلان…" : "بنسجّل بايكك…", "بنراجع البيانات", 75);
     const body = {
       name: txt("name"), phone: normPhone(txt("phone")), brand: txt("brand"), brand_other: txt("brand_other"), model: txt("model"),
       type: val("type"), year: txt("year"), cc: txt("cc"), km: txt("km"), price: txt("price"), license: val("license"), painted: val("painted"),
@@ -505,6 +523,7 @@
       extras: txt("extras"), photos: photos.filter((p) => p.state === "done").map((p) => p.id), agree: !!val("agree"),
       marketing_consent: !!val("marketing_consent"), website: txt("website"),
       hide_plate: val("hide_plate"), plates_blurred: photos.filter((p) => p.state === "done" && p.plate === "marked").length,
+      ...(isAd() ? { mode: "ad", txn: latin(txt("txn")).replace(/[\s\u200e\u200f]/g, "").toUpperCase(), proof: proof.id, show_phone: !!val("show_phone") } : {}),
     };
     let r, j = {};
     try {
@@ -523,7 +542,14 @@
     }
     if (j.code === "photos_expired" && !retried) {
       photos.forEach((p) => { if (p.state === "done") p.state = "queued"; });
+      if (isAd() && proof.blob) await uploadProof();
       return submit(true);
+    }
+    if (j.code === "commission_seller") {
+      overlay(false);
+      phoneBlocked = j.error; lastChecked = normPhone(txt("phone"));
+      touched.add("phone"); showErr("phone", true); renderChecklist(); focusField("phone");
+      return;
     }
     overlay(false);
     if (j.errors) {
@@ -548,19 +574,22 @@
   function success(j, b) {
     try { localStorage.removeItem(DKEY); } catch (e) { /* مش مهم */ }
     const code = j.code;
-    const live = j.status === "published";
+    const ad = b.mode === "ad";
+    const live = !ad && j.status === "published";
     const brand = b.brand === "other" ? b.brand_other : b.brand;
     const priceK_ = priceK(b.price);
     const first = b.name.split(/\s+/)[0];
     const ref = `YJ-${code}-${Date.now().toString(36).slice(-4).toUpperCase()}`;
-    const waMsg = `السلام عليكم، سجّلت بايك على الموقع — كود #${code} (${brand} ${b.model} ${b.year}). رقم الإيصال: ${ref}`;
+    const waMsg = ad
+      ? `السلام عليكم، بعت إعلان بـ200 جنيه — كود #${code} (${brand} ${b.model} ${b.year}). رقم العملية: ${b.txn}. رقم الإيصال: ${ref}`
+      : `السلام عليكم، سجّلت بايك على الموقع — كود #${code} (${brand} ${b.model} ${b.year}). رقم الإيصال: ${ref}`;
     const wa = `https://wa.me/${CS_WA}?text=${encodeURIComponent(waMsg)}`;
     const done = $("#sellDone");
     done.innerHTML = `
       <article class="cert" tabindex="-1" aria-labelledby="certH">
         <header class="cert-band">
           <span class="cert-logo" dir="ltr"><span class="logo-mark">YJ</span><span>MOTORCYCLES</span></span>
-          <span class="cert-doc">إيصال استلام إعلان</span>
+          <span class="cert-doc">${ad ? "إيصال طلب إعلان (200 جنيه)" : "إيصال استلام إعلان"}</span>
         </header>
         <div class="cert-body">
           <div class="cert-seal ${live ? "" : "is-review"}" aria-hidden="true">
@@ -572,9 +601,9 @@
               ${live ? `<path d="M44 61l11 11 22-24" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>` : `<circle cx="60" cy="60" r="16" fill="none" stroke="#fff" stroke-width="5"/><path d="M60 51v10l7 5" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`}
             </svg>
           </div>
-          <p class="cert-kicker">${live ? "اتسجّل واتأكد" : "اتسجّل — قيد المراجعة"}</p>
-          <h2 id="certH">استلمنا بايكك يا ${E(first)}</h2>
-          <p class="cert-sub">${live ? "الإعلان بيظهر على الموقع خلال دقايق، بنفس الكود ده." : "السعر بعيد شوية عن إعلانات نفس الموديل، فهيتراجع من فريق YJ قبل النشر. عادةً في نفس اليوم، وهنكلمك لو محتاجين نعدّل حاجة."}</p>
+          <p class="cert-kicker">${ad ? "مستني تأكيد التحويل" : live ? "اتسجّل واتأكد" : "اتسجّل — قيد المراجعة"}</p>
+          <h2 id="certH">${ad ? "استلمنا طلب إعلانك" : "استلمنا بايكك"} يا ${E(first)}</h2>
+          <p class="cert-sub">${ad ? "هنتأكد إن الـ200 جنيه وصلت، وبعدها بننشر البايك برقمك وبفيديو على تيك توك خلال 48 ساعة. لو ما اتنشرش خلال 48 ساعة من تأكيد التحويل، الـ200 بترجعلك كاملة." : live ? "الإعلان بيظهر على الموقع خلال دقايق، بنفس الكود ده." : "السعر بعيد شوية عن إعلانات نفس الموديل، فهيتراجع من فريق YJ قبل النشر. عادةً في نفس اليوم، وهنكلمك لو محتاجين نعدّل حاجة."}</p>
           <div class="cert-code">
             <small>كود البايك</small>
             <b dir="ltr">#${E(code)}</b>
@@ -586,17 +615,23 @@
             <div><dt>المعاينة</dt><dd>${E(b.city)}</dd></div>
             <div><dt>الصور</dt><dd>${b.photos.length} صور</dd></div>
             <div><dt>التاريخ</dt><dd>${stamp(new Date())}</dd></div>
-            <div><dt>الحالة</dt><dd class="${live ? "st-live" : "st-review"}"><i></i>${live ? "اتنشر" : "قيد المراجعة"}</dd></div>
+            ${ad ? `<div><dt>رقم العملية</dt><dd dir="ltr">${E(b.txn)}</dd></div>` : ""}
+            <div><dt>الحالة</dt><dd class="${live ? "st-live" : "st-review"}"><i></i>${ad ? "مستني تأكيد التحويل" : live ? "اتنشر" : "قيد المراجعة"}</dd></div>
           </dl>
           <div class="cert-fee">
             <span class="cf-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
-            <div><b>العمولة: 5,000 جنيه بس</b><span>بتتدفع <u>بعد ما البايك يتباع</u>. مفيش أي مبلغ مقدم، ولا رسوم نشر.</span></div>
+            ${ad ? `<div><b>إعلان: 200 جنيه، ومفيش عمولة</b><span>المشترين هيكلموك إنت على رقمك، والاتفاق بينك وبينهم. إحنا بنعلن عن البايك ومش بنضمن إنه يتباع.</span></div>`
+              : `<div><b>العمولة: 5,000 جنيه بس</b><span>بتتدفع <u>بعد ما البايك يتباع</u>. مفيش أي مبلغ مقدم، ولا رسوم نشر.</span></div>`}
           </div>
           <ol class="cert-steps">
-            <li><b>الإعلان</b> بيظهر بالكود #${E(code)}</li>
+            ${ad ? `<li><b>بنتأكد</b> إن التحويل وصل</li>
+            <li><b>بننزّل الفيديو</b> على تيك توك YJ</li>
+            <li><b>البايك بيظهر برقمك</b> والمشترين بيكلموك</li>`
+              : `<li><b>الإعلان</b> بيظهر بالكود #${E(code)}</li>
             <li><b>المشترين</b> بيكلمونا وإحنا بنفرزهم</li>
-            <li><b>بنكلمك</b> نرتّب المعاينة</li>
+            <li><b>بنكلمك</b> نرتّب المعاينة</li>`}
           </ol>
+          ${ad ? `<p class="cert-tip">عندك فيديو للبايك؟ ابعتهولنا على واتساب بالكود #${E(code)} ونستخدمه في الفيديو.</p>` : ""}
           <div class="cert-actions">
             ${live ? `<a class="btn btn-primary" href="/b/${E(code)}">شوف إعلانك</a>` : ""}
             <a class="btn btn-wa" href="${E(wa)}" target="_blank" rel="noopener">
@@ -610,6 +645,8 @@
       <button type="button" class="sd-edit" id="sellAgain">سجّل بايك تاني</button>`;
     form.hidden = true;
     $("#sl").hidden = true;
+    $("#modeSec").hidden = true;
+    $("#modeBar").hidden = true;
     done.hidden = false;
     document.querySelector(".sell2").classList.add("is-done");
     window.scrollTo({ top: Math.max(0, done.getBoundingClientRect().top + window.scrollY - 90), behavior: "smooth" });
@@ -630,7 +667,93 @@
     return "M" + pts.join("L") + "Z";
   }
 
+  // ---------- طريقة العرض: الاختيارين ----------
+  const MODE_NAMES = { commission: "YJ يبيعلك البايك (عمولة 5,000 بعد البيع)", ad: "تعرضه بنفسك (200 جنيه)" };
+  function setMode(m, scroll) {
+    MODE = m === "ad" ? "ad" : m === "commission" ? "commission" : "";
+    $$(".mode-card").forEach((c) => { const on = c.dataset.mode === MODE; c.classList.toggle("on", on); c.setAttribute("aria-checked", String(on)); });
+    $$("[data-mode]", document).forEach((el) => { if (el.classList.contains("mode-card")) return; el.hidden = !MODE || el.dataset.mode !== MODE; });
+    $("#sellSec").hidden = !MODE;
+    $("#modeSec").classList.toggle("picked", !!MODE);
+    if (MODE) $("#modeName").textContent = MODE_NAMES[MODE];
+    $("#confirmN").textContent = isAd() ? "7" : "6";
+    buildCheck();
+    try { const u = new URL(location.href); if (MODE) u.searchParams.set("mode", MODE); else u.searchParams.delete("mode"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) { /* مش مهم */ }
+    if (isAd()) checkPhone();
+    $$(".fld", form).forEach((b) => { const k = b.dataset.k; if (k && touched.has(k)) showErr(k); });
+    renderChecklist();
+    if (scroll && MODE) setTimeout(() => { const t = $("#sellSec").getBoundingClientRect().top + window.scrollY - 76; window.scrollTo({ top: t, behavior: "smooth" }); }, 30);
+  }
+  $$(".mode-card").forEach((c) => (c.onclick = () => setMode(c.dataset.mode, true)));
+  $("#modeChange").onclick = () => { setMode(""); $("#modeSec").scrollIntoView({ behavior: "smooth", block: "start" }); };
+
+  // الـ200 للناس الجديدة بس: بنسأل السيرفر أول ما الرقم يكمل (قبل ما يتعب ويملا كل حاجة)
+  let lastChecked = "";
+  async function checkPhone() {
+    const ph = normPhone(txt("phone"));
+    if (!isAd() || !/^01[0125]\d{8}$/.test(ph) || ph === lastChecked) return;
+    lastChecked = ph;
+    try {
+      const r = await fetch("/api/sell?step=check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone: ph }) });
+      const j = await r.json().catch(() => ({}));
+      phoneBlocked = j && j.ok && j.allowed === false ? j.error || "الرقم ده عندنا ببايك بالعمولة — كلّمنا على واتساب." : "";
+    } catch (e) { phoneBlocked = ""; }
+    if (phoneBlocked) touched.add("phone");
+    showErr("phone"); renderChecklist();
+  }
+  form.elements.phone.addEventListener("input", () => { if (normPhone(txt("phone")) !== lastChecked) phoneBlocked = ""; });
+  form.elements.phone.addEventListener("change", checkPhone);
+  form.elements.phone.addEventListener("focusout", checkPhone);
+
+  // رقم إنستاباي: نسخ
+  $("#payCopy").onclick = async () => {
+    try { await navigator.clipboard.writeText($("#payNum").textContent.trim()); $("#payCopy").textContent = "اتنسخ ✓"; }
+    catch (e) { $("#payCopy").textContent = "انسخه بإيدك"; }
+    setTimeout(() => { $("#payCopy").textContent = "نسخ الرقم"; }, 2000);
+  };
+
+  // سكرين التحويل: بيتصغّر ويترفع زي صور البايك (JPEG من غير بيانات مخفية)
+  function renderProof() {
+    const box = $("#proofBox");
+    $$(".proof-thumb", box).forEach((x) => x.remove());
+    $("#proofAdd").hidden = proof.state !== "none" && proof.state !== "err";
+    if (proof.state === "none") return;
+    const t = document.createElement("div");
+    t.className = "proof-thumb " + proof.state;
+    t.innerHTML = `${proof.url ? `<img src="${E(proof.url)}" alt="سكرين التحويل" />` : ""}<span>${proof.state === "up" ? "بيترفع…" : proof.state === "done" ? "اترفع ✓" : E(proof.msg || "ما اترفعش")}</span>${proof.state !== "up" ? `<button type="button" class="btn btn-ghost" id="proofRedo">${proof.state === "err" ? "جرّب تاني" : "غيّر الصورة"}</button>` : ""}`;
+    box.appendChild(t);
+    const redo = $("#proofRedo");
+    if (redo) redo.onclick = () => { if (proof.state === "err" && proof.blob) return uploadProof(); $("#proofInput").click(); };
+  }
+  async function uploadProof() {
+    proof.state = "up"; proof.msg = ""; renderProof(); showErr("proof"); renderChecklist();
+    const tok = (proof.tok = (proof.tok || 0) + 1);
+    let ok = false, msg = "";
+    try {
+      const data = await b64(proof.blob);
+      const r = await fetch("/api/sell?step=photo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ok && j.id) { proof.id = j.id; ok = true; } else msg = j.error || "ما اترفعش";
+    } catch (e) { msg = "النت فصل"; }
+    if (proof.tok !== tok) return false;
+    proof.state = ok ? "done" : "err"; proof.msg = msg; if (ok) proof.at = Date.now();
+    touched.add("proof"); renderProof(); showErr("proof"); renderChecklist();
+    return ok;
+  }
+  $("#proofInput").addEventListener("change", async (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    try {
+      const c = await compress(f, 1600);
+      if (proof.url) URL.revokeObjectURL(proof.url);
+      proof = { state: "up", id: "", blob: c.blob, url: URL.createObjectURL(c.blob), at: 0 };
+    } catch (err) { proof = { state: "err", msg: err && err.small ? "الصورة صغيرة أوي — خد سكرين شوت كامل." : "مقدرناش نقرا الصورة — جرّب سكرين شوت تاني." }; touched.add("proof"); renderProof(); showErr("proof"); return renderChecklist(); }
+    uploadProof();
+  });
+
   // ---------- بداية ----------
+  setMode(new URLSearchParams(location.search).get("mode") || "");
   loadDraft();
   conditional();
   $("#plateHint").hidden = !hidePlate();

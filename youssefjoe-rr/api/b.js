@@ -134,6 +134,9 @@ li{display:flex;gap:8px}li::before{content:"✓";color:#22c55e;font-weight:900}
 .rep{display:block;margin-top:18px;border:1px solid rgba(255,255,255,.08);border-radius:12px;overflow:hidden;background:#111115}
 .rep img{display:block;width:100%;height:auto}
 .rep span{display:block;padding:6px 10px;font-size:.875rem;color:#9d9dab}
+.chips .adb{color:#fcd34d;border-color:rgba(240,180,41,.45);font-weight:800}
+.tt{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:16px;padding:12px;border:1px solid rgba(255,255,255,.14);border-radius:12px;font-weight:700}.tt svg{width:18px;height:18px}
+.cta button.wa{border:0;font:inherit;cursor:pointer}.cta .nums{flex:1;max-width:320px;display:flex;gap:8px}.cta .nums a{flex:1;text-align:center;border-radius:12px;padding:12px 8px;font-weight:800}.cta .nums .w{background:#25d366;color:#06220f}.cta .nums .c{background:#fff;color:#0a0a0c}
 .more{display:block;text-align:center;margin:22px 0 8px;padding:12px;border:1px solid rgba(255,255,255,.14);border-radius:12px;font-weight:700}
 .cta{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(12,12,15,.96);border-top:1px solid rgba(255,255,255,.08)}
 .cta b{font-size:1.3rem;font-weight:900;white-space:nowrap}.cta small{color:#9d9dab;font-size:.875rem}
@@ -151,6 +154,7 @@ li{display:flex;gap:8px}li::before{content:"✓";color:#22c55e;font-weight:900}
   <div class="price">${fmt(price)} <small>ألف ج.م</small></div>
   <div class="chips">
     ${report ? `<span class="insp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>مكشوف عليه${has(b.inspected) ? ` · <bdi dir="ltr">${esc(b.inspected)}</bdi>` : ""}</span>` : ""}
+    ${b.ad ? `<span class="adb">كلّم صاحبه مباشرة</span>` : ""}
     ${lic ? `<span class="${lic[0]}">${lic[1]}</span>` : ""}
     ${b.needs ? `<span class="money">محتاج مصاريف: ${esc(b.needs)}</span>` : ""}
     ${b.status === "reserved" ? "<span>محجوز</span>" : b.status === "sold" ? "<span>اتباع</span>" : ""}
@@ -163,8 +167,28 @@ li{display:flex;gap:8px}li::before{content:"✓";color:#22c55e;font-weight:900}
   <h2>المميزات والعيوب</h2>
   <ul>${(b.features || []).map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
   ${report ? `<a class="rep" href="${esc(report)}" target="_blank" rel="noopener"><img src="${esc(report)}" alt="تقرير الفحص — كود ${b.code}" loading="lazy" /><span>تقرير الفحص — اضغط للتكبير</span></a>` : ""}
+  ${b.ad && b.tiktok ? `<a class="tt" href="${esc(b.tiktok)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.6 6.7a4.8 4.8 0 0 1-3.8-4.2V2h-3.4v13.7a2.9 2.9 0 1 1-2-2.8V9.4a6.3 6.3 0 1 0 5.4 6.3V8.7a8.2 8.2 0 0 0 4.8 1.5V6.8z"/></svg>شوف فيديو البايك على تيك توك</a>` : ""}
   <a class="more" href="${SITE}/bikes">شوف كل البايكات</a>
 </main>
-<div class="cta"><div><b>${fmt(price)}</b> <small>ألف ج.م</small></div><a class="wa" href="${esc(wa)}" target="_blank" rel="noopener">اسأل عن البايك ده على واتساب</a></div>
+${b.ad ? `<div class="cta" id="cta"><div><b>${fmt(price)}</b> <small>ألف ج.م</small></div><button type="button" class="wa" id="rv">اظهر رقم صاحب البايك</button></div>
+<script>
+(function () {
+  var btn = document.getElementById("rv"), code = ${Number(b.code)}, ttl = ${JSON.stringify(name).replace(/</g, "\\u003c")};
+  btn.onclick = function () {
+    btn.disabled = true; btn.textContent = "ثانية…";
+    fetch("/api/ad?op=reveal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: code }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.ok || !/^01\\d{9}$/.test(j.phone)) throw new Error((j && j.error) || "x");
+        var wa = "https://wa.me/" + j.wa + "?text=" + encodeURIComponent("السلام عليكم، شفت بايكك على موقع YJ — كود #" + code + " (" + ttl + "). لسه متاح؟");
+        var box = document.createElement("div"); box.className = "nums";
+        box.innerHTML = '<a class="w" target="_blank" rel="noopener">واتساب</a><a class="c">اتصال ' + j.phone + '</a>';
+        box.children[0].href = wa; box.children[1].href = "tel:" + j.phone;
+        btn.replaceWith(box);
+      })
+      .catch(function (e) { btn.disabled = false; btn.textContent = e.message && e.message !== "x" ? e.message : "جرّب تاني"; });
+  };
+})();
+</script>` : `<div class="cta"><div><b>${fmt(price)}</b> <small>ألف ج.م</small></div><a class="wa" href="${esc(wa)}" target="_blank" rel="noopener">اسأل عن البايك ده على واتساب</a></div>`}
 </body></html>`);
 };

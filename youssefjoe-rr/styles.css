@@ -2238,3 +2238,94 @@ body[data-page="bikes"] .page-head { padding: 30px 0 8px; }
   .gc-more .gm-q { color: #f3c3c8; }
 }
 @media (max-height: 640px) and (max-width: 899px) { .gc-more.open { margin-top: -8px; } }
+
+/* ===== /sell: اختيار طريقة العرض (YJ يبيعلك / تعرضه بنفسك بـ200) ===== */
+.mode-sec { padding-top: 4px !important; padding-bottom: 18px !important; }
+.mode-sec[hidden] { display: none !important; }
+.mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 980px; margin: 0 auto; }
+@media (max-width: 760px) { .mode-grid { grid-template-columns: 1fr; } }
+.mode-card { position: relative; display: flex; flex-direction: column; gap: 14px; text-align: start; padding: 20px; border-radius: 22px; border: 1.5px solid var(--line); background: linear-gradient(180deg, #19191f, var(--card)); color: var(--text); font: inherit; cursor: pointer; transition: border-color .2s, transform .15s, box-shadow .2s; -webkit-tap-highlight-color: transparent; }
+.mode-card:hover { border-color: rgba(255,255,255,.22); }
+.mode-card:active { transform: scale(.99); }
+.mode-card.on { border-color: #4ade80; box-shadow: 0 18px 44px -24px rgba(34,197,94,.7); }
+.mode-card.ad.on { border-color: var(--gold); box-shadow: 0 18px 44px -24px rgba(240,180,41,.7); }
+.mc-top { display: flex; align-items: center; gap: 12px; }
+.mode-card .mc-ico { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; color: #4ade80; background: rgba(34,197,94,.12); border: 1px solid rgba(34,197,94,.3); }
+.mode-card.ad .mc-ico { color: var(--gold); background: rgba(240,180,41,.12); border-color: rgba(240,180,41,.35); }
+.mode-card .mc-ico svg { width: 24px; height: 24px; }
+.mc-h { display: grid; gap: 1px; }
+.mc-h b { font-size: 1.15rem; font-weight: 900; line-height: 1.35; }
+.mc-h small { color: var(--muted); font-size: .9rem; font-weight: 600; }
+.mc-price { display: flex; align-items: flex-end; gap: 8px; line-height: 1; }
+.mc-price > b { font-size: 2.6rem; font-weight: 900; letter-spacing: -.02em; }
+.mc-price > span { display: grid; gap: 3px; padding-bottom: 5px; font-weight: 800; color: var(--muted); }
+.mc-price small { font-size: .85rem; font-weight: 700; color: #4ade80; }
+.mode-card.ad .mc-price small { color: var(--gold); }
+.mc-list { display: grid; gap: 7px; }
+.mc-list span { position: relative; padding-inline-start: 26px; font-size: .95rem; line-height: 1.5; color: #dcdce4; }
+.mc-list span::before { position: absolute; inset-inline-start: 0; top: 1px; width: 19px; height: 19px; display: grid; place-items: center; border-radius: 50%; font-size: .72rem; font-weight: 900; }
+.mc-list .ok::before { content: "✓"; background: rgba(34,197,94,.16); color: #4ade80; }
+.mc-list .no::before { content: "×"; background: rgba(255,255,255,.08); color: var(--muted); font-size: .95rem; }
+.mc-list .no { color: var(--muted); }
+.mc-fit { font-size: .88rem; color: var(--muted); padding-top: 10px; border-top: 1px solid var(--line); }
+.mc-go { display: flex; align-items: center; justify-content: center; min-height: 50px; border-radius: 14px; font-weight: 900; font-size: 1.02rem; background: rgba(255,255,255,.06); border: 1px solid var(--line); margin-top: auto; }
+.mode-card.on .mc-go { background: #22c55e; color: #052e16; border-color: transparent; }
+.mode-card.ad.on .mc-go { background: var(--gold); color: #1a1203; }
+.mode-card.on .mc-go::before { content: "✓ "; white-space: pre; }
+.mode-proof { max-width: 980px; margin: 14px auto 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.mode-proof > * { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.04); border: 1px solid var(--line); font-size: .9rem; color: var(--muted); font-weight: 600; }
+.mode-proof b { color: var(--text); font-weight: 900; }
+.mode-proof a:hover { border-color: rgba(255,255,255,.25); color: var(--text); }
+.mode-fine { max-width: 980px; margin: 10px auto 0; text-align: center; color: var(--muted); font-size: .875rem; }
+.mode-sec.picked .mode-proof, .mode-sec.picked .mode-fine { display: none; }
+@media (max-width: 760px) { .mode-sec.picked .mode-card:not(.on) { display: none; } }
+.mode-bar-wrap { max-width: 980px; }
+.mode-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--line); font-size: .92rem; color: var(--muted); }
+.mode-bar b { color: var(--text); }
+.mode-bar[hidden] { display: none; }
+.mode-bar button { flex: none; min-height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-weight: 800; font-size: .9rem; cursor: pointer; }
+.sell-sec[hidden], .fs[hidden], .s-note[hidden], .sl-trust[hidden], .fh[hidden] { display: none !important; }
+/* الدفع */
+.fs-pay { border-color: rgba(240,180,41,.35) !important; }
+.pay-box { padding: 14px; border-radius: 14px; background: rgba(240,180,41,.07); border: 1px solid rgba(240,180,41,.3); margin-bottom: 14px; }
+.pay-box > p { margin: 0; }
+.pay-num { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
+.pay-num b { font-size: 1.45rem; font-weight: 900; letter-spacing: .04em; }
+.pay-num .btn { flex: none; min-height: 40px; padding: 0 14px; font-size: .9rem; color: var(--text); }
+.proof-box .proof-add { min-height: 96px; border-color: rgba(240,180,41,.5); background: rgba(240,180,41,.05); }
+.proof-box .proof-add svg { color: var(--gold); }
+.proof-thumb { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 10px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.03); }
+.proof-thumb img { width: 64px; height: 84px; object-fit: cover; border-radius: 10px; flex: none; }
+.proof-thumb span { flex: 1; font-weight: 800; font-size: .92rem; }
+.proof-thumb.done span { color: #4ade80; }
+.proof-thumb.err span { color: #f87171; }
+.proof-thumb .btn { flex: none; min-height: 40px; padding: 0 12px; font-size: .88rem; }
+.cert-tip { margin: 4px 0 0; font-size: .9rem; color: var(--muted); text-align: center; }
+
+/* ===== «إعلان 200»: كلّم صاحب البايك مباشرة ===== */
+.pill-ad { position: absolute; bottom: 12px; inset-inline-end: 12px; top: auto; background: rgba(40,28,4,.85); color: #fcd34d; border: 1px solid rgba(240,180,41,.5); font-weight: 800; }
+.ad-box { display: grid; gap: 10px; margin-top: 14px; padding: 14px; border-radius: 16px; background: rgba(240,180,41,.07); border: 1px solid rgba(240,180,41,.35); }
+.ad-h b { display: block; font-weight: 900; font-size: 1.05rem; }
+.ad-h small { color: var(--muted); font-size: .9rem; }
+.ad-box .ad-reveal { width: 100%; min-height: 52px; font-size: 1.02rem; }
+.ad-nums { display: grid; gap: 8px; }
+.ad-num { display: block; text-align: center; font-size: 1.6rem; font-weight: 900; letter-spacing: .04em; padding: 6px; color: var(--text); }
+.ad-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ad-btns .btn, .ad-nums.compact .btn { justify-content: center; min-height: 48px; }
+.btn-call { background: #fff; color: #0a0a0c; }
+.btn-call:hover { filter: brightness(.94); }
+.ad-tt { justify-content: center; min-height: 46px; color: var(--text); gap: 8px; }
+.ad-tt svg { width: 18px; height: 18px; }
+.ad-nums.compact { display: flex; gap: 8px; flex: 1; max-width: 320px; }
+.ad-nums.compact .btn { flex: 1; padding: 0 10px; }
+.modal-cta .ad-reveal { flex: 1; max-width: 320px; justify-content: center; }
+/* /sell: نصايح علشان البايك يتباع أسرع */
+.tips { margin: 0 0 18px; padding: 16px; border-radius: 18px; background: linear-gradient(180deg, rgba(240,180,41,.08), rgba(240,180,41,.02)); border: 1px solid rgba(240,180,41,.3); }
+.tips h2 { margin: 0 0 12px; font-size: 1.08rem; font-weight: 900; }
+.tips ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.tips li { display: flex; gap: 12px; align-items: flex-start; }
+.tips li[hidden] { display: none; }
+.tips .ti-ic { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; color: var(--gold); background: rgba(240,180,41,.12); }
+.tips .ti-ic svg { width: 20px; height: 20px; }
+.tips b { display: block; font-weight: 900; line-height: 1.4; }
+.tips small { display: block; color: var(--muted); font-size: .9rem; line-height: 1.6; }

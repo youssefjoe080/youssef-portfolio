@@ -2,7 +2,10 @@
 //   POST /api/sell?step=photo  { data: "<base64 jpeg>" }      → رفع صورة لـ Notion → { ok, id }
 //   POST /api/sell             { name, phone, ..., photos:[ids] } → تحقق كامل + صف جديد في الـ CRM → { ok, code, status }
 // status = "published" (بينزل على الموقع خلال أقل من دقيقة) أو "review" (السعر بعيد عن السوق → مستني مراجعة).
-const { notion, dataSourceId, uploadImage, getUpload, notifyOwner, plain, richText, P, SITE } = require("./_lib/notion");
+// mode: "ad" = «اعرضه بنفسك بـ200 جنيه»: رقم العملية + صورة التحويل، ومش بينزل أبدًا غير لما يوسف يتأكد من التحويل
+//   ويغيّر «الموقع» لـ منشور. الاختيار ده للناس الجديدة بس (أي رقم عنده بايك بالعمولة عندنا بيترفض).
+//   POST /api/sell?step=check { phone } → { ok, allowed } (علشان البياع يعرف من الأول قبل ما يملا كل حاجة)
+const { notion, dataSourceId, uploadImage, getUpload, notifyOwner, plain, richText, P, SITE, KIND } = require("./_lib/notion");
 const L = require("./_lib/listing");
 const { getLive, invalidate } = require("./_lib/live");
 
@@ -72,7 +75,7 @@ const titleOf = (v) => {
   const m = v.model;
   return (m.toLowerCase().includes(v.brand.toLowerCase()) ? `${m} ${v.year}` : `${v.brand} ${m} ${v.year}`).slice(0, 120);
 };
-function notesOf(v, pub, check, code) {
+function notesOf(v, pub, check, code, ad) {
   const lines = [
     `- الاسم: ${v.name}`,
     `- النوع: ${v.brand} ${v.model} (${v.cc}cc — ${L.TYPES[v.type]})`,
@@ -89,7 +92,8 @@ function notesOf(v, pub, check, code) {
     `- موافق أستلم عروض على واتساب: ${v.consent ? "أيوه" : "لأ"}`,
     `- السعر على الموقع: ${pub.price} ألف (نفس سعر البياع)`,
     check.basis === "no-comps" ? "- فحص السعر: مفيش إعلانات مشابهة للمقارنة" : `- فحص السعر: متوسط ${check.n} إعلان مشابه ${check.median} ألف — الفرق ${check.diffPct > 0 ? "+" : ""}${check.diffPct}%${check.ok ? "" : " ⚠️ محتاج مراجعة"}`,
-    "- العمولة: 5000 جنيه بعد البيع",
+    ad ? "- نوع العرض: إعلان 200 جنيه — رقمه بيظهر للمشترين، ومفيش عمولة (YJ إعلان مش وسيط)" : "- العمولة: 5000 جنيه بعد البيع",
+    ad ? `- رقم التحويل: ${ad.txn}` : null,
     "- اتسجل من فورم «بيع بايكك» على الموقع",
     code ? `Code: ${code}` : null,
   ];
@@ -106,6 +110,31 @@ async function recentByPhone(ds, phone) {
   return r.results || [];
 }
 
+// صاحب بايك بالعمولة عندنا (بأي حالة)؟ → اختيار الـ200 مش متاح له
+async function commissionSeller(ds, phone) {
+  const tail = String(phone).replace(/\D/g, "").slice(-10);
+  const r = await notion(`/data_sources/${ds}/query`, "POST", { filter: { property: P.phone, phone_number: { contains: tail } }, page_size: 25 }, { timeout: 6000 });
+  return (r.results || []).some((pg) => {
+    const pr = pg.properties || {};
+    const kind = pr[P.kind] && pr[P.kind].select && pr[P.kind].select.name;
+    const sec = plain(pr[P.section] && pr[P.section].rich_text);
+    return kind !== KIND.ad && /صاحب موتوسيكل/.test(sec);
+  });
+}
+const COMMISSION_MSG = "الرقم ده عندنا ببايك معروض بالعمولة، فاختيار الـ200 جنيه مش متاح له. كلّمنا على واتساب ونكمّل معاك بالعمولة.";
+
+async function handleCheck(req, res) {
+  if (throttled("c:" + ipOf(req), 15, 60 * 60 * 1000)) return fail(res, 429, "محاولات كتير — استنى شوية.");
+  const b = parseBody(req);
+  const phone = L.normalizePhone ? L.normalizePhone(b && b.phone) : String((b && b.phone) || "").replace(/\D/g, "");
+  if (!/^01[0125]\d{8}$/.test(phone)) return send(res, 200, { ok: true, allowed: true }); // الفورم هيقول الرقم غلط
+  try {
+    const ds = await dataSourceId();
+    if (await commissionSeller(ds, phone)) return send(res, 200, { ok: true, allowed: false, error: COMMISSION_MSG });
+  } catch (e) { console.warn("[sell] check skipped", e.message); }
+  return send(res, 200, { ok: true, allowed: true });
+}
+
 async function handleSubmit(req, res) {
   const len = Number(req.headers["content-length"] || 0);
   if (len > MAX_SUBMIT) return fail(res, 413, "البيانات كبيرة أوي.");
@@ -113,8 +142,20 @@ async function handleSubmit(req, res) {
   if (!b) return fail(res, 400, "البيانات مش سليمة.");
   if (b.website) return send(res, 200, { ok: true, code: 0, status: "review" }); // honeypot
 
+  const isAd = b.mode === "ad";
   const chk = L.validate(b);
-  if (!chk.ok) return send(res, 422, { ok: false, errors: chk.errors });
+  let ad = null;
+  if (isAd) {
+    const errs = chk.ok ? {} : { ...chk.errors };
+    if (errs.agree) errs.agree = "لازم توافق على شروط الإعلان.";
+    const txn = String(b.txn || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[\s\u200e\u200f]/g, "").toUpperCase();
+    if (!/^[A-Z0-9-]{4,40}$/.test(txn)) errs.txn = "اكتب رقم العملية من إنستاباي (أو آخر 4 أرقام منه).";
+    const proof = typeof b.proof === "string" && /^[0-9a-f-]{32,36}$/i.test(b.proof) ? b.proof : "";
+    if (!proof) errs.proof = "ارفع سكرين التحويل.";
+    if (b.show_phone !== true) errs.show_phone = "لازم توافق إن رقمك يظهر للمشترين — ده الإعلان نفسه.";
+    if (Object.keys(errs).length) return send(res, 422, { ok: false, errors: errs });
+    ad = { txn, proof };
+  } else if (!chk.ok) return send(res, 422, { ok: false, errors: chk.errors });
   const v = chk.v;
   const test = v.phone === TEST_PHONE;
   // بنعدّ بس الطلبات السليمة (شبكات الموبايل في مصر بتشارك نفس الـ IP بين ناس كتير)
@@ -138,9 +179,15 @@ async function handleSubmit(req, res) {
     if (!test && mine.length >= PER_PHONE_DAY) return send(res, 429, { ok: false, error: "سجلت 3 بايكات النهارده من نفس الرقم — كلمنا على واتساب لو عندك بايكات تانية." });
   } catch (e) { console.warn("[sell] recent lookup skipped", e.message); }
 
+  // الـ200 للناس الجديدة بس
+  if (ad && !test) {
+    try { if (await commissionSeller(ds, v.phone)) return send(res, 409, { ok: false, code: "commission_seller", error: COMMISSION_MSG }); }
+    catch (e) { console.error("[sell] commission check", e.message); return fail(res, 502); }
+  }
+
   // الصور: لازم تكون اترفعت فعلاً على Notion وصور JPG — مش مجرد IDs
   try {
-    const ups = await Promise.all(v.photos.map((id) => getUpload(id).catch(() => null)));
+    const ups = await Promise.all([...v.photos, ...(ad ? [ad.proof] : [])].map((id) => getUpload(id).catch(() => null)));
     const bad = ups.some((u) => !u || u.status !== "uploaded" || !/^image\/jpe?g$/.test(String(u.content_type || "")));
     if (bad) return send(res, 422, { ok: false, code: "photos_expired", errors: { photos: "الصور محتاجة تترفع تاني — ثانية واحدة." } });
   } catch (e) { return fail(res, 502); }
@@ -150,23 +197,30 @@ async function handleSubmit(req, res) {
   let live = [];
   try { live = await getLive(); } catch (e) { live = []; }
   const check = L.priceCheck(pub, [...STATIC, ...live]);
-  const status = check.ok ? "published" : "review";
-  const site = test ? SITE.hidden : check.ok ? SITE.live : SITE.review;
+  // الإعلان المدفوع: دايمًا «مراجعة» لحد ما يوسف يتأكد إن الـ200 وصلت (الدفع قبل النشر)
+  const status = ad ? "review" : check.ok ? "published" : "review";
+  const site = test ? SITE.hidden : ad ? SITE.review : check.ok ? SITE.live : SITE.review;
 
   const props = {
     [P.title]: { title: [{ type: "text", text: { content: title } }] },
     [P.phone]: { phone_number: v.phone },
-    [P.section]: richText(test ? "اختبار" : "صاحب موتوسيكل"),
+    [P.section]: richText(test ? "اختبار" : ad ? "صاحب موتوسيكل — إعلان 200" : "صاحب موتوسيكل"),
     [P.source]: richText("ويب — فورم بيع بايكك"),
     [P.status]: { select: { name: site === SITE.live ? "متاح بالمخزون" : "جديد" } },
     [P.site]: { select: { name: site } },
     [P.siteData]: richText(JSON.stringify(pub)),
     [P.sitePrice]: richText(String(pub.price)),
     [P.photos]: { files: v.photos.map((id, i) => ({ type: "file_upload", file_upload: { id }, name: `photo-${i + 1}.jpg` })) },
-    [P.notes]: richText(notesOf(v, pub, check, null)),
+    [P.notes]: richText(notesOf(v, pub, check, null, ad)),
     [P.consent]: { checkbox: v.consent },
     ...(v.consent ? { [P.consentAt]: { date: { start: new Date().toISOString() } } } : {}),
-    ...(site === SITE.review ? { [P.next]: richText(`راجع السعر قبل النشر: ${pub.price} ألف على الموقع، ومتوسط ${check.n} إعلان مشابه ${check.median} ألف (${check.diffPct > 0 ? "+" : ""}${check.diffPct}%). لو تمام غيّر «الموقع» لـ منشور.`) } : {}),
+    ...(ad ? {
+      [P.kind]: { select: { name: KIND.ad } },
+      [P.txn]: richText(ad.txn),
+      [P.proof]: { files: [{ type: "file_upload", file_upload: { id: ad.proof }, name: "transfer.jpg" }] },
+      [P.next]: richText(`💰 إعلان 200: اتأكد إن الـ200 وصلت InstaPay (رقم العملية ${ad.txn}) ← صوّر الفيديو ونزّله على تيك توك ← حط اللينك في «لينك تيك توك» ← غيّر «الموقع» لـ منشور. لازم يتنشر خلال 48 ساعة من تأكيد التحويل، وإلا الـ200 بترجع كاملة.`),
+    } : {}),
+    ...(!ad && site === SITE.review ? { [P.next]: richText(`راجع السعر قبل النشر: ${pub.price} ألف على الموقع، ومتوسط ${check.n} إعلان مشابه ${check.median} ألف (${check.diffPct > 0 ? "+" : ""}${check.diffPct}%). لو تمام غيّر «الموقع» لـ منشور.`) } : {}),
   };
 
   let page;
@@ -175,20 +229,22 @@ async function handleSubmit(req, res) {
   } catch (e) {
     console.error("[sell] create error", e.message, (e.detail && (e.detail.code + " " + e.detail.message)) || "");
     if (e.detail && /file_upload/i.test(String(e.detail.message || ""))) return send(res, 422, { ok: false, code: "photos_expired", errors: { photos: "الصور محتاجة تترفع تاني — ثانية واحدة." } });
+    if (ad && e.detail && /property|validation/i.test(String(e.detail.code || "") + String(e.detail.message || ""))) return fail(res, 503, "الإعلان بـ200 لسه بيتفعّل — كلّمنا على واتساب ونسجّله معاك.");
     return fail(res, 502);
   }
   const code = page.properties && page.properties[P.code] && page.properties[P.code].unique_id && page.properties[P.code].unique_id.number;
   // سطر «Code: N» في الملاحظات زي باقي الصفوف (مش ضروري — لو فشل الإعلان سليم)
-  if (code) await notion(`/pages/${page.id}`, "PATCH", { properties: { [P.notes]: richText(notesOf(v, pub, check, code)) } }, { timeout: 5000, retries: 0 }).catch((e) => console.warn("[sell] notes code patch", e.message));
+  if (code) await notion(`/pages/${page.id}`, "PATCH", { properties: { [P.notes]: richText(notesOf(v, pub, check, code, ad)) } }, { timeout: 5000, retries: 0 }).catch((e) => console.warn("[sell] notes code patch", e.message));
   // إشعار على موبايل صاحب الموقع (تطبيق Notion)
   const what = `${v.brand} ${v.model} ${v.year} — ${pub.price} ألف`;
   const note = test ? `🧪 إعلان اختبار #${code} — ${what}`
+    : ad ? `💰 إعلان 200 جديد #${code} — ${what} — اتأكد إن التحويل وصل (رقم العملية ${ad.txn})، ونزّل الفيديو، وانشره خلال 48 ساعة.`
     : site === SITE.live ? `🏍️ إعلان جديد #${code} — ${what} — اتنشر على الموقع. لو فيه مشكلة غيّر «الموقع» لـ مخفي.`
     : `⚠️ إعلان جديد #${code} — ${what} — مستني مراجعتك: السعر بعيد ${check.diffPct > 0 ? "+" : ""}${check.diffPct}% عن متوسط ${check.median} ألف. لو تمام غيّر «الموقع» لـ منشور.`;
   const notified = await notifyOwner(page.id, note);
   invalidate();
   console.log(`[sell] notify=${notified || "none"}`);
-  console.log(`[sell] CREATED code=${code} site=${site} phone=${mask(v.phone)} price=${v.price}k→${pub.price}k check=${check.basis}:${check.diffPct ?? "-"}`);
+  console.log(`[sell] CREATED code=${code} mode=${ad ? "ad200" : "commission"} site=${site} phone=${mask(v.phone)} price=${v.price}k→${pub.price}k check=${check.basis}:${check.diffPct ?? "-"}`);
   return send(res, 200, { ok: true, code, status, test: test || undefined });
 }
 
@@ -199,5 +255,6 @@ module.exports = async (req, res) => {
   if (!process.env.NOTION_TOKEN) { console.error("[sell] NOTION_TOKEN missing"); return fail(res, 503); }
   const step = String((req.query && req.query.step) || "");
   if (step === "photo") return handlePhoto(req, res);
+  if (step === "check") return handleCheck(req, res);
   return handleSubmit(req, res);
 };

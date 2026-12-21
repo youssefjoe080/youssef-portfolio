@@ -215,6 +215,7 @@
           ${b.status !== "available" ? `<span class="pill pill-status ${b.status}">${b.status === "sold" ? "اتباع" : "محجوز"}</span>` : ""}
           ${b.inspected || (VP[b.code] && VP[b.code].report) ? `<span class="pill pill-checked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>مكشوف عليه</span>` : ""}
           ${b.was ? `<span class="pill pill-sale">🔥 خصم ${fmt(b.was - b.price)},000</span>` : ""}
+          ${b.ad ? `<span class="pill pill-ad">كلّم صاحبه مباشرة</span>` : ""}
         </div>
         <div class="card-body">
           ${VP[b.code] ? `<div class="vp-badge"><span class="vp-tag">💎 اختيارات YJ</span><span>${vpRange(VP[b.code])}</span></div>` : ""}
@@ -228,7 +229,7 @@
           </div>
           <div class="card-foot">
             <div class="price">${b.was ? `<s class="was">${fmt(b.was)}</s>` : ""}${fmt(b.price)}<small>ألف ج.م</small></div>
-            <a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(`السلام عليكم، عايز أستفسر عن بايك كود ${b.code} — ${title(b)} ${b.year || ""}`)}">واتساب</a>
+            ${b.ad ? `<button type="button" class="btn btn-wa">رقم صاحبه</button>` : `<a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(`السلام عليكم، عايز أستفسر عن بايك كود ${b.code} — ${title(b)} ${b.year || ""}`)}">واتساب</a>`}
           </div>
         </div>`;
       const media = el.querySelector(".card-media");
@@ -483,6 +484,41 @@
     }
 
     // ---------- modal ----------
+    // «إعلان 200»: رقم صاحب البايك بيظهر لما المشتري يدوس (وبنعدّ كام واحد كلّمه)
+    const AD_PHONES = {};
+    const adNums = (b, ph, compact) => {
+      const wa = `https://wa.me/${ph.wa}?text=${encodeURIComponent(`السلام عليكم، شفت بايكك على موقع YJ — كود #${b.code} (${title(b)} ${b.year || ""}). لسه متاح؟`)}`;
+      return compact
+        ? `<div class="ad-nums compact"><a class="btn btn-wa" target="_blank" rel="noopener" href="${esc(wa)}">واتساب</a><a class="btn btn-call" href="tel:${esc(ph.phone)}">اتصال</a></div>`
+        : `<div class="ad-nums"><a class="ad-num" href="tel:${esc(ph.phone)}" dir="ltr">${esc(ph.phone.replace(/^(\d{4})(\d{3})(\d{4})$/, "$1 $2 $3"))}</a>
+            <div class="ad-btns"><a class="btn btn-wa" target="_blank" rel="noopener" href="${esc(wa)}">واتساب</a><a class="btn btn-call" href="tel:${esc(ph.phone)}">اتصال</a></div></div>`;
+    };
+    function adReveal(b, compact) {
+      const ph = AD_PHONES[b.code];
+      if (ph) return adNums(b, ph, compact);
+      return `<button type="button" class="btn ${compact ? "btn-wa" : "btn-primary"} ad-reveal" data-code="${b.code}">${compact ? "اظهر الرقم" : "اظهر رقم صاحب البايك"}</button>`;
+    }
+    async function revealAd(b) {
+      if (AD_PHONES[b.code]) return AD_PHONES[b.code];
+      document.querySelectorAll(`.ad-reveal[data-code="${b.code}"]`).forEach((x) => { x.disabled = true; x.textContent = "ثانية…"; });
+      let j = {};
+      try { const r = await fetch("/api/ad?op=reveal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: b.code }) }); j = await r.json().catch(() => ({})); }
+      catch (e) { j = { error: "النت فصل — جرّب تاني." }; }
+      if (j.ok && j.phone) { AD_PHONES[b.code] = { phone: j.phone, wa: j.wa }; return AD_PHONES[b.code]; }
+      document.querySelectorAll(`.ad-reveal[data-code="${b.code}"]`).forEach((x) => { x.disabled = false; x.textContent = x.closest("#modalCta") ? "اظهر الرقم" : "اظهر رقم صاحب البايك"; });
+      if (typeof window.toast === "function") window.toast(j.error || "حصلت مشكلة — جرّب تاني.");
+      return null;
+    }
+    function wireReveal(b) {
+      document.querySelectorAll(`.ad-reveal[data-code="${b.code}"]`).forEach((btn) => {
+        btn.onclick = async () => {
+          const ph = await revealAd(b);
+          if (!ph) return;
+          document.querySelectorAll(`.ad-reveal[data-code="${b.code}"]`).forEach((x) => { x.outerHTML = adNums(b, ph, !!x.closest("#modalCta")); });
+        };
+      });
+    }
+
     function openBike(code, push = true) {
       const b = bikes.find((x) => x.code === +code);
       if (!b) return;
@@ -566,16 +602,23 @@
           <div style="grid-column:1/-1"><small>الرخصة</small><b>${esc(b.license)}</b></div>
         </div>
         <ul class="feat">${(b.features || []).map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
-        <div class="modal-actions">
+        ${b.ad ? `<div class="ad-box">
+          <div class="ad-h"><b>كلّم صاحب البايك مباشرة</b><small>اتفق معاه على السعر والمعاينة.</small></div>
+          ${adReveal(b)}
+          ${b.tiktok ? `<a class="btn btn-ghost ad-tt" href="${esc(b.tiktok)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.6 6.7a4.8 4.8 0 0 1-3.8-4.2V2h-3.4v13.7a2.9 2.9 0 1 1-2-2.8V9.4a6.3 6.3 0 1 0 5.4 6.3V8.7a8.2 8.2 0 0 0 4.8 1.5V6.8z"/></svg>شوف فيديو البايك على تيك توك</a>` : ""}
+        </div>
+        <div class="modal-actions"><button class="btn btn-ghost" id="share" title="مشاركة">مشاركة</button></div>`
+        : `<div class="modal-actions">
           <a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(msg)}">اسأل عن البايك ده على واتساب</a>
           <button class="btn btn-ghost" id="share" title="مشاركة">مشاركة</button>
         </div>
-        <p class="note">اطلب صور وفيديو إضافي على واتساب — ابعت الكود #${b.code}</p>`;
+        <p class="note">اطلب صور وفيديو إضافي على واتساب — ابعت الكود #${b.code}</p>`}`;
       // شريط ثابت تحت الشاشة على الموبايل: السعر + زرار واتساب (نفس الرسالة)
       let cta = document.getElementById("modalCta");
       if (!cta) { cta = document.createElement("div"); cta.id = "modalCta"; cta.className = "modal-cta"; document.body.appendChild(cta); }
       cta.innerHTML = `<div class="mc-price">${b.was ? `<s>${fmt(b.was)}</s>` : ""}<b>${fmt(b.price)}</b><small>ألف ج.م</small></div>
-        <a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(msg)}">اسأل عن البايك ده على واتساب</a>`;
+        ${b.ad ? adReveal(b, true) : `<a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(msg)}">اسأل عن البايك ده على واتساب</a>`}`;
+      if (b.ad) wireReveal(b);
       $("#mInfo .close").onclick = closeBike;
       $("#share").onclick = () => shareBike(b);
       $("#modal").classList.add("open");

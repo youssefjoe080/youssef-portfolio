@@ -23,8 +23,14 @@ const P = {
   archived: "مؤرشف",
   consent: "موافقة تسويق",
   consentAt: "تاريخ الموافقة",
+  // إعلان بـ200 جنيه (صاحب البايك بيعرضه بنفسه ورقمه بيظهر — YJ إعلان مش وسيط)
+  kind: "نوع العرض",               // عمولة / إعلان 200 (فاضي = عمولة)
+  txn: "رقم التحويل",
+  proof: "صورة التحويل",
+  tiktok: "لينك تيك توك",
 };
 const SITE = { live: "منشور", review: "مراجعة", hidden: "مخفي" };
+const KIND = { ad: "إعلان 200", commission: "عمولة" };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -154,4 +160,4 @@ const plain = (arr) => (arr || []).map((t) => t.plain_text || (t.text && t.text.
 const chunks = (s, n = 1900) => { const out = []; s = String(s || ""); for (let i = 0; i < s.length; i += n) out.push(s.slice(i, i + n)); return out.length ? out : [""]; };
 const richText = (s) => ({ rich_text: chunks(s).slice(0, 100).map((c) => ({ type: "text", text: { content: c } })) });
 
-module.exports = { notion, dataSourceId, uploadImage, getUpload, notifyOwner, plain, richText, P, SITE, DEFAULT_DS };
+module.exports = { notion, dataSourceId, uploadImage, getUpload, notifyOwner, plain, richText, P, SITE, KIND, DEFAULT_DS };

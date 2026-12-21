@@ -1,16 +1,19 @@
 // البايكات اللي نازلة من فورم «بيع بايكك» — بتتقرا من Notion CRM (اللي «الموقع» = منشور).
 // كاش في الذاكرة ~25 ثانية + كاش الـ CDN في /live.js — يعني Notion مش بيتضرب مع كل زيارة.
-const { notion, dataSourceId, plain, P, SITE } = require("./notion");
+const { notion, dataSourceId, plain, P, SITE, KIND } = require("./notion");
 const { sanitizePublic } = require("./listing");
 
 const TTL = 25 * 1000;
-let cache = { at: 0, list: null, promise: null, lastForce: 0 };
+let cache = { at: 0, list: null, promise: null, lastForce: 0, phones: new Map() };
+// رقم صاحب «إعلان 200» — للسيرفر بس (/api/ad بيدّيه للي بيدوس «اظهر الرقم»). مش بيطلع في /live.js ولا في أي صفحة
+const normPhone = (s) => { let d = String(s || "").replace(/\D/g, ""); if (d.startsWith("20") && d.length === 12) d = "0" + d.slice(2); return /^01[0125]\d{8}$/.test(d) ? d : ""; };
+const TIKTOK_RE = /^https:\/\/(www\.|vm\.|vt\.|m\.)?tiktok\.com\/[^\s"'<>]{1,280}$/i;
 
 const SOLD = new Set(["قفلت (بيع)", "نفذ من المخزون", "قفلت (رفض)"]);
 const hash = (s) => { let h = 5381; for (const ch of String(s)) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0; return h.toString(36); };
 const pageKey = (id) => String(id).replace(/-/g, "");
 
-function toBike(page) {
+function toBike(page, phones) {
   const pr = page.properties || {};
   const code = pr[P.code] && pr[P.code].unique_id && pr[P.code].unique_id.number;
   if (!code) return null;
@@ -29,12 +32,20 @@ function toBike(page) {
   if (!files.length) return null; // من غير صور مبيتنشرش
   const v = hash(files.map((f) => f.name || "").join("|") + files.length);
   const photos = files.slice(0, 8).map((_, i) => `/api/photo?p=${pageKey(page.id)}&n=${i + 1}&v=${v}`);
+  const kind = pr[P.kind] && pr[P.kind].select && pr[P.kind].select.name;
+  if (kind === KIND.ad) {
+    const phone = normPhone(pr[P.phone] && pr[P.phone].phone_number);
+    if (!phone) return null; // إعلان من غير رقم مالوش لازمة
+    if (phones) phones.set(code, phone);
+    const tk = String((pr[P.tiktok] && pr[P.tiktok].url) || "").trim();
+    return { code, ...data, status: "available", photos, live: true, ad: true, ...(TIKTOK_RE.test(tk) ? { tiktok: tk } : {}) };
+  }
   return { code, ...data, status: "available", photos, live: true };
 }
 
 async function fetchPublished() {
   const ds = await dataSourceId();
-  const out = [];
+  const out = [], phones = new Map();
   let cursor = null;
   do {
     const r = await notion(`/data_sources/${ds}/query`, "POST", {
@@ -43,9 +54,10 @@ async function fetchPublished() {
       page_size: 100,
       ...(cursor ? { start_cursor: cursor } : {}),
     }, { timeout: 6000, retries: 1 });
-    (r.results || []).forEach((pg) => { const b = toBike(pg); if (b) out.push(b); });
+    (r.results || []).forEach((pg) => { const b = toBike(pg, phones); if (b) out.push(b); });
     cursor = r.has_more ? r.next_cursor : null;
   } while (cursor && out.length < 400);
+  cache.phones = phones;
   return out;
 }
 
@@ -67,5 +79,6 @@ async function getLive({ fresh = false } = {}) {
 }
 const invalidate = () => { cache.at = 0; };
 const peek = () => cache.list; // آخر نسخة معروفة (من غير ما نستنى)
+const phoneOf = (code) => cache.phones.get(Number(code)) || "";
 
-module.exports = { getLive, invalidate, peek, toBike, pageKey };
+module.exports = { getLive, invalidate, peek, toBike, pageKey, phoneOf, normPhone };

@@ -234,7 +234,7 @@
         ${r.warn.length ? `<ul class="r-warn">${r.warn.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
         <div class="r-actions">
           <button class="btn btn-ghost r-view">التفاصيل والصور</button>
-          <a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(`السلام عليكم، عملت "اخترلي بايك" وطلعلي بايك كود ${b.code} — ${title(b)} ${b.year || ""}. عايز أعرف تفاصيل أكتر`)}">عايزه</a>
+          ${b.ad ? `<button type="button" class="btn btn-wa r-ad">كلّم صاحبه</button>` : `<a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(`السلام عليكم، عملت "اخترلي بايك" وطلعلي بايك كود ${b.code} — ${title(b)} ${b.year || ""}. عايز أعرف تفاصيل أكتر`)}">عايزه</a>`}
         </div>
       </div></article>`;
   }
@@ -298,13 +298,13 @@
       const b = bikes.find((x) => x.code === +c.dataset.code);
       const media = c.querySelector(".r-media");
       media.prepend(imgWithFallback(b, 1, (img) => img.replaceWith(Object.assign(document.createElement("div"), { innerHTML: placeholder(b) }).firstElementChild)));
-      c.querySelector(".r-view").onclick = () => viewBike(b.code);
+      c.querySelector(".r-view").onclick = () => viewBike(b.code); const ra = c.querySelector(".r-ad"); if (ra) ra.onclick = () => viewBike(b.code);
     });
     const more = body.querySelector(".r-more");
     if (more) more.onclick = () => { body.querySelector(".r-extra").hidden = false; more.remove(); body.querySelectorAll(".r-extra .r-card").forEach((c) => {
       const b = bikes.find((x) => x.code === +c.dataset.code);
       c.querySelector(".r-media").prepend(imgWithFallback(b, 1, (img) => img.replaceWith(Object.assign(document.createElement("div"), { innerHTML: placeholder(b) }).firstElementChild)));
-      c.querySelector(".r-view").onclick = () => viewBike(b.code);
+      c.querySelector(".r-view").onclick = () => viewBike(b.code); const ra = c.querySelector(".r-ad"); if (ra) ra.onclick = () => viewBike(b.code);
     }); };
     body.querySelector(".q-restart").onclick = () => { step = 0; ans = { needs: [], use: [] }; renderStep(); };
     body.querySelector(".r-lead").onsubmit = (e) => submitLead(e, top, a);
