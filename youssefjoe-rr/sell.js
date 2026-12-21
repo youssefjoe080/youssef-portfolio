@@ -667,6 +667,17 @@
     return "M" + pts.join("L") + "Z";
   }
 
+  // ---------- شريط «دي بايكات اتنشرت عندنا»: أول 4 بايكات من /live.js ليهم صور ----------
+  (function showcase() {
+    const box = $("#showcase"), row = $("#scRow");
+    if (!box || !row || typeof BIKES === "undefined") return;
+    const list = BIKES.filter((b) => b.live && Array.isArray(b.photos) && b.photos.length).slice(0, 4);
+    if (!list.length) return;
+    const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    row.innerHTML = list.map((b) => `<a class="sc-item" href="/b/${encodeURIComponent(b.code)}"><img src="${esc(b.photos[0])}" alt="${esc(`${b.brand || ""} ${b.model || ""} ${b.year || ""}`.trim())}" loading="lazy" decoding="async" width="150" height="150" /><span>كود ${esc(b.code)} — ${esc(b.price)} ألف</span></a>`).join("");
+    box.hidden = false;
+  })();
+
   // ---------- طريقة العرض: الاختيارين ----------
   const MODE_NAMES = { commission: "YJ يبيعلك البايك (عمولة 5,000 بعد البيع)", ad: "تعرضه بنفسك (200 جنيه)" };
   function setMode(m, scroll) {

@@ -54,7 +54,7 @@
   <section class="page-head green">
     <div class="container">
       <h1>اعرض بايكك على YJ</h1>
-      <p>اختار الطريقة اللي تريحك. الاتنين بنفس الفورم وفي دقيقتين.</p>
+      <p>بـ200 جنيه بايكك يتعرض على الموقع وتيك توك وإنستجرام، والمشتري يكلمك إنت على طول.</p>
     </div>
   </section>
 
@@ -66,6 +66,7 @@
           <span class="mc-top"><span class="mc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></span>
             <span class="mc-h"><b>عايز تعرضه بنفسك</b><small>إحنا بنعلن، وإنت اللي بتبيع</small></span></span>
           <span class="mc-price"><b>200</b><span>جنيه<small>مرة واحدة، قبل النشر</small></span></span>
+          <span class="mc-proof-inline"><b data-count>—</b> بايك معروض على الموقع دلوقتي، والعدد بيزيد كل يوم</span>
           <span class="mc-list">
             <span class="ok">صفحة لبايكك على الموقع برقمك</span>
             <span class="ok">فيديو للبايك على تيك توك وإنستجرام YJ</span>
@@ -74,8 +75,17 @@
             <span class="ok">إنت اللي بتحدد السعر وتتفق مع المشتري</span>
           </span>
           <span class="mc-fit">مناسب لو عايز تتفق مع المشتري بنفسك</span>
-          <span class="mc-go">اختار ده</span>
+          <span class="mc-go">اعرض بايكك بـ200</span>
         </button>
+        <ol class="steps3" aria-label="الخطوات">
+          <li><b>1</b>املا بيانات البايك والصور</li>
+          <li><b>2</b>حوّل 200 على إنستاباي</li>
+          <li><b>3</b>ننشره خلال 48 ساعة</li>
+        </ol>
+        <div class="showcase" id="showcase" hidden>
+          <p class="sc-h">دي بايكات اتنشرت عندنا على الموقع</p>
+          <div class="sc-row" id="scRow" dir="rtl"></div>
+        </div>
         <button type="button" class="mode-card paused" data-mode="commission" role="radio" aria-checked="false" aria-disabled="true">
           <span class="mc-pt">خدمة البيع الكامل — متوقفة مؤقتًا</span>
           <span class="mc-fit mc-stop">عندنا موتوسيكلات كتير شغالين عليها دلوقتي، فوقفنا استلام بايكات جديدة بالعمولة مؤقتًا. اعرض بايكك بنفسك بـ200 جنيه.</span>
@@ -83,7 +93,6 @@
         </button>
       </div>
       <div class="mode-proof" aria-label="YJ بالأرقام">
-        <span><b data-count>—</b> بايك معروض على الموقع دلوقتي، والعدد بيزيد كل يوم</span>
         <span>وصلنا لأكتر من <b>1,000</b> زائر في يوم واحد</span>
         <a href="https://www.tiktok.com/@yj_motor" target="_blank" rel="noopener">فيديوهات البايكات على تيك توك <b dir="ltr">@yj_motor</b></a>
         <a href="https://www.instagram.com/yj_motorcycle/" target="_blank" rel="noopener">تابعنا على إنستجرام <b dir="ltr">@yj_motorcycle</b></a>
@@ -297,7 +306,8 @@
             </div>
             <div class="fld" data-k="txn">
               <label for="f-txn">رقم العملية من إنستاباي</label>
-              <input id="f-txn" name="txn" maxlength="40" autocomplete="off" dir="ltr" placeholder="مثال: 4821 (آخر 4 أرقام تكفي)" />
+              <input id="f-txn" name="txn" maxlength="40" autocomplete="off" dir="ltr" placeholder="آخر 4 أرقام من رقم العملية" />
+              <p class="fh">مثال: 4821</p>
               <p class="fe" id="e-txn"></p>
             </div>
             <div class="fld" data-k="proof">

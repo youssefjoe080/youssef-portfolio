@@ -2244,39 +2244,40 @@ body[data-page="bikes"] .page-head { padding: 30px 0 8px; }
 .mode-sec[hidden] { display: none !important; }
 .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 980px; margin: 0 auto; }
 @media (max-width: 760px) { .mode-grid { grid-template-columns: 1fr; } }
-.mode-card { position: relative; display: flex; flex-direction: column; gap: 14px; text-align: start; padding: 20px; border-radius: 22px; border: 1.5px solid var(--line); background: linear-gradient(180deg, #19191f, var(--card)); color: var(--text); font: inherit; cursor: pointer; transition: border-color .2s, transform .15s, box-shadow .2s; -webkit-tap-highlight-color: transparent; }
+.mode-card { position: relative; display: flex; flex-direction: column; gap: 14px; text-align: start; padding: 20px; border-radius: 22px; border: 1.5px solid rgba(255,255,255,.18); background: linear-gradient(180deg, #19191f, var(--card)); color: var(--text); font: inherit; cursor: pointer; transition: border-color .2s, transform .15s, box-shadow .2s; -webkit-tap-highlight-color: transparent; }
 .mode-card:hover { border-color: rgba(255,255,255,.22); }
 .mode-card:active { transform: scale(.99); }
 .mode-card.on { border-color: #4ade80; box-shadow: 0 18px 44px -24px rgba(34,197,94,.7); }
 .mode-card.ad.on { border-color: var(--gold); box-shadow: 0 18px 44px -24px rgba(240,180,41,.7); }
 .mc-top { display: flex; align-items: center; gap: 12px; }
 .mode-card .mc-ico { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; color: #4ade80; background: rgba(34,197,94,.12); border: 1px solid rgba(34,197,94,.3); }
-.mode-card.ad .mc-ico { color: var(--gold); background: rgba(240,180,41,.12); border-color: rgba(240,180,41,.35); }
+.mode-card.ad .mc-ico { color: var(--muted); background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.14); }
 .mode-card .mc-ico svg { width: 24px; height: 24px; }
 .mc-h { display: grid; gap: 1px; }
-.mc-h b { font-size: 1.15rem; font-weight: 900; line-height: 1.35; }
-.mc-h small { color: var(--muted); font-size: .9rem; font-weight: 600; }
+.mc-h b { font-size: 1.2rem; font-weight: 900; line-height: 1.35; }
+.mc-h small { color: var(--muted); font-size: .95rem; font-weight: 600; }
 .mc-price { display: flex; align-items: flex-end; gap: 8px; line-height: 1; }
 .mc-price > b { font-size: 2.6rem; font-weight: 900; letter-spacing: -.02em; }
 .mc-price > span { display: grid; gap: 3px; padding-bottom: 5px; font-weight: 800; color: var(--muted); }
-.mc-price small { font-size: .85rem; font-weight: 700; color: #4ade80; }
-.mode-card.ad .mc-price small { color: var(--gold); }
+.mc-price small { font-size: .875rem; font-weight: 700; color: #4ade80; }
+.mode-card.ad .mc-price small { color: var(--muted); }
 .mc-list { display: grid; gap: 7px; }
-.mc-list span { position: relative; padding-inline-start: 26px; font-size: .95rem; line-height: 1.5; color: #dcdce4; }
-.mc-list span::before { position: absolute; inset-inline-start: 0; top: 1px; width: 19px; height: 19px; display: grid; place-items: center; border-radius: 50%; font-size: .72rem; font-weight: 900; }
+.mc-list span { position: relative; padding-inline-start: 28px; font-size: 1rem; line-height: 1.75; color: #dcdce4; }
+.mc-list span::before { position: absolute; inset-inline-start: 0; top: 1px; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; font-size: .8rem; font-weight: 900; }
 .mc-list .ok::before { content: "✓"; background: rgba(34,197,94,.16); color: #4ade80; }
 .mc-list .no::before { content: "×"; background: rgba(255,255,255,.08); color: var(--muted); font-size: .95rem; }
 .mc-list .no { color: var(--muted); }
-.mc-fit { font-size: .88rem; color: var(--muted); padding-top: 10px; border-top: 1px solid var(--line); }
+.mc-fit { font-size: .95rem; color: var(--muted); padding-top: 10px; border-top: 1px solid var(--line); }
 .mc-go { display: flex; align-items: center; justify-content: center; min-height: 50px; border-radius: 14px; font-weight: 900; font-size: 1.02rem; background: rgba(255,255,255,.06); border: 1px solid var(--line); margin-top: auto; }
+.mode-card.ad .mc-go { background: var(--gold); color: #1a1203; border-color: transparent; box-shadow: 0 10px 24px -14px rgba(240,180,41,.75); }
 .mode-card.on .mc-go { background: #22c55e; color: #052e16; border-color: transparent; }
 .mode-card.ad.on .mc-go { background: var(--gold); color: #1a1203; }
 .mode-card.on .mc-go::before { content: "✓ "; white-space: pre; }
 .mode-proof { max-width: 980px; margin: 14px auto 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.mode-proof > * { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.04); border: 1px solid var(--line); font-size: .9rem; color: var(--muted); font-weight: 600; }
+.mode-proof > * { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.04); border: 1px solid var(--line); font-size: .95rem; color: var(--muted); font-weight: 600; }
 .mode-proof b { color: var(--text); font-weight: 900; }
 .mode-proof a:hover { border-color: rgba(255,255,255,.25); color: var(--text); }
-.mode-fine { max-width: 980px; margin: 10px auto 0; text-align: center; color: var(--muted); font-size: .875rem; }
+.mode-fine { max-width: 980px; margin: 10px auto 0; text-align: center; color: var(--muted); font-size: .9375rem; line-height: 1.8; }
 .mode-sec.picked .mode-proof, .mode-sec.picked .mode-fine { display: none; }
 @media (max-width: 760px) { .mode-sec.picked .mode-card:not(.on) { display: none; } }
 .mode-bar-wrap { max-width: 980px; }
@@ -2335,10 +2336,41 @@ body[data-page="bikes"] .page-head { padding: 30px 0 8px; }
 .mode-card.paused .mc-list, .mode-card.paused .mc-price { filter: grayscale(1); }
 .mc-paused { align-self: flex-start; padding: 4px 12px; border-radius: 999px; font-size: .8rem; font-weight: 800; color: #fca5a5; background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.35); }
 .mc-stop { color: var(--text) !important; font-weight: 700; }
-.mode-card.paused .mc-go { background: transparent; color: var(--gold); border-color: rgba(240,180,41,.45); }
-.mode-card.paused { gap: 10px; padding: 14px 16px; border-radius: 16px; background: transparent; border: 1px dashed rgba(255,255,255,.14); opacity: 1; box-shadow: none; }
-.mode-card.paused .mc-pt { font-size: .82rem; font-weight: 800; color: var(--muted); }
-.mode-card.paused .mc-stop { font-size: .82rem !important; font-weight: 500; color: var(--muted) !important; line-height: 1.7; }
-.mode-card.paused .mc-go { padding: 9px 12px; font-size: .85rem; }
+.mode-card.paused .mc-go { background: transparent; color: var(--muted); border-color: rgba(255,255,255,.14); font-weight: 700; }
+.mode-card.paused { gap: 10px; padding: 14px 16px; border-radius: 16px; background: transparent; border: 1px dashed rgba(255,255,255,.24); opacity: 1; box-shadow: none; }
+.mode-card.paused .mc-pt { font-size: .875rem; font-weight: 800; color: var(--muted); }
+.mode-card.paused .mc-stop { font-size: .9375rem !important; font-weight: 500; color: var(--muted) !important; line-height: 1.8; }
+.mode-card.paused .mc-go { padding: 9px 12px; font-size: .95rem; }
 .mode-card.paused { align-self: start; }
 @media (min-width: 761px) { .mode-grid:has(.mode-card.paused) { grid-template-columns: 1.7fr 1fr; } }
+
+/* P6: إشارة الثقة جنب السعر */
+.mc-proof-inline { display: flex; align-items: center; gap: 6px; font-size: .875rem; color: var(--muted); font-weight: 600; }
+.mc-proof-inline b { color: var(--text); font-weight: 900; }
+
+/* شريط «دي بايكات اتنشرت عندنا» */
+.showcase { min-width: 0; }
+.showcase[hidden] { display: none; }
+.sc-h { margin: 2px 0 8px; font-size: .95rem; font-weight: 800; color: var(--text); }
+.sc-row { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.sc-row::-webkit-scrollbar { display: none; }
+.sc-item { flex: none; width: 150px; scroll-snap-align: start; display: grid; gap: 6px; color: var(--muted); font-size: .85rem; font-weight: 700; text-decoration: none; }
+.sc-item img { width: 150px; height: 150px; object-fit: cover; border-radius: 16px; border: 1px solid rgba(255,255,255,.12); background: #15151a; display: block; }
+.sc-item:hover span { color: var(--text); }
+@media (min-width: 761px) { .mode-grid .showcase { grid-column: 1 / -1; grid-row: 2; } }
+.mode-sec.picked .showcase { display: none; }
+
+/* P2: الزرار فوق على الموبايلات الصغيرة */
+@media (max-width: 420px) {
+  .mode-card.ad .mc-go { order: 1; margin-top: 2px; }
+  .mode-card.ad .mc-list { order: 2; }
+  .mode-card.ad .mc-fit { order: 3; }
+  .page-head { padding-top: 26px; }
+}
+
+/* 3 خطوات تحت كارت الـ200 (بتقلل القلق قبل ما يدفع) */
+.steps3 { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-width: 0; }
+.steps3 li { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 12px 8px; border-radius: 14px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.1); font-size: .85rem; font-weight: 700; color: #dcdce4; line-height: 1.5; }
+.steps3 b { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: rgba(240,180,41,.14); color: var(--gold); font-weight: 900; font-size: .85rem; }
+@media (min-width: 761px) { .mode-grid .steps3 { grid-column: 1 / -1; grid-row: 2; } .mode-grid .showcase { grid-row: 3; } }
+.mode-sec.picked .steps3 { display: none; }
