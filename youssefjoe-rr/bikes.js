@@ -27,9 +27,6 @@ const BIKES = [
   { code: 11, brand: "Honda", model: "CBR 1000RR", year: 2013, type: "sport", cc: 1000, km: "29,000", location: "—", license: "—", price: 510, status: "available",
     features: ["فابريكا بالكامل", "حالل وشين صيانة فقط — الموتور ما اتحلش", "مش محتاجة جنيه مصروف"] },
 
-  { code: 12, brand: "Honda", model: "CB650R", year: 2023, type: "naked", cc: 650, km: "24,000", location: "بورسعيد", license: "—", price: 395, status: "available",
-    features: ["عداد TFT ديجيتال", "ABS + Traction Control", "Quick Shifter", "Full System Akrapovic", "Camera System", "دواسات Arashi", "Engine Guard كامل + سلايدرات", "مقابض وفرامل أوريجنال"] },
-
   { code: 24, brand: "Honda", model: "Steed 400", year: 1995, type: "cruiser", cc: 400, km: "—", location: "سوهاج", license: "منتهية — مرور الجيزة", price: 53, status: "available",
     features: ["محتاج عمرة", "لقطة للي فاهم وعايز يعملها على نضافة"] },
 
