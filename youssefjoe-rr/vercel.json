@@ -1,5 +1,12 @@
 {
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/subscribe",
+      "destination": "/account",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/live.js",

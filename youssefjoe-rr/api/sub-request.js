@@ -79,6 +79,9 @@ module.exports = async (req, res) => {
   if (req.method === "OPTIONS") { res.statusCode = 204; return res.end(); }
   if (req.method !== "POST") return fail(res, 405, "Method not allowed");
   if (!originOk(req)) return fail(res, 403, "الطلب لازم يتبعت من صفحة الاشتراك على الموقع.");
+  // الاشتراك الشهري متوقف: مفيش طلبات جديدة (notes/RESTORE-subscription.md)
+  const CLOSED = true;
+  if (CLOSED) return fail(res, 410, "اشتراك YJ الشهري اتوقف ومبقاش بيستقبل طلبات. لو كنت حوّلت فلوس، كلّمنا على واتساب.", { code: "closed" });
   if (!supa.ready()) return fail(res, 503, "طلبات الاشتراك لسه بتتفعّل. كلّمنا على واتساب لحد ما تشتغل.", { code: "not_configured" });
   const ip = ipOf(req);
   // اللي جرّب إيميلات غلط كتير يتوقف ساعة

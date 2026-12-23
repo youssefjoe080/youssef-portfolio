@@ -470,7 +470,6 @@
       ${log.length ? `<section class="sec2 logsec">
         <div class="sec2-head"><h2>سجل الصيانة</h2><span class="vf-count${vfN ? " on" : ""}">${IC.shield}${vfN} من ${log.length} بفاتورة</span></div>
         ${vfN < log.length ? `<p class="vf-tip">صوّر الفاتورة وارفعها مع كل صيانة. المشتري بيصدّق الورق، مش الكلام.</p>` : ""}
-        ${vfN && !sub ? `<a class="yj-tease" href="/subscribe">${IC.shield}<span>خلّي YJ يراجع فواتيرك وتاخد علامة <b>«متراجعة من YJ»</b></span><span aria-hidden="true">←</span></a>` : ""}
         <div class="list2">${log.map((x) => { const docs = docsOf(x); return `
           <div class="row2 lg-row">
             <span class="r2-ico ${docs.length ? "vf" : "muted"}">${ICON[x.type] || IC.wrench}</span>
@@ -512,16 +511,16 @@
     bindDelete();
   }
 
-  // ---------- الاشتراك ----------
+  // ---------- الاشتراك (متوقف: بيظهر بس للي كان مشترك ولسه مدته ما خلصتش) ----------
   function subSection(d, log) {
-    if (!sub || isDemo()) return `<a class="sub2 sub2-link" href="/subscribe"><span class="s2-ico">${IC.star}</span><span>الاشتراك</span><b>مش مفعّل · <span class="ltr">100</span> ج/شهر</b><span class="s2-go" aria-hidden="true">←</span></a>`;
+    if (!sub || isDemo()) return "";
     const email = (user && user.email) || "";
     const pend = log.filter((x) => docsOf(x).length && !isReviewed(x));
     const lines = pend.slice(0, 15).map((x) => `- ${x.type} · ${fmtDate(x.date)} (${docsOf(x).length} ملف)`).join("\n");
     const waReview = `https://wa.me/${WA_NUM}?text=${encodeURIComponent(`⭐ مشترك YJ — عايز مراجعة فواتير سجل الصيانة.\nإيميل حسابي: ${email}\n${lines}`)}`;
     const waPrio = `https://wa.me/${WA_NUM}?text=${encodeURIComponent(`⭐ مشترك YJ — إيميل حسابي: ${email}\n`)}`;
     return `<section class="sub-on">
-        <div class="so-top"><span class="so-ico">${IC.star}</span><div><b>اشتراك YJ مفعّل</b><small>لحد ${fmtDate(sub.until)}</small></div><a class="so-more" href="/subscribe">المميزات</a></div>
+        <div class="so-top"><span class="so-ico">${IC.star}</span><div><b>اشتراك YJ مفعّل</b><small>لحد ${fmtDate(sub.until)}</small></div></div>
         <div class="so-actions">
           ${pend.length ? `<a class="btn btn-primary" href="${waReview}" target="_blank" rel="noopener">${IC.shield}<span>اطلب مراجعة الفواتير (${pend.length})</span></a>` : `<span class="so-done">${IC.check}${log.some(isReviewed) ? "كل فواتيرك متراجعة" : "ارفع فاتورة مع أي صيانة وبعدها اطلب مراجعتها"}</span>`}
           <a class="btn btn-ghost" href="${waPrio}" target="_blank" rel="noopener">كلّم YJ (أولوية)</a>
