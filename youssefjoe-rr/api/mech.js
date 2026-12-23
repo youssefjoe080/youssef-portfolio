@@ -32,7 +32,7 @@ function originOk(req) {
   let o = h.origin;
   if (!o && h.referer) { try { o = new URL(h.referer).origin; } catch (e) { o = ""; } }
   if (process.env.SELL_ALLOW_ORIGIN && o === process.env.SELL_ALLOW_ORIGIN) return true; // تجربة محلية بس
-  return !!o && (o === SITE || o === "https://youssefjoe-rr.vercel.app" || PREVIEW_ORIGIN.test(o));
+  return !!o && (o === SITE || PREVIEW_ORIGIN.test(o));
 }
 const hits = new Map();
 function throttled(key, limit, windowMs) {

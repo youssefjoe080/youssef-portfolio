@@ -652,7 +652,7 @@
               : `<figure>${urlOf(f) ? `<img src="${urlOf(f)}" alt="" />` : `<span class="rp-miss">الصورة مش متاحة دلوقتي</span>`}<figcaption>${esc(x.type)} · ${fmtDate(x.date)}</figcaption></figure>`)).join("")}</div>` : ""}
         </section>`;
       }).join("")}
-      <footer class="rp-foot">السجل ده بيكتبه صاحب الموتوسيكل بنفسه على حسابه في موقع YJ، والفواتير مرفوعة منه.${bikes.some((b) => logsOf(b).some(isReviewed)) ? " علامة «متراجعة من YJ» معناها إن YJ شاف الفاتورة واتأكد إنها ماشية مع الصيانة المكتوبة، ومش ضمان على حالة الموتوسيكل." : ""} · youssefjoe-rr.vercel.app</footer>`;
+      <footer class="rp-foot">السجل ده بيكتبه صاحب الموتوسيكل بنفسه على حسابه في موقع YJ، والفواتير مرفوعة منه.${bikes.some((b) => logsOf(b).some(isReviewed)) ? " علامة «متراجعة من YJ» معناها إن YJ شاف الفاتورة واتأكد إنها ماشية مع الصيانة المكتوبة، ومش ضمان على حالة الموتوسيكل." : ""} · yj-motor.space</footer>`;
     // نستنى الصور تحمّل قبل الطباعة (بحد أقصى 8 ثواني)
     const imgs = [...paper.querySelectorAll("img")];
     await Promise.race([Promise.all(imgs.map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; })))), new Promise((r) => setTimeout(r, 8000))]);

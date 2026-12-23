@@ -8,7 +8,7 @@ const supa = require("./_lib/supa");
 const { notion, dataSourceId, plain, P, SITE, KIND } = require("./_lib/notion");
 const { getLive, phoneOf, normPhone } = require("./_lib/live");
 
-const ALLOWED_ORIGINS = ["https://www.yj-motor.space", "https://youssefjoe-rr.vercel.app"];
+const ALLOWED_ORIGINS = ["https://www.yj-motor.space"];
 const PREVIEW_ORIGIN = /^https:\/\/youssefjoe-rr-[a-z0-9-]+-yyjj2054-6316s-projects\.vercel\.app$/;
 
 const send = (res, code, body) => { res.statusCode = code; res.setHeader("Content-Type", "application/json; charset=utf-8"); res.setHeader("Cache-Control", "no-store"); res.setHeader("X-Robots-Tag", "noindex"); res.end(JSON.stringify(body)); };
