@@ -2375,3 +2375,10 @@ body[data-page="bikes"] .page-head { padding: 30px 0 8px; }
 .steps3 b { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: rgba(240,180,41,.14); color: var(--gold); font-weight: 900; font-size: .85rem; }
 @media (min-width: 761px) { .mode-grid .steps3 { grid-column: 1 / -1; grid-row: 2; } .mode-grid .showcase { grid-row: 3; } }
 .mode-sec.picked .steps3 { display: none; }
+
+/* عرض الـ100 بدل 200 (لحد 1 يناير) */
+.mc-offer { align-self: flex-start; padding: 5px 14px; border-radius: 999px; background: rgba(229,33,49,.16); border: 1px solid rgba(248,113,113,.45); color: #fecaca; font-size: .9rem; font-weight: 800; }
+.mc-offer[hidden], .mc-was[hidden] { display: none; }
+.mc-price .mc-unit { display: flex; align-items: baseline; gap: 8px; }
+.mc-was { font-size: 1.15rem; font-weight: 800; color: var(--muted); text-decoration-thickness: 2px; text-decoration-color: #f87171; }
+.mc-list [data-adp] { padding: 0; }

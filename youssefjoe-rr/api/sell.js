@@ -8,6 +8,7 @@
 const { notion, dataSourceId, uploadImage, getUpload, notifyOwner, plain, richText, P, SITE, KIND } = require("./_lib/notion");
 const L = require("./_lib/listing");
 const { getLive, invalidate } = require("./_lib/live");
+const { adPrice, currentPrice } = require("./_lib/ad-price");
 
 let STATIC = [];
 try { STATIC = require("../bikes.js").BIKES || []; } catch (e) { STATIC = []; }
@@ -92,7 +93,7 @@ function notesOf(v, pub, check, code, ad) {
     `- موافق أستلم عروض على واتساب: ${v.consent ? "أيوه" : "لأ"}`,
     `- السعر على الموقع: ${pub.price} ألف (نفس سعر البياع)`,
     check.basis === "no-comps" ? "- فحص السعر: مفيش إعلانات مشابهة للمقارنة" : `- فحص السعر: متوسط ${check.n} إعلان مشابه ${check.median} ألف — الفرق ${check.diffPct > 0 ? "+" : ""}${check.diffPct}%${check.ok ? "" : " ⚠️ محتاج مراجعة"}`,
-    ad ? "- نوع العرض: إعلان 200 جنيه — رقمه بيظهر للمشترين، ومفيش عمولة (YJ إعلان مش وسيط)" : "- العمولة: 5000 جنيه بعد البيع",
+    ad ? `- نوع العرض: إعلان ${ad.price} جنيه — رقمه بيظهر للمشترين، ومفيش عمولة (YJ إعلان مش وسيط)` : "- العمولة: 5000 جنيه بعد البيع",
     ad ? `- رقم التحويل: ${ad.txn}` : null,
     "- اتسجل من فورم «بيع بايكك» على الموقع",
     code ? `Code: ${code}` : null,
@@ -121,7 +122,7 @@ async function commissionSeller(ds, phone) {
     return kind !== KIND.ad && /صاحب موتوسيكل/.test(sec);
   });
 }
-const COMMISSION_MSG = "الرقم ده عندنا ببايك معروض بالعمولة، فاختيار الـ200 جنيه مش متاح له. كلّمنا على واتساب ونكمّل معاك بالعمولة.";
+const COMMISSION_MSG = "الرقم ده عندنا ببايك معروض بالعمولة، فالإعلان المدفوع مش متاح له. كلّمنا على واتساب ونكمّل معاك بالعمولة.";
 
 async function handleCheck(req, res) {
   if (throttled("c:" + ipOf(req), 15, 60 * 60 * 1000)) return fail(res, 429, "محاولات كتير — استنى شوية.");
@@ -144,7 +145,7 @@ async function handleSubmit(req, res) {
 
   const isAd = b.mode === "ad";
   // العمولة متوقفة مؤقتًا: عندنا بايكات كتير شغالين عليها، فبنستقبل إعلانات الـ200 بس
-  if (!isAd) return send(res, 409, { ok: false, code: "commission_paused", error: "استلام البايكات بالعمولة متوقف مؤقتًا. اعرض بايكك بنفسك بـ200 جنيه." });
+  if (!isAd) return send(res, 409, { ok: false, code: "commission_paused", error: `استلام البايكات بالعمولة متوقف مؤقتًا. اعرض بايكك بنفسك بـ${currentPrice()} جنيه.` });
   const chk = L.validate(b);
   let ad = null;
   if (isAd) {
@@ -156,7 +157,7 @@ async function handleSubmit(req, res) {
     if (!proof) errs.proof = "ارفع سكرين التحويل.";
     if (b.show_phone !== true) errs.show_phone = "لازم توافق إن رقمك يظهر للمشترين — ده الإعلان نفسه.";
     if (Object.keys(errs).length) return send(res, 422, { ok: false, errors: errs });
-    ad = { txn, proof };
+    ad = { txn, proof, price: adPrice(b.ad_price) };
   } else if (!chk.ok) return send(res, 422, { ok: false, errors: chk.errors });
   const v = chk.v;
   const test = v.phone === TEST_PHONE;
@@ -220,7 +221,7 @@ async function handleSubmit(req, res) {
       [P.kind]: { select: { name: KIND.ad } },
       [P.txn]: richText(ad.txn),
       [P.proof]: { files: [{ type: "file_upload", file_upload: { id: ad.proof }, name: "transfer.jpg" }] },
-      [P.next]: richText(`💰 إعلان 200: اتأكد إن الـ200 وصلت InstaPay (رقم العملية ${ad.txn}) ← صوّر الفيديو ونزّله على تيك توك ← حط اللينك في «لينك تيك توك» ← غيّر «الموقع» لـ منشور. لازم يتنشر خلال 48 ساعة من تأكيد التحويل، وإلا الـ200 بترجع كاملة.`),
+      [P.next]: richText(`💰 إعلان مدفوع: اتأكد إن الـ${ad.price} جنيه وصلت InstaPay (رقم العملية ${ad.txn}) ← صوّر الفيديو ونزّله على تيك توك ← حط اللينك في «لينك تيك توك» ← غيّر «الموقع» لـ منشور. لازم يتنشر خلال 48 ساعة من تأكيد التحويل، وإلا الـ${ad.price} بترجع كاملة.`),
     } : {}),
     ...(!ad && site === SITE.review ? { [P.next]: richText(`راجع السعر قبل النشر: ${pub.price} ألف على الموقع، ومتوسط ${check.n} إعلان مشابه ${check.median} ألف (${check.diffPct > 0 ? "+" : ""}${check.diffPct}%). لو تمام غيّر «الموقع» لـ منشور.`) } : {}),
   };
@@ -231,7 +232,7 @@ async function handleSubmit(req, res) {
   } catch (e) {
     console.error("[sell] create error", e.message, (e.detail && (e.detail.code + " " + e.detail.message)) || "");
     if (e.detail && /file_upload/i.test(String(e.detail.message || ""))) return send(res, 422, { ok: false, code: "photos_expired", errors: { photos: "الصور محتاجة تترفع تاني — ثانية واحدة." } });
-    if (ad && e.detail && /property|validation/i.test(String(e.detail.code || "") + String(e.detail.message || ""))) return fail(res, 503, "الإعلان بـ200 لسه بيتفعّل — كلّمنا على واتساب ونسجّله معاك.");
+    if (ad && e.detail && /property|validation/i.test(String(e.detail.code || "") + String(e.detail.message || ""))) return fail(res, 503, "الإعلان المدفوع لسه بيتفعّل — كلّمنا على واتساب ونسجّله معاك.");
     return fail(res, 502);
   }
   const code = page.properties && page.properties[P.code] && page.properties[P.code].unique_id && page.properties[P.code].unique_id.number;
@@ -240,7 +241,7 @@ async function handleSubmit(req, res) {
   // إشعار على موبايل صاحب الموقع (تطبيق Notion)
   const what = `${v.brand} ${v.model} ${v.year} — ${pub.price} ألف`;
   const note = test ? `🧪 إعلان اختبار #${code} — ${what}`
-    : ad ? `💰 إعلان 200 جديد #${code} — ${what} — اتأكد إن التحويل وصل (رقم العملية ${ad.txn})، ونزّل الفيديو، وانشره خلال 48 ساعة.`
+    : ad ? `💰 إعلان مدفوع جديد #${code} — ${what} — اتأكد إن الـ${ad.price} جنيه وصلت (رقم العملية ${ad.txn})، ونزّل الفيديو، وانشره خلال 48 ساعة.`
     : site === SITE.live ? `🏍️ إعلان جديد #${code} — ${what} — اتنشر على الموقع. لو فيه مشكلة غيّر «الموقع» لـ مخفي.`
     : `⚠️ إعلان جديد #${code} — ${what} — مستني مراجعتك: السعر بعيد ${check.diffPct > 0 ? "+" : ""}${check.diffPct}% عن متوسط ${check.median} ألف. لو تمام غيّر «الموقع» لـ منشور.`;
   const notified = await notifyOwner(page.id, note);

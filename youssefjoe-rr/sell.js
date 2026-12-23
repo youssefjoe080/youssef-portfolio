@@ -20,7 +20,14 @@
   const CS_WA = typeof WHATSAPP !== "undefined" ? WHATSAPP : "201041322971"; // خدمة العملاء
   const MIN_PHOTOS = 3, MAX_PHOTOS = 8;
 
-  // طريقة العرض: commission = YJ يبيعلك (العمولة) / ad = تعرضه بنفسك بـ200 جنيه
+  // سعر الإعلان: 200 جنيه، وعرض 100 لحد 1 يناير 2027 (اليوم كله بتوقيت القاهرة) — وبعدها بيرجع 200 لوحده.
+  // نفس القيم في api/_lib/ad-price.js. الـHTML مكتوب بسعر العرض، ولما يخلص بنبدّله هنا.
+  const AD_FULL = 200, AD_OFFER = 100, AD_OFFER_END = Date.parse("2027-01-02T00:00:00+02:00");
+  const AD_PRICE = Date.now() < AD_OFFER_END ? AD_OFFER : AD_FULL;
+  $$("[data-adp]").forEach((el) => { el.textContent = AD_PRICE; });
+  if (AD_PRICE === AD_FULL) $$("[data-offer]").forEach((el) => { el.hidden = true; });
+
+  // طريقة العرض: commission = YJ يبيعلك (العمولة) / ad = تعرضه بنفسك (إعلان مدفوع)
   let MODE = "";
   const isAd = () => MODE === "ad";
   let proof = { state: "none", id: "", url: "", at: 0 }; // سكرين التحويل (للإعلان بـ200 بس)
@@ -67,7 +74,7 @@
     ["3 صور على الأقل", ["photos"]], ["إخفاء اللوحة", ["hide_plate"]],
   ];
   let CHECK = [];
-  const buildCheck = () => { CHECK = isAd() ? [...CHECK_BASE, ["التحويل (200 جنيه)", ["txn", "proof"]], ["الموافقة", ["show_phone", "agree"]]] : [...CHECK_BASE, ["الموافقة", ["agree"]]]; };
+  const buildCheck = () => { CHECK = isAd() ? [...CHECK_BASE, [`التحويل (${AD_PRICE} جنيه)`, ["txn", "proof"]], ["الموافقة", ["show_phone", "agree"]]] : [...CHECK_BASE, ["الموافقة", ["agree"]]]; };
   buildCheck();
   const touched = new Set();
 
@@ -523,7 +530,7 @@
       extras: txt("extras"), photos: photos.filter((p) => p.state === "done").map((p) => p.id), agree: !!val("agree"),
       marketing_consent: !!val("marketing_consent"), website: txt("website"),
       hide_plate: val("hide_plate"), plates_blurred: photos.filter((p) => p.state === "done" && p.plate === "marked").length,
-      ...(isAd() ? { mode: "ad", txn: latin(txt("txn")).replace(/[\s\u200e\u200f]/g, "").toUpperCase(), proof: proof.id, show_phone: !!val("show_phone") } : {}),
+      ...(isAd() ? { mode: "ad", txn: latin(txt("txn")).replace(/[\s\u200e\u200f]/g, "").toUpperCase(), proof: proof.id, ad_price: AD_PRICE, show_phone: !!val("show_phone") } : {}),
     };
     let r, j = {};
     try {
@@ -581,7 +588,7 @@
     const first = b.name.split(/\s+/)[0];
     const ref = `YJ-${code}-${Date.now().toString(36).slice(-4).toUpperCase()}`;
     const waMsg = ad
-      ? `السلام عليكم، بعت إعلان بـ200 جنيه — كود #${code} (${brand} ${b.model} ${b.year}). رقم العملية: ${b.txn}. رقم الإيصال: ${ref}`
+      ? `السلام عليكم، بعت إعلان بـ${AD_PRICE} جنيه — كود #${code} (${brand} ${b.model} ${b.year}). رقم العملية: ${b.txn}. رقم الإيصال: ${ref}`
       : `السلام عليكم، سجّلت بايك على الموقع — كود #${code} (${brand} ${b.model} ${b.year}). رقم الإيصال: ${ref}`;
     const wa = `https://wa.me/${CS_WA}?text=${encodeURIComponent(waMsg)}`;
     const done = $("#sellDone");
@@ -589,7 +596,7 @@
       <article class="cert" tabindex="-1" aria-labelledby="certH">
         <header class="cert-band">
           <span class="cert-logo" dir="ltr"><span class="logo-mark">YJ</span><span>MOTORCYCLES</span></span>
-          <span class="cert-doc">${ad ? "إيصال طلب إعلان (200 جنيه)" : "إيصال استلام إعلان"}</span>
+          <span class="cert-doc">${ad ? `إيصال طلب إعلان (${AD_PRICE} جنيه)` : "إيصال استلام إعلان"}</span>
         </header>
         <div class="cert-body">
           <div class="cert-seal ${live ? "" : "is-review"}" aria-hidden="true">
@@ -603,7 +610,7 @@
           </div>
           <p class="cert-kicker">${ad ? "مستني تأكيد التحويل" : live ? "اتسجّل واتأكد" : "اتسجّل — قيد المراجعة"}</p>
           <h2 id="certH">${ad ? "استلمنا طلب إعلانك" : "استلمنا بايكك"} يا ${E(first)}</h2>
-          <p class="cert-sub">${ad ? "هنتأكد إن الـ200 جنيه وصلت، وبعدها بننشر البايك برقمك وبفيديو على تيك توك وإنستجرام خلال 48 ساعة. لو ما اتنشرش خلال 48 ساعة من تأكيد التحويل، الـ200 بترجعلك كاملة." : live ? "الإعلان بيظهر على الموقع خلال دقايق، بنفس الكود ده." : "السعر بعيد شوية عن إعلانات نفس الموديل، فهيتراجع من فريق YJ قبل النشر. عادةً في نفس اليوم، وهنكلمك لو محتاجين نعدّل حاجة."}</p>
+          <p class="cert-sub">${ad ? `هنتأكد إن الـ${AD_PRICE} جنيه وصلت، وبعدها بننشر البايك برقمك وبفيديو على تيك توك وإنستجرام خلال 48 ساعة. لو ما اتنشرش خلال 48 ساعة من تأكيد التحويل، الـ${AD_PRICE} بترجعلك كاملة.` : live ? "الإعلان بيظهر على الموقع خلال دقايق، بنفس الكود ده." : "السعر بعيد شوية عن إعلانات نفس الموديل، فهيتراجع من فريق YJ قبل النشر. عادةً في نفس اليوم، وهنكلمك لو محتاجين نعدّل حاجة."}</p>
           <div class="cert-code">
             <small>كود البايك</small>
             <b dir="ltr">#${E(code)}</b>
@@ -620,7 +627,7 @@
           </dl>
           <div class="cert-fee">
             <span class="cf-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
-            ${ad ? `<div><b>إعلان: 200 جنيه، ومفيش عمولة</b><span>المشترين هيكلموك إنت على رقمك، والاتفاق بينك وبينهم. إحنا بنعلن عن البايك ومش بنضمن إنه يتباع.</span></div>`
+            ${ad ? `<div><b>إعلان: ${AD_PRICE} جنيه، ومفيش عمولة</b><span>المشترين هيكلموك إنت على رقمك، والاتفاق بينك وبينهم. إحنا بنعلن عن البايك ومش بنضمن إنه يتباع.</span></div>`
               : `<div><b>العمولة: 5,000 جنيه بس</b><span>بتتدفع <u>بعد ما البايك يتباع</u>. مفيش أي مبلغ مقدم، ولا رسوم نشر.</span></div>`}
           </div>
           <ol class="cert-steps">
@@ -679,7 +686,7 @@
   })();
 
   // ---------- طريقة العرض: الاختيارين ----------
-  const MODE_NAMES = { commission: "YJ يبيعلك البايك (عمولة 5,000 بعد البيع)", ad: "تعرضه بنفسك (200 جنيه)" };
+  const MODE_NAMES = { commission: "YJ يبيعلك البايك (عمولة 5,000 بعد البيع)", ad: `تعرضه بنفسك (${AD_PRICE} جنيه)` };
   function setMode(m, scroll) {
     // العمولة متوقفة مؤقتًا (عندنا بايكات كتير شغالين عليها) → أي اختيار بيروح للـ200
     MODE = m === "ad" || m === "commission" ? "ad" : "";
