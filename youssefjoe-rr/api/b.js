@@ -190,5 +190,6 @@ ${b.ad ? `<div class="cta" id="cta"><div><b>${fmt(price)}</b> <small>ألف ج.�
   };
 })();
 </script>` : `<div class="cta"><div><b>${fmt(price)}</b> <small>ألف ج.م</small></div><a class="wa" href="${esc(wa)}" target="_blank" rel="noopener">اسأل عن البايك ده على واتساب</a></div>`}
+<script src="/clicks.js" defer></script>
 </body></html>`);
 };

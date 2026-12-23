@@ -4,6 +4,7 @@
 //   - new phone → create a new row (exactly like before)
 // Needs the NOTION_TOKEN environment variable in Vercel (a Notion internal integration
 // that has access to the Motorcycle CRM database).
+const events = require("./_lib/events"); // عدّاد الضغطات والفورمات (click_events)
 const DATA_SOURCE_ID = "748e4b91-b0a2-47e3-9b3a-23de564d3213";
 const NOTION = "https://api.notion.com/v1";
 const HEADERS = () => ({
@@ -175,6 +176,7 @@ module.exports = async (req, res) => {
   if (!originOk(req)) return fail(res, 403);
   const len = Number((req.headers || {})["content-length"] || 0);
   if (len > MAX_BODY) return fail(res, 413);
+  if (req.query && req.query.op === "click") return events.handleClick(req, res); // ضغطة واتساب (clicks.js)
   if (!process.env.NOTION_TOKEN) { console.error("[lead] NOTION_TOKEN missing"); return fail(res, 500); }
 
   let b = req.body || {};
@@ -185,6 +187,8 @@ module.exports = async (req, res) => {
   const v = validate(b);
   if (!v) return fail(res, 400);
   const { name, phone } = v;
+  // فورم «اخترلي بايك» اتسجل فعلًا؟ → lead_form_submit (التكرار خلال 10 دقايق مش بيتعد)
+  const countLead = () => (v.source === "اخترلي بايك" ? events.logEvent("lead_form_submit", "quiz", events.pathOf(req)) : null);
 
   const line = (label, x) => (x ? `${label}: ${x}` : null);
   const notes = [
@@ -237,6 +241,7 @@ module.exports = async (req, res) => {
 
       await notion(`/pages/${page.id}`, "PATCH", { properties: props });
       console.log(`[lead] UPDATED existing row ${page.id} phone=${mask(phone)} via=${via} matches=${rows.length} filled=[${Object.keys(props).filter((k) => k !== P.notes).join(", ")}] + appended notes`);
+      await countLead();
       return res.status(200).json({ ok: true, result: "updated" });
     }
 
@@ -256,6 +261,7 @@ module.exports = async (req, res) => {
       },
     });
     console.log(`[lead] CREATED new row ${created.id} phone=${mask(phone)}`);
+    await countLead();
     return res.status(200).json({ ok: true, result: "created" });
   } catch (e) {
     console.error("[lead] notion error", e.message, (e.detail && e.detail.code) || "");

@@ -1,0 +1,48 @@
+// بيعدّ الضغطات على أزرار واتساب YJ (whatsapp_click) ومكان الزرار — من غير ما يغيّر الزرار أو اللينك أو الرسالة.
+// أرقام أصحاب البايكات والميكانيكية مش بتتعد هنا (دول مش بيكلموا YJ).
+(function () {
+  var YJ = ["201041322971", "201065173490"];
+  var PAGES = { home: "home", bikes: "bikes_list", parts: "parts", sell: "sell" };
+
+  function isYJ(href) {
+    var m = /^https:\/\/(?:wa\.me\/|api\.whatsapp\.com\/send\?phone=)(\d+)/.exec(href || "");
+    return !!m && YJ.indexOf(m[1]) > -1;
+  }
+  function whereOf(el) {
+    if (/^\/b\//.test(location.pathname)) return "bike_page";
+    if (el && el.closest) {
+      if (el.closest("#quiz")) return "quiz";
+      if (el.closest("#modal, #modalCta")) return "bike_page"; // تفاصيل البايك المفتوحة فوق الليستة
+    }
+    var page = document.body.getAttribute("data-page") || location.pathname.split("/")[1] || "other";
+    return PAGES[page] || String(page).toLowerCase().replace(/[^a-z_]/g, "_").slice(0, 30);
+  }
+  function hit(el) {
+    try {
+      var h = /^#bike-\d+$/.test(location.hash) ? location.hash : "";
+      var body = JSON.stringify({ where: whereOf(el), path: location.pathname + h });
+      var blob = new Blob([body], { type: "application/json" });
+      if (navigator.sendBeacon && navigator.sendBeacon("/api/lead?op=click", blob)) return;
+      fetch("/api/lead?op=click", { method: "POST", headers: { "Content-Type": "application/json" }, body: body, keepalive: true }).catch(function () {});
+    } catch (e) { /* العدّ عمره ما يوقف الواتساب */ }
+  }
+
+  function onClick(e) {
+    if (e.type === "auxclick" && e.button !== 1) return;
+    var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+    if (!a || !isYJ(a.href) || a.closest("#waFallback")) return; // waFallback: نفس المحاولة اتعدّت خلاص
+    hit(a);
+  }
+  document.addEventListener("click", onClick, true);
+  document.addEventListener("auxclick", onClick, true);
+
+  // الفورمات اللي بتفتح واتساب بنفسها (sendWA في app.js): بنعدّ وبعدين بننده نفس الدالة زي ما هي
+  if (typeof window.sendWA === "function") {
+    var open = window.sendWA;
+    window.sendWA = function () {
+      var q = document.getElementById("quiz");
+      hit(q && q.classList.contains("open") ? q : null);
+      return open.apply(this, arguments);
+    };
+  }
+})();

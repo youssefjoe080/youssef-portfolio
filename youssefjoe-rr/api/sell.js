@@ -9,6 +9,7 @@ const { notion, dataSourceId, uploadImage, getUpload, notifyOwner, plain, richTe
 const L = require("./_lib/listing");
 const { getLive, invalidate } = require("./_lib/live");
 const { adPrice, currentPrice } = require("./_lib/ad-price");
+const events = require("./_lib/events");
 
 let STATIC = [];
 try { STATIC = require("../bikes.js").BIKES || []; } catch (e) { STATIC = []; }
@@ -244,7 +245,8 @@ async function handleSubmit(req, res) {
     : ad ? `💰 إعلان مدفوع جديد #${code} — ${what} — اتأكد إن الـ${ad.price} جنيه وصلت (رقم العملية ${ad.txn})، ونزّل الفيديو، وانشره خلال 48 ساعة.`
     : site === SITE.live ? `🏍️ إعلان جديد #${code} — ${what} — اتنشر على الموقع. لو فيه مشكلة غيّر «الموقع» لـ مخفي.`
     : `⚠️ إعلان جديد #${code} — ${what} — مستني مراجعتك: السعر بعيد ${check.diffPct > 0 ? "+" : ""}${check.diffPct}% عن متوسط ${check.median} ألف. لو تمام غيّر «الموقع» لـ منشور.`;
-  const notified = await notifyOwner(page.id, note);
+  // العدّ مع الإشعار في نفس الوقت، علشان البياع ما يستناش زيادة (رقم الاختبار مش بيتعد)
+  const [notified] = await Promise.all([notifyOwner(page.id, note), test ? null : events.logEvent("lead_form_submit", "sell", events.pathOf(req))]);
   invalidate();
   console.log(`[sell] notify=${notified || "none"}`);
   console.log(`[sell] CREATED code=${code} mode=${ad ? "ad200" : "commission"} site=${site} phone=${mask(v.phone)} price=${v.price}k→${pub.price}k check=${check.basis}:${check.diffPct ?? "-"}`);
