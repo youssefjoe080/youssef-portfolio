@@ -28,6 +28,10 @@ const P = {
   txn: "رقم التحويل",
   proof: "صورة التحويل",
   tiktok: "لينك تيك توك",
+  // المبيعات (sales.js)
+  model: "الموتوسيكل331/الموديل",
+  profit: "المكسب",
+  recorded: "اتسجل في المبيعات",
 };
 const SITE = { live: "منشور", review: "مراجعة", hidden: "مخفي" };
 const KIND = { ad: "إعلان 200", commission: "عمولة" };

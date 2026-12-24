@@ -2,6 +2,7 @@
 // كاش في الذاكرة ~25 ثانية + كاش الـ CDN في /live.js — يعني Notion مش بيتضرب مع كل زيارة.
 const { notion, dataSourceId, plain, P, SITE, KIND } = require("./notion");
 const { sanitizePublic } = require("./listing");
+const { recordSales } = require("./sales");
 
 const TTL = 25 * 1000;
 let cache = { at: 0, list: null, promise: null, lastForce: 0, phones: new Map() };
@@ -45,7 +46,7 @@ function toBike(page, phones) {
 
 async function fetchPublished() {
   const ds = await dataSourceId();
-  const out = [], phones = new Map();
+  const out = [], phones = new Map(), pages = [];
   let cursor = null;
   do {
     const r = await notion(`/data_sources/${ds}/query`, "POST", {
@@ -54,10 +55,11 @@ async function fetchPublished() {
       page_size: 100,
       ...(cursor ? { start_cursor: cursor } : {}),
     }, { timeout: 6000, retries: 1 });
-    (r.results || []).forEach((pg) => { const b = toBike(pg, phones); if (b) out.push(b); });
+    (r.results || []).forEach((pg) => { pages.push(pg); const b = toBike(pg, phones); if (b) out.push(b); });
     cursor = r.has_more ? r.next_cursor : null;
   } while (cursor && out.length < 400);
   cache.phones = phones;
+  recordSales(pages); // إعلان مدفوع اتنشر ولسه مش في «المبيعات»؟ يتسجل في الخلفية
   return out;
 }
 
