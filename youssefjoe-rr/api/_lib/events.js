@@ -41,9 +41,11 @@ async function handleClick(req, res) {
 
 // ---------- صفحة /stats ----------
 // POST /api/lead?op=stats { key } ← كلمة السر من متغير البيئة STATS_PASSWORD (6 حروف أو أكتر)، ومفتاح الأدمن ADMIN_KEY بيفتح برضه
-const H = (v) => crypto.createHash("sha256").update(String(v)).digest();
+// كيبورد عربي بيكتب ١٢٣ بدل 123، والنسخ من واتساب بيزوّد مسافات وحروف مخفية: نوحّدهم قبل المقارنة
+const tidy = (v) => String(v || "").normalize("NFKC").replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (c) => c.charCodeAt(0) & 15).replace(/[\s\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "");
+const H = (v) => crypto.createHash("sha256").update(tidy(v)).digest();
 function keyOk(given) {
-  const pass = String(process.env.STATS_PASSWORD || "").trim(), admin = String(process.env.ADMIN_KEY || "").trim();
+  const pass = tidy(process.env.STATS_PASSWORD), admin = tidy(process.env.ADMIN_KEY);
   const real = [pass.length >= 6 ? pass : "", admin.length >= 16 ? admin : ""].filter(Boolean);
   if (!real.length) return null; // مفيش كلمة سر متظبطة
   return real.map((k) => crypto.timingSafeEqual(H(given), H(k))).some(Boolean);

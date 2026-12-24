@@ -19,6 +19,9 @@
     .st-login { max-width: 400px; margin: 60px auto 0; padding: 22px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); }
     .st-login h1 { font-size: 1.4rem; font-weight: 900; margin-bottom: 12px; }
     .st-login input { width: 100%; min-height: 52px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.16); background: #0f0f13; color: var(--text); font: inherit; font-size: 1.05rem; }
+    .st-pass { position: relative; }
+    .st-pass input { padding-inline-end: 84px; }
+    .st-pass button { position: absolute; inset-inline-end: 4px; top: 4px; min-width: 72px; height: 44px; border: 0; background: none; color: var(--muted); font: inherit; font-size: .92rem; font-weight: 800; cursor: pointer; }
     .st-login .btn { width: 100%; justify-content: center; min-height: 52px; margin-top: 12px; }
     .st-err { color: #f87171; font-weight: 700; font-size: .92rem; margin-top: 10px; }
     .st-big { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -49,7 +52,7 @@
   <main class="container st">
     <form class="st-login" id="login" hidden>
       <h1>أرقام YJ</h1>
-      <input name="key" type="password" required autocomplete="current-password" placeholder="كلمة السر" aria-label="كلمة السر" />
+      <div class="st-pass"><input name="key" type="password" required autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="كلمة السر" aria-label="كلمة السر" /><button type="button" id="eye" aria-pressed="false">إظهار</button></div>
       <button class="btn btn-primary" type="submit">ادخل</button>
       <p class="st-err" id="err" role="alert" hidden></p>
     </form>
@@ -83,9 +86,10 @@
     const cell = (n) => `<td class="${n ? "" : "z"}">${num(n)}</td>`;
     const PLACES = [["bike_page", "صفحة بايك"], ["bikes_card", 'كارت <bdi dir="ltr">/bikes</bdi>'], ["parts", "القطع"], ["exhausts", "الشكمانات"], ["other", "أماكن تانية"]];
     const OTHER = { home: "الرئيسية", bikes_list: "باقي أزرار صفحة البايكات", quiz: "اخترلي بايك", sell: "بيع بايكك", mechanics: "الميكانيكية", account: "حسابي", value: "أحسن قيمة", terms: "الشروط", privacy: "الخصوصية", subscribe: "الاشتراك" };
-    let key = "", data = null, period = "d7";
-    try { key = localStorage.getItem(K) || ""; } catch (e) { key = ""; }
-    const save = (v) => { key = v; try { v ? localStorage.setItem(K, v) : localStorage.removeItem(K); } catch (e) { /* مش مهم */ } };
+    let key = "", data = null, period = "d7", typed = false;
+    // لو مفيش كلمة سر محفوظة هنا، نجرّب مفتاح صفحات الأدمن المحفوظ على نفس الجهاز. بعد «خروج» القيمة بتبقى فاضية فمش بنجرّبه
+    try { key = localStorage.getItem(K) ?? (localStorage.getItem("yj_admin_key") || sessionStorage.getItem("yj_admin_key") || ""); } catch (e) { key = ""; }
+    const save = (v) => { key = v || ""; try { v == null ? localStorage.removeItem(K) : localStorage.setItem(K, v); } catch (e) { /* مش مهم */ } };
     function login(err) { $("#dash").hidden = true; $("#login").hidden = false; $("#err").hidden = !err; $("#err").textContent = err || ""; }
 
     function codes() {
@@ -112,12 +116,13 @@
       let r, d = {};
       try { r = await fetch("/api/lead?op=stats", { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) }); d = await r.json(); } catch (e) { d = { ok: false, error: "النت فصل. جرّب تاني." }; }
       $("#reload").disabled = false;
-      if (d.ok) return show(d);
-      if (r && r.status === 401) save("");
+      if (d.ok) { $("#login").reset(); return show(d); }
+      if (r && r.status === 401) { save(null); if (!typed) return login(); }
       if (data && !(r && r.status === 401)) { $("#sync").textContent = d.error || "حصلت مشكلة. جرّب تاني."; return; }
       login(d.error || "حصلت مشكلة. جرّب تاني.");
     }
-    $("#login").onsubmit = (e) => { e.preventDefault(); save(e.target.key.value.trim()); e.target.key.value = ""; load(); };
+    $("#login").onsubmit = (e) => { e.preventDefault(); typed = true; save(e.target.key.value.trim()); load(); };
+    $("#eye").onclick = (e) => { const i = $("#login input"), on = i.type === "password"; i.type = on ? "text" : "password"; e.target.textContent = on ? "إخفاء" : "إظهار"; e.target.setAttribute("aria-pressed", String(on)); };
     $("#reload").onclick = load;
     $("#out").onclick = () => { save(""); data = null; login(); };
     document.querySelectorAll(".st-seg button").forEach((b) => (b.onclick = () => { period = b.dataset.p; codes(); }));
