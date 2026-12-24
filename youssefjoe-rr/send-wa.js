@@ -23,3 +23,14 @@ window.sendWA = function (phone, text) {
   box.classList.add("show");
   location.href = url;
 };
+
+// أي لينك wa.me في أي صفحة بيعدّي على sendWA (بدل ما يفتح تاب جديد). لو الملف ده ما اتحملش، اللينك العادي بيشتغل.
+document.addEventListener("click", function (e) {
+  if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const a = e.target.closest && e.target.closest('a[href^="https://wa.me/"]');
+  if (!a) return;
+  const u = new URL(a.href), phone = u.pathname.slice(1);
+  if (!/^\d{8,15}$/.test(phone)) return;
+  e.preventDefault();
+  window.sendWA(phone, u.searchParams.get("text") || "السلام عليكم");
+}, true);

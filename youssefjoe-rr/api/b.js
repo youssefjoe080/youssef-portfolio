@@ -189,26 +189,16 @@ ${b.ad ? `<div class="cta" id="cta"><div><b>${fmt(price)}</b> <small>ألف ج.�
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (!j || !j.ok || !/^01\\d{9}$/.test(j.phone)) throw new Error((j && j.error) || "x");
-        var txt = "السلام عليكم، شفت بايكك على موقع YJ — كود #" + code + " (" + ttl + "). لسه متاح؟";
-        var wa = "https://wa.me/" + j.wa + "?text=" + encodeURIComponent(txt);
+        var wa = "https://wa.me/" + j.wa + "?text=" + encodeURIComponent("السلام عليكم، شفت بايكك على موقع YJ — كود #" + code + " (" + ttl + "). لسه متاح؟");
         var box = document.createElement("div"); box.className = "nums";
         box.innerHTML = '<a class="w" target="_blank" rel="noopener">واتساب</a><a class="c">اتصال ' + j.phone + '</a>';
         box.children[0].href = wa; box.children[1].href = "tel:" + j.phone;
-        box.children[0].onclick = function (e) { if (typeof sendWA !== "function") return; e.preventDefault(); sendWA(j.wa, txt); };
         btn.replaceWith(box);
       })
       .catch(function (e) { btn.disabled = false; btn.textContent = e.message && e.message !== "x" ? e.message : "جرّب تاني"; });
   };
 })();
-</script>` : `<div class="cta"><div><b>${fmt(price)}</b> <small>ألف ج.م</small></div><a class="wa" id="waBtn" href="${esc(wa)}" target="_blank" rel="noopener">اسأل عن البايك ده على واتساب</a></div>
-<script>
-// نفس sendWA بتاعة باقي الموقع. لو send-wa.js ما اتحملش، اللينك العادي بيشتغل
-document.getElementById("waBtn").onclick = function (e) {
-  if (typeof sendWA !== "function") return;
-  e.preventDefault();
-  sendWA("${WHATSAPP}", ${JSON.stringify(msg).replace(/</g, "\\u003c")});
-};
-</script>`}
+</script>` : `<div class="cta"><div><b>${fmt(price)}</b> <small>ألف ج.م</small></div><a class="wa" href="${esc(wa)}" target="_blank" rel="noopener">اسأل عن البايك ده على واتساب</a></div>`}
 <script src="/send-wa.js"></script>
 <script src="/clicks.js" defer></script>
 </body></html>`);

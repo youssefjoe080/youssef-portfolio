@@ -35,8 +35,9 @@
     last = Date.now();
     hit(a);
   }
-  document.addEventListener("click", onClick, true);
-  document.addEventListener("auxclick", onClick, true);
+  // على window علشان يسبق معالج send-wa.js اللي على document
+  window.addEventListener("click", onClick, true);
+  window.addEventListener("auxclick", onClick, true);
 
   // الفورمات اللي بتفتح واتساب بنفسها (sendWA في send-wa.js): بنعدّ وبعدين بننده نفس الدالة زي ما هي
   if (typeof window.sendWA === "function") {
