@@ -153,6 +153,7 @@ li{display:flex;gap:8px}li::before{content:"✓";color:#22c55e;font-weight:900}
 .wf-num small{flex-basis:100%}
 .wf-num b{font-size:1.25rem;font-weight:900;letter-spacing:.5px}
 .wf-num span{padding:4px 12px;border-radius:999px;background:rgba(37,211,102,.14);color:#4ade80;font-size:.9rem;font-weight:800}
+.wf-how strong{color:#f4f4f6;font-weight:900}
 .wf-x{position:absolute;top:6px;inset-inline-end:10px;background:none;border:0;color:#9d9dab;font-size:1.5rem;cursor:pointer}
 </style>
 </head><body>

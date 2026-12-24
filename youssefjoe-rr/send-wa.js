@@ -1,5 +1,9 @@
 // فتح واتساب برسالة جاهزة — شغال جوه متصفحات فيسبوك/إنستجرام/تيك توك
 // (window.open بيتمنع جوه التطبيقات دي، فبنفتح في نفس الصفحة + نظهر بديل لو ما فتحش)
+// تيك توك على الأيفون بيمنع فتح أي تطبيق، وواتساب بيقف على صفحة «Action can’t be completed» بره الموقع.
+// فهناك مش بننقل الزبون: بنسيبه مكانه ومعاه الرقم والرسالة وطريقة الفتح في المتصفح.
+const WA_BLOCKED = /iPhone|iPad|iPod/.test(navigator.userAgent) && /musical_ly|trill_|BytedanceWebview|TikTok/i.test(navigator.userAgent);
+
 window.sendWA = function (phone, text) {
   const clean = String(text).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, "").replace(/[ \t]+\n/g, "\n").trim();
   const url = `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(clean)}`;
@@ -10,11 +14,14 @@ window.sendWA = function (phone, text) {
     document.body.appendChild(box);
   }
   const local = "0" + String(phone).replace(/^20/, "");
-  box.innerHTML = `<div class="wf-card"><button class="wf-x" aria-label="قفل">×</button>
-    <b>لو واتساب ما فتحش لوحده</b>
-    <a class="btn btn-wa" href="${url}" target="_top" rel="noopener">افتح واتساب وابعت الرسالة</a>
-    <button class="btn btn-ghost wf-copy" type="button">انسخ الرسالة</button>
-    <button class="wf-num" type="button" aria-label="انسخ الرقم ${local}"><small>أو ابعتها على الرقم</small><b dir="ltr">${local.replace(/(\d{4})(\d{3})(\d{4})/, "$1 $2 $3")}</b><span>نسخ الرقم</span></button></div>`;
+  const num = `<button class="wf-num" type="button" aria-label="انسخ الرقم ${local}"><small>${WA_BLOCKED ? "انسخ الرقم وابعت الرسالة على واتساب" : "أو ابعتها على الرقم"}</small><b dir="ltr">${local.replace(/(\d{4})(\d{3})(\d{4})/, "$1 $2 $3")}</b><span>نسخ الرقم</span></button>`;
+  const copy = `<button class="btn btn-ghost wf-copy" type="button">انسخ الرسالة</button>`;
+  box.innerHTML = `<div class="wf-card"><button class="wf-x" aria-label="قفل">×</button>` + (WA_BLOCKED
+    ? `<b>تيك توك مش بيفتح واتساب من هنا</b>${num}${copy}
+      <small class="wf-how">أو دوس <strong>•••</strong> فوق واختار <strong dir="ltr">Open in browser</strong>، وبعدها دوس زرار الواتساب تاني.</small></div>`
+    : `<b>لو واتساب ما فتحش لوحده</b>
+      <a class="btn btn-wa" href="${url}" target="_top" rel="noopener">افتح واتساب وابعت الرسالة</a>
+      ${copy}${num}</div>`);
   box.querySelector(".wf-x").onclick = () => box.classList.remove("show");
   box.querySelector(".wf-copy").onclick = async () => {
     try { await navigator.clipboard.writeText(clean); box.querySelector(".wf-copy").textContent = "اتنسخت ✓"; }
@@ -25,7 +32,7 @@ window.sendWA = function (phone, text) {
     catch (e) { prompt("انسخ الرقم:", local); }
   };
   box.classList.add("show");
-  location.href = url;
+  if (!WA_BLOCKED) location.href = url;
 };
 
 // أي لينك wa.me في أي صفحة بيعدّي على sendWA (بدل ما يفتح تاب جديد). لو الملف ده ما اتحملش، اللينك العادي بيشتغل.
