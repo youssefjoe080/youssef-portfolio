@@ -786,6 +786,11 @@ footer .container { display: flex; justify-content: space-between; flex-wrap: wr
 .wf-card b { font-size: 1rem; }
 .wf-card .btn { width: 100%; justify-content: center; }
 .wf-card small { color: var(--muted); }
+/* الرقم كله زرار: ضغطة واحدة بتنسخه */
+.wf-num { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; width: 100%; padding: 10px 14px; border-radius: 12px; border: 1px dashed rgba(255,255,255,.22); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.wf-num small { flex-basis: 100%; }
+.wf-num b { font-size: 1.25rem; font-weight: 900; letter-spacing: .5px; }
+.wf-num span { padding: 4px 12px; border-radius: 999px; background: rgba(37,211,102,.14); color: #4ade80; font-size: .9rem; font-weight: 800; }
 .wf-x { position: absolute; top: 6px; inset-inline-end: 10px; background: none; border: 0; color: var(--muted); font-size: 1.5rem; cursor: pointer; }
 
 /* ===== YJ GEAR (parts page v2) ===== */

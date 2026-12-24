@@ -149,6 +149,10 @@ li{display:flex;gap:8px}li::before{content:"✓";color:#22c55e;font-weight:900}
 .wf-card .btn{font-family:inherit;line-height:inherit;display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 22px; border-radius: 12px; font-weight: 700; font-size: .95rem; border: 1px solid transparent; transition: .2s ease;width:100%;justify-content:center}
 .wf-card .btn-wa{background:#25d366;color:#06220f}
 .wf-card .btn-ghost{border-color:rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:#f4f4f6}
+.wf-num{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;width:100%;padding:10px 14px;border-radius:12px;border:1px dashed rgba(255,255,255,.22);background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.wf-num small{flex-basis:100%}
+.wf-num b{font-size:1.25rem;font-weight:900;letter-spacing:.5px}
+.wf-num span{padding:4px 12px;border-radius:999px;background:rgba(37,211,102,.14);color:#4ade80;font-size:.9rem;font-weight:800}
 .wf-x{position:absolute;top:6px;inset-inline-end:10px;background:none;border:0;color:#9d9dab;font-size:1.5rem;cursor:pointer}
 </style>
 </head><body>

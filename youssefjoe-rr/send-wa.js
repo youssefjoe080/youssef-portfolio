@@ -14,11 +14,15 @@ window.sendWA = function (phone, text) {
     <b>لو واتساب ما فتحش لوحده</b>
     <a class="btn btn-wa" href="${url}" target="_top" rel="noopener">افتح واتساب وابعت الرسالة</a>
     <button class="btn btn-ghost wf-copy" type="button">انسخ الرسالة</button>
-    <small>أو ابعتها على الرقم <span dir="ltr">${local.replace(/(\d{4})(\d{3})(\d{4})/, "$1 $2 $3")}</span></small></div>`;
+    <button class="wf-num" type="button" aria-label="انسخ الرقم ${local}"><small>أو ابعتها على الرقم</small><b dir="ltr">${local.replace(/(\d{4})(\d{3})(\d{4})/, "$1 $2 $3")}</b><span>نسخ الرقم</span></button></div>`;
   box.querySelector(".wf-x").onclick = () => box.classList.remove("show");
   box.querySelector(".wf-copy").onclick = async () => {
     try { await navigator.clipboard.writeText(clean); box.querySelector(".wf-copy").textContent = "اتنسخت ✓"; }
     catch (e) { prompt("انسخ الرسالة:", clean); }
+  };
+  box.querySelector(".wf-num").onclick = async () => {
+    try { await navigator.clipboard.writeText(local); box.querySelector(".wf-num span").textContent = "اتنسخ ✓"; }
+    catch (e) { prompt("انسخ الرقم:", local); }
   };
   box.classList.add("show");
   location.href = url;
