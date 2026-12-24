@@ -17,7 +17,7 @@
     return d;
   };
   const NOW_Y = new Date().getFullYear();
-  const CS_WA = typeof WHATSAPP !== "undefined" ? WHATSAPP : "201041322971"; // خدمة العملاء
+  const CS_WA = typeof SELL_WHATSAPP !== "undefined" ? SELL_WHATSAPP : "201065173490"; // استفسارات البيع بتروح ليوسف
   const MIN_PHOTOS = 3, MAX_PHOTOS = 8;
 
   // سعر الإعلان: 200 جنيه، وعرض 100 لحد 1 يناير 2027 (اليوم كله بتوقيت القاهرة) — وبعدها بيرجع 200 لوحده.
@@ -643,7 +643,7 @@
             ${live ? `<a class="btn btn-primary" href="/b/${E(code)}">شوف إعلانك</a>` : ""}
             <a class="btn btn-wa" href="${E(wa)}" target="_blank" rel="noopener">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.9 11.9 0 0 0 12.04 0C5.5 0 .2 5.3.2 11.84c0 2.08.54 4.12 1.58 5.92L0 24l6.4-1.68a11.8 11.8 0 0 0 5.64 1.44h.01c6.53 0 11.84-5.3 11.84-11.84 0-3.16-1.23-6.13-3.37-8.44z"/></svg>
-              واتساب خدمة العملاء
+              كلّمنا على واتساب
             </a>
           </div>
           <p class="cert-foot">احتفظ بالكود واذكره في أي تواصل معانا · رقم الإيصال <span dir="ltr">${E(ref)}</span></p>

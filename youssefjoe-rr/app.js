@@ -25,14 +25,14 @@
       ["اف فور", "f4i"], ["كود", ""]
     ];
 
-    const SELL_WHATSAPP = "201065173490"; // رقم يوسف الشخصي — لفورم "بيع بايكك" بس
+    const SELL_WHATSAPP = "201065173490"; // رقم يوسف الشخصي — لكل اللي بيستفسر من صفحة «بيع بايكك» بس. باقي الموقع على WHATSAPP
 
     // sendWA (فتح واتساب جوه متصفحات فيسبوك/إنستجرام/تيك توك) في send-wa.js — بيتحمّل قبل الملف ده
 
     const $ = (s) => document.querySelector(s);
     // دالة الـ escape الوحيدة لأي نص بيتحط في HTML (سواء من المستخدم أو من bikes.js)
     const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    const waLink = (msg) => { let t = String(msg); try { t = decodeURIComponent(t); } catch (e) { /* نص فيه % عادي */ } return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(t)}`; };
+    const waLink = (msg, num = WHATSAPP) => { let t = String(msg); try { t = decodeURIComponent(t); } catch (e) { /* نص فيه % عادي */ } return `https://wa.me/${num}?text=${encodeURIComponent(t)}`; };
     const title = (b) => `${b.brand} ${b.model}`;
     const fmt = (n) => n.toLocaleString("en-US");
     // البحث: الناس بتكتب الموديل بالعربي أو بالإنجليزي، ومع غلط إملائي — فبنوحّد الاتنين قبل المقارنة
@@ -793,7 +793,7 @@
         document.querySelectorAll(".quick button").forEach((btn) => btn.onclick = () => go(btn.dataset.q));
       }
 
-      document.querySelectorAll("[data-wa]").forEach((a) => a.href = waLink(a.dataset.wa));
+      document.querySelectorAll("[data-wa]").forEach((a) => a.href = waLink(a.dataset.wa, document.body.dataset.page === "sell" ? SELL_WHATSAPP : WHATSAPP));
 
       if ($("#matchForm")) $("#matchForm").addEventListener("submit", (e) => {
         e.preventDefault();
@@ -809,7 +809,7 @@
         sendWA(WHATSAPP, msg);
       });
 
-      if (!hasModal) { document.querySelectorAll("[data-wa]").forEach((a) => a.href = waLink(a.dataset.wa)); return; }
+      if (!hasModal) { document.querySelectorAll("[data-wa]").forEach((a) => a.href = waLink(a.dataset.wa, document.body.dataset.page === "sell" ? SELL_WHATSAPP : WHATSAPP)); return; }
       $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeBike(); });
       document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeBike(); });
       window.addEventListener("popstate", () => {
