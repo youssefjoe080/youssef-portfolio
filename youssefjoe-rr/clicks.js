@@ -27,21 +27,23 @@
     } catch (e) { /* العدّ عمره ما يوقف الواتساب */ }
   }
 
+  var last = 0; // آخر ضغطة لينك اتعدّت
   function onClick(e) {
     if (e.type === "auxclick" && e.button !== 1) return;
     var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
     if (!a || !isYJ(a.href) || a.closest("#waFallback")) return; // waFallback: نفس المحاولة اتعدّت خلاص
+    last = Date.now();
     hit(a);
   }
   document.addEventListener("click", onClick, true);
   document.addEventListener("auxclick", onClick, true);
 
-  // الفورمات اللي بتفتح واتساب بنفسها (sendWA في app.js): بنعدّ وبعدين بننده نفس الدالة زي ما هي
+  // الفورمات اللي بتفتح واتساب بنفسها (sendWA في send-wa.js): بنعدّ وبعدين بننده نفس الدالة زي ما هي
   if (typeof window.sendWA === "function") {
     var open = window.sendWA;
-    window.sendWA = function () {
+    window.sendWA = function (phone) {
       var q = document.getElementById("quiz");
-      hit(q && q.classList.contains("open") ? q : null);
+      if (YJ.indexOf(String(phone)) > -1 && Date.now() - last > 1000) hit(q && q.classList.contains("open") ? q : null);
       return open.apply(this, arguments);
     };
   }

@@ -141,6 +141,15 @@ li{display:flex;gap:8px}li::before{content:"✓";color:#22c55e;font-weight:900}
 .cta{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(12,12,15,.96);border-top:1px solid rgba(255,255,255,.08)}
 .cta b{font-size:1.3rem;font-weight:900;white-space:nowrap}.cta small{color:#9d9dab;font-size:.875rem}
 .wa{flex:1;max-width:320px;text-align:center;background:#25d366;color:#06220f;font-weight:800;border-radius:12px;padding:12px 10px}
+/* كارت «لو واتساب ما فتحش» — نفس شكله في styles.css */
+.wa-fallback{position:fixed;inset:auto 0 0 0;z-index:200;display:none;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+.wa-fallback.show{display:block}
+.wf-card{line-height:1.8;color:#f4f4f6;position:relative;max-width:460px;margin:0 auto;background:#15151a;border:1px solid rgba(34,197,94,.45);border-radius:18px;padding:18px 16px 14px;display:grid;gap:10px;text-align:center;box-shadow:0 -10px 40px rgba(0,0,0,.6)}
+.wf-card b{font-size:1rem}.wf-card small{color:#9d9dab}
+.wf-card .btn{font-family:inherit;line-height:inherit;display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 22px; border-radius: 12px; font-weight: 700; font-size: .95rem; border: 1px solid transparent; transition: .2s ease;width:100%;justify-content:center}
+.wf-card .btn-wa{background:#25d366;color:#06220f}
+.wf-card .btn-ghost{border-color:rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:#f4f4f6}
+.wf-x{position:absolute;top:6px;inset-inline-end:10px;background:none;border:0;color:#9d9dab;font-size:1.5rem;cursor:pointer}
 </style>
 </head><body>
 <header class="top">
@@ -180,16 +189,27 @@ ${b.ad ? `<div class="cta" id="cta"><div><b>${fmt(price)}</b> <small>ألف ج.�
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (!j || !j.ok || !/^01\\d{9}$/.test(j.phone)) throw new Error((j && j.error) || "x");
-        var wa = "https://wa.me/" + j.wa + "?text=" + encodeURIComponent("السلام عليكم، شفت بايكك على موقع YJ — كود #" + code + " (" + ttl + "). لسه متاح؟");
+        var txt = "السلام عليكم، شفت بايكك على موقع YJ — كود #" + code + " (" + ttl + "). لسه متاح؟";
+        var wa = "https://wa.me/" + j.wa + "?text=" + encodeURIComponent(txt);
         var box = document.createElement("div"); box.className = "nums";
         box.innerHTML = '<a class="w" target="_blank" rel="noopener">واتساب</a><a class="c">اتصال ' + j.phone + '</a>';
         box.children[0].href = wa; box.children[1].href = "tel:" + j.phone;
+        box.children[0].onclick = function (e) { if (typeof sendWA !== "function") return; e.preventDefault(); sendWA(j.wa, txt); };
         btn.replaceWith(box);
       })
       .catch(function (e) { btn.disabled = false; btn.textContent = e.message && e.message !== "x" ? e.message : "جرّب تاني"; });
   };
 })();
-</script>` : `<div class="cta"><div><b>${fmt(price)}</b> <small>ألف ج.م</small></div><a class="wa" href="${esc(wa)}" target="_blank" rel="noopener">اسأل عن البايك ده على واتساب</a></div>`}
+</script>` : `<div class="cta"><div><b>${fmt(price)}</b> <small>ألف ج.م</small></div><a class="wa" id="waBtn" href="${esc(wa)}" target="_blank" rel="noopener">اسأل عن البايك ده على واتساب</a></div>
+<script>
+// نفس sendWA بتاعة باقي الموقع. لو send-wa.js ما اتحملش، اللينك العادي بيشتغل
+document.getElementById("waBtn").onclick = function (e) {
+  if (typeof sendWA !== "function") return;
+  e.preventDefault();
+  sendWA("${WHATSAPP}", ${JSON.stringify(msg).replace(/</g, "\\u003c")});
+};
+</script>`}
+<script src="/send-wa.js"></script>
 <script src="/clicks.js" defer></script>
 </body></html>`);
 };
