@@ -45,15 +45,20 @@ function saleProps(page) {
 }
 
 const created = new Map(); // كود → وقت ما النسخة دي سجّلته (نوشن ممكن يتأخر ثواني قبل ما الصف يظهر في البحث)
-async function recordOne(page, ds) {
-  const code = codeOf(page.properties);
+async function salesOf(code, ds) {
   const r = await notion(`/data_sources/${ds}/query`, "POST", {
     filter: { and: [{ property: P.section, rich_text: { equals: SECTION } }, { property: P.source, rich_text: { equals: sourceOf(code) } }] },
     page_size: 20,
   }, { timeout: 6000, retries: 1 });
-  const rows = (r.results || []).sort((a, b) => Date.parse(a.created_time) - Date.parse(b.created_time) || (a.id < b.id ? -1 : 1));
+  return (r.results || []).sort((a, b) => Date.parse(a.created_time) - Date.parse(b.created_time) || (a.id < b.id ? -1 : 1));
+}
+async function recordOne(page, ds, turn) {
+  const code = codeOf(page.properties);
+  let rows = await salesOf(code, ds);
   if (!rows.length) {
     if (Date.now() - (created.get(code) || 0) < SETTLE) return "waiting";
+    // كل نسخة تستنى وقت مختلف (لحد 8 ثواني) وتبص تاني قبل ما تسجّل: التانية هتلاقي الصف موجود
+    if (!turn.waited) { turn.waited = true; await new Promise((ok) => setTimeout(ok, Math.random() * SETTLE / 15)); rows = await salesOf(code, ds); if (rows.length) return "waiting"; }
     created.set(code, Date.now());
     await notion("/pages", "POST", { parent: { type: "data_source_id", data_source_id: ds }, properties: saleProps(page) }, { timeout: 15000, retries: 0 }); // من غير إعادة: علشان مفيش صف مكرر
     console.log(`[sales] RECORDED code=${code} amount=${amountOf(page)}`);
@@ -70,9 +75,9 @@ async function recordOne(page, ds) {
 
 let running = null;
 async function run(pending) {
-  const ds = await dataSourceId(), out = [];
+  const ds = await dataSourceId(), out = [], turn = {};
   for (const page of pending.slice(0, 10)) {
-    try { out.push(await recordOne(page, ds)); } catch (e) { out.push("error"); console.error("[sales] code", codeOf(page.properties), e.message, (e.detail && e.detail.message) || ""); }
+    try { out.push(await recordOne(page, ds, turn)); } catch (e) { out.push("error"); console.error("[sales] code", codeOf(page.properties), e.message, (e.detail && e.detail.message) || ""); }
   }
   return out;
 }
