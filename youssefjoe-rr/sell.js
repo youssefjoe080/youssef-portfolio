@@ -591,6 +591,7 @@
       ? `السلام عليكم، بعت إعلان بـ${AD_PRICE} جنيه — كود #${code} (${brand} ${b.model} ${b.year}). رقم العملية: ${b.txn}. رقم الإيصال: ${ref}`
       : `السلام عليكم، سجّلت بايك على الموقع — كود #${code} (${brand} ${b.model} ${b.year}). رقم الإيصال: ${ref}`;
     const wa = `https://wa.me/${CS_WA}?text=${encodeURIComponent(waMsg)}`;
+    const waSold = `https://wa.me/${CS_WA}?text=${encodeURIComponent(`السلام عليكم، البايك كود #${code} (${brand} ${b.model} ${b.year}) اتباع. شيلوه من الموقع لو سمحت.`)}`;
     const done = $("#sellDone");
     done.innerHTML = `
       <article class="cert" tabindex="-1" aria-labelledby="certH">
@@ -645,6 +646,11 @@
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.9 11.9 0 0 0 12.04 0C5.5 0 .2 5.3.2 11.84c0 2.08.54 4.12 1.58 5.92L0 24l6.4-1.68a11.8 11.8 0 0 0 5.64 1.44h.01c6.53 0 11.84-5.3 11.84-11.84 0-3.16-1.23-6.13-3.37-8.44z"/></svg>
               كلّمنا على واتساب
             </a>
+          </div>
+          <div class="cert-sold">
+            <b>لما البايك يتباع، بلّغنا</b>
+            <span>ابعتلنا رسالة برايفت على واتساب بالكود #${E(code)} علشان نشيله من الموقع ومايفضلش معروض للبيع${ad ? "، والناس ماتفضلش تكلمك عليه" : ""}.</span>
+            <a href="${E(waSold)}" target="_blank" rel="noopener" dir="ltr">${CS_WA.slice(1).replace(/(\d{4})(\d{3})(\d{4})/, "$1 $2 $3")}</a>
           </div>
           <p class="cert-foot">احتفظ بالكود واذكره في أي تواصل معانا · رقم الإيصال <span dir="ltr">${E(ref)}</span></p>
         </div>
