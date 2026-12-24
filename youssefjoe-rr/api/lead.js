@@ -177,6 +177,7 @@ module.exports = async (req, res) => {
   const len = Number((req.headers || {})["content-length"] || 0);
   if (len > MAX_BODY) return fail(res, 413);
   if (req.query && req.query.op === "click") return events.handleClick(req, res); // ضغطة واتساب (clicks.js)
+  if (req.query && req.query.op === "stats") return events.handleStats(req, res); // صفحة /stats
   if (!process.env.NOTION_TOKEN) { console.error("[lead] NOTION_TOKEN missing"); return fail(res, 500); }
 
   let b = req.body || {};

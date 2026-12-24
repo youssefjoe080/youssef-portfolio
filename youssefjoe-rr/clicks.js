@@ -17,10 +17,14 @@
     var page = document.body.getAttribute("data-page") || location.pathname.split("/")[1] || "other";
     return PAGES[page] || String(page).toLowerCase().replace(/[^a-z_]/g, "_").slice(0, 30);
   }
+  // الرسالة نفسها بتقول البايك أنهي («بايك كود 545») أو إن القطعة شكمان — علشان /stats تقدر تفصّلهم
+  function textOf(el) { try { return new URL(el.href).searchParams.get("text") || ""; } catch (e) { return ""; } }
   function hit(el) {
     try {
-      var h = /^#bike-\d+$/.test(location.hash) ? location.hash : "";
-      var body = JSON.stringify({ where: whereOf(el), path: location.pathname + h });
+      var w = whereOf(el), t = textOf(el), m = /بايك كود (\d{1,6})/.exec(t);
+      if (w === "parts" && /شكمان/.test(t)) w = "exhausts";
+      var h = /^\/b\//.test(location.pathname) ? "" : m ? "#bike-" + m[1] : /^#bike-\d+$/.test(location.hash) ? location.hash : "";
+      var body = JSON.stringify({ where: w, path: location.pathname + h });
       var blob = new Blob([body], { type: "application/json" });
       if (navigator.sendBeacon && navigator.sendBeacon("/api/lead?op=click", blob)) return;
       fetch("/api/lead?op=click", { method: "POST", headers: { "Content-Type": "application/json" }, body: body, keepalive: true }).catch(function () {});

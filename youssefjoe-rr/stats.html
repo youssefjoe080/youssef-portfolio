@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>أرقام YJ</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0a0a0c" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%23e11d2e%27/%3E%3Ctext x=%2732%27 y=%2744%27 font-size=%2730%27 font-family=%27Arial%27 font-weight=%27900%27 font-style=%27italic%27 fill=%27white%27 text-anchor=%27middle%27%3EYJ%3C/text%3E%3C/svg%3E" />
+  <link rel="preload" href="/fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    body { padding-bottom: 40px !important; }
+    .st { max-width: 760px; padding-top: 22px; }
+    .st-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .st-top h1 { font-size: 1.5rem; font-weight: 900; line-height: 1.3; }
+    .st-top small { display: block; color: var(--muted); font-size: .875rem; }
+    .st-top .btn { min-height: 44px; padding: 0 16px; }
+    .st-login { max-width: 400px; margin: 60px auto 0; padding: 22px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); }
+    .st-login h1 { font-size: 1.4rem; font-weight: 900; margin-bottom: 12px; }
+    .st-login input { width: 100%; min-height: 52px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.16); background: #0f0f13; color: var(--text); font: inherit; font-size: 1.05rem; }
+    .st-login .btn { width: 100%; justify-content: center; min-height: 52px; margin-top: 12px; }
+    .st-err { color: #f87171; font-weight: 700; font-size: .92rem; margin-top: 10px; }
+    .st-big { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .st-big div { padding: 18px 16px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); }
+    .st-big div:first-child { background: var(--accent); border-color: transparent; }
+    .st-big b { display: block; font-size: clamp(2.8rem, 15vw, 4.6rem); font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; }
+    .st-big span { font-weight: 800; font-size: 1rem; }
+    .st h2 { font-size: 1.15rem; font-weight: 900; margin: 30px 0 10px; }
+    .st-t { width: 100%; border-collapse: collapse; }
+    .st-t th { padding: 8px 6px; color: var(--muted); font-size: .85rem; font-weight: 700; text-align: center; white-space: nowrap; border-bottom: 1px solid rgba(255,255,255,.16); }
+    .st-t td { padding: 12px 6px; border-bottom: 1px solid var(--line); text-align: center; font-size: 1.35rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .st-t th:first-child, .st-t td:first-child { text-align: start; padding-inline-start: 0; }
+    .st-t td:first-child { font-size: 1rem; font-weight: 800; }
+    .st-t td small { display: block; color: var(--muted); font-size: .85rem; font-weight: 600; line-height: 1.6; }
+    .st-t td.z { color: rgba(255,255,255,.28); }
+    .st-t a { color: var(--text); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--accent); }
+    .st-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 30px 0 10px; }
+    .st-head h2 { margin: 0; }
+    .st-seg { display: inline-flex; border: 1px solid rgba(255,255,255,.16); border-radius: 12px; overflow: hidden; }
+    .st-seg button { min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 800; font-size: .92rem; cursor: pointer; }
+    .st-seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+    .st-none { padding: 16px; border-radius: 16px; border: 1px dashed rgba(255,255,255,.18); color: var(--muted); font-size: .95rem; line-height: 1.8; }
+    .st-none b { color: var(--text); }
+    .st-note { margin-top: 26px; color: var(--muted); font-size: .9rem; line-height: 1.9; }
+  </style>
+</head>
+<body>
+  <main class="container st">
+    <form class="st-login" id="login" hidden>
+      <h1>أرقام YJ</h1>
+      <input name="key" type="password" required autocomplete="current-password" placeholder="كلمة السر" aria-label="كلمة السر" />
+      <button class="btn btn-primary" type="submit">ادخل</button>
+      <p class="st-err" id="err" role="alert" hidden></p>
+    </form>
+    <div id="dash" hidden>
+      <div class="st-top"><div><h1>ضغطات واتساب</h1><small id="sync"></small></div><button type="button" class="btn btn-ghost" id="reload">تحديث</button></div>
+      <div class="st-big"><div><b id="t1">—</b><span>آخر 24 ساعة</span></div><div><b id="t7">—</b><span>آخر 7 أيام</span></div></div>
+
+      <h2>الضغطات جت منين</h2>
+      <table class="st-t"><thead><tr><th>المكان</th><th>24 ساعة</th><th>7 أيام</th></tr></thead><tbody id="places"></tbody></table>
+
+      <div class="st-head"><h2>أعلى 10 بايكات</h2><div class="st-seg" role="group" aria-label="المدة"><button type="button" data-p="d1" aria-pressed="false">24 ساعة</button><button type="button" data-p="d7" aria-pressed="true">7 أيام</button></div></div>
+      <div id="codes"></div>
+
+      <h2>البايكات اللي اتشافت</h2>
+      <p class="st-none"><b>مش متسجلة.</b> فتح صفحة البايك مش بيتعد دلوقتي، فمفيش رقم نعرضه.</p>
+      <h2>عدد الزوار الكلي</h2>
+      <p class="st-none"><b>مش متاح هنا.</b> موجود في Vercel ← Analytics.</p>
+
+      <p class="st-note" id="note"></p>
+      <button type="button" class="btn btn-ghost" id="out" style="margin-top:16px">خروج</button>
+    </div>
+  </main>
+  <script src="/bikes.js"></script>
+  <script src="/live.js"></script>
+  <script>
+  (function () {
+    const K = "yj_stats_key", $ = (s) => document.querySelector(s);
+    const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const time = (iso) => new Date(iso).toLocaleString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+    const num = (n) => Number(n || 0).toLocaleString("en-US");
+    const cell = (n) => `<td class="${n ? "" : "z"}">${num(n)}</td>`;
+    const PLACES = [["bike_page", "صفحة بايك"], ["bikes_card", 'كارت <bdi dir="ltr">/bikes</bdi>'], ["parts", "القطع"], ["exhausts", "الشكمانات"], ["other", "أماكن تانية"]];
+    const OTHER = { home: "الرئيسية", bikes_list: "باقي أزرار صفحة البايكات", quiz: "اخترلي بايك", sell: "بيع بايكك", mechanics: "الميكانيكية", account: "حسابي", value: "أحسن قيمة", terms: "الشروط", privacy: "الخصوصية", subscribe: "الاشتراك" };
+    let key = "", data = null, period = "d7";
+    try { key = localStorage.getItem(K) || ""; } catch (e) { key = ""; }
+    const save = (v) => { key = v; try { v ? localStorage.setItem(K, v) : localStorage.removeItem(K); } catch (e) { /* مش مهم */ } };
+    function login(err) { $("#dash").hidden = true; $("#login").hidden = false; $("#err").hidden = !err; $("#err").textContent = err || ""; }
+
+    function codes() {
+      const list = data.codes.filter((c) => c[period] > 0).sort((a, b) => b[period] - a[period] || b.d7 - a.d7 || b.code - a.code).slice(0, 10);
+      const all = typeof BIKES !== "undefined" ? BIKES : [];
+      document.querySelectorAll(".st-seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.p === period)));
+      $("#codes").innerHTML = list.length ? `<table class="st-t"><thead><tr><th>البايك</th><th>ضغطات</th></tr></thead><tbody>${list.map((c) => {
+        const b = all.find((x) => x.code === c.code);
+        return `<tr><td>${b ? `<a href="/b/${c.code}">كود ${c.code}</a><small><bdi>${esc(`${b.brand} ${b.model} ${b.year || ""}`.trim())}</bdi> · ${esc(b.price)} ألف</small>` : `كود ${c.code}<small>مش على الموقع دلوقتي</small>`}</td>${cell(c[period])}</tr>`;
+      }).join("")}</tbody></table>` : `<p class="st-none">لسه مفيش ضغطات على بايك معيّن في المدة دي.</p>`;
+    }
+    function show(d) {
+      data = d; $("#login").hidden = true; $("#dash").hidden = false;
+      $("#t1").textContent = num(d.d1.total); $("#t7").textContent = num(d.d7.total);
+      $("#sync").textContent = "آخر تحديث: " + time(new Date().toISOString());
+      const det = Object.entries(d.others).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${OTHER[k] || k} ${num(n)}`).join(" · ");
+      $("#places").innerHTML = PLACES.map(([k, t]) => `<tr><td>${t}${k === "other" && det ? `<small>في 7 أيام: ${esc(det)}</small>` : ""}</td>${cell(d.d1[k])}${cell(d.d7[k])}</tr>`).join("");
+      $("#note").textContent = (d.first ? `العدّ بدأ ${time(d.first)}، وأي ضغطة قبل كده مش محسوبة. ` : "لسه مفيش ضغطات متسجلة. ") + "الرقم ضغطات مش أشخاص، وضغطاتك إنت محسوبة." + (d.partial ? " الأرقام كبيرة جدًا، والمعروض جزء منها." : "");
+      codes();
+    }
+    async function load() {
+      if (!key) return login();
+      $("#reload").disabled = true;
+      let r, d = {};
+      try { r = await fetch("/api/lead?op=stats", { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) }); d = await r.json(); } catch (e) { d = { ok: false, error: "النت فصل. جرّب تاني." }; }
+      $("#reload").disabled = false;
+      if (d.ok) return show(d);
+      if (r && r.status === 401) save("");
+      if (data && !(r && r.status === 401)) { $("#sync").textContent = d.error || "حصلت مشكلة. جرّب تاني."; return; }
+      login(d.error || "حصلت مشكلة. جرّب تاني.");
+    }
+    $("#login").onsubmit = (e) => { e.preventDefault(); save(e.target.key.value.trim()); e.target.key.value = ""; load(); };
+    $("#reload").onclick = load;
+    $("#out").onclick = () => { save(""); data = null; login(); };
+    document.querySelectorAll(".st-seg button").forEach((b) => (b.onclick = () => { period = b.dataset.p; codes(); }));
+    load();
+  })();
+  </script>
+</body>
+</html>

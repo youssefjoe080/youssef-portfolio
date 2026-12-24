@@ -2,6 +2,7 @@
 //   whatsapp_click   ← من المتصفح (clicks.js) عن طريق POST /api/lead?op=click
 //   lead_form_submit ← من السيرفر نفسه، بعد ما الفورم يتسجل بنجاح بس (api/sell.js و api/lead.js)
 // مفيش أي بيانات شخصية بتتخزن. ولو Supabase مش متاح، الموقع بيكمّل عادي من غير عدّ.
+const crypto = require("crypto");
 const supa = require("./supa");
 
 const cleanWhere = (v) => (typeof v === "string" && /^[a-z_]{2,30}$/.test(v) ? v : "");
@@ -38,4 +39,63 @@ async function handleClick(req, res) {
   return send(200, { ok: true, saved: await logEvent("whatsapp_click", where, path) });
 }
 
-module.exports = { logEvent, pathOf, handleClick };
+// ---------- صفحة /stats ----------
+// POST /api/lead?op=stats { key } ← كلمة السر من متغير البيئة STATS_PASSWORD (6 حروف أو أكتر)، ومفتاح الأدمن ADMIN_KEY بيفتح برضه
+const H = (v) => crypto.createHash("sha256").update(String(v)).digest();
+function keyOk(given) {
+  const pass = String(process.env.STATS_PASSWORD || "").trim(), admin = String(process.env.ADMIN_KEY || "").trim();
+  const real = [pass.length >= 6 ? pass : "", admin.length >= 16 ? admin : ""].filter(Boolean);
+  if (!real.length) return null; // مفيش كلمة سر متظبطة
+  return real.map((k) => crypto.timingSafeEqual(H(given), H(k))).some(Boolean);
+}
+const fails = new Map();
+const PAGE = 1000, MAX_ROWS = 30000; // Supabase بيرجّع 1000 صف في المرة
+
+async function recentClicks(sinceIso) {
+  const out = [];
+  while (out.length < MAX_ROWS) {
+    const rows = await supa.rest(`click_events?select=where_from,page_path,created_at&event_name=eq.whatsapp_click&where_from=neq.system_test&created_at=gte.${encodeURIComponent(sinceIso)}&order=id.asc&limit=${PAGE}&offset=${out.length}`);
+    out.push(...(rows || []));
+    if (!rows || rows.length < PAGE) return { rows: out, partial: false };
+  }
+  return { rows: out, partial: true };
+}
+// الكود من مسار الضغطة: /b/545 أو /bikes#bike-545
+const codeOf = (p) => { const m = /^\/b\/(\d+)$|#bike-(\d+)$/.exec(p || ""); return m ? Number(m[1] || m[2]) : 0; };
+
+function summarize(rows, now) {
+  const zero = () => ({ total: 0, bike_page: 0, bikes_card: 0, parts: 0, exhausts: 0, other: 0 });
+  const d1 = zero(), d7 = zero(), others = {}, codes = new Map();
+  rows.forEach((r) => {
+    const day = now - Date.parse(r.created_at) < 864e5, code = codeOf(r.page_path), w = r.where_from;
+    const g = w === "bike_page" || w === "parts" || w === "exhausts" ? w : w === "bikes_list" && code ? "bikes_card" : "other";
+    [d7, ...(day ? [d1] : [])].forEach((d) => { d.total++; d[g]++; });
+    if (g === "other") others[w] = (others[w] || 0) + 1;
+    if (code) { const c = codes.get(code) || { code, d1: 0, d7: 0 }; c.d7++; if (day) c.d1++; codes.set(code, c); }
+  });
+  const list = [...codes.values()], top = (k) => [...list].sort((a, b) => b[k] - a[k] || b.d7 - a.d7 || b.code - a.code).slice(0, 10);
+  return { d1, d7, others, codes: [...new Set([...top("d1"), ...top("d7")])] };
+}
+
+async function handleStats(req, res) {
+  const send = (code, body) => { res.statusCode = code; res.setHeader("Content-Type", "application/json; charset=utf-8"); res.setHeader("Cache-Control", "no-store"); res.setHeader("X-Robots-Tag", "noindex"); res.end(JSON.stringify(body)); };
+  let b = req.body;
+  if (typeof b === "string") { try { b = JSON.parse(b); } catch (e) { b = null; } }
+  const ip = String((req.headers["x-forwarded-for"] || "").split(",")[0] || "?").trim();
+  const n = (fails.get(ip) || []).filter((t) => Date.now() - t < 15 * 60 * 1000);
+  if (n.length >= 10) return send(429, { ok: false, error: "محاولات غلط كتير. استنى ربع ساعة." });
+  const ok = keyOk(b && typeof b.key === "string" ? b.key.trim().slice(0, 200) : "");
+  if (ok === null) return send(503, { ok: false, error: "كلمة السر لسه مش متظبطة في Vercel (STATS_PASSWORD)." });
+  if (!ok) { n.push(Date.now()); fails.set(ip, n); if (fails.size > 5000) fails.clear(); return send(401, { ok: false, error: "كلمة السر غلط." }); }
+  if (!supa.ready()) return send(503, { ok: false, error: "Supabase مش متوصل." });
+  const now = Date.now();
+  try {
+    const [{ rows, partial }, first] = await Promise.all([
+      recentClicks(new Date(now - 7 * 864e5).toISOString()),
+      supa.rest("click_events?select=created_at&event_name=eq.whatsapp_click&where_from=neq.system_test&order=id.asc&limit=1"),
+    ]);
+    return send(200, { ok: true, ...summarize(rows, now), partial, first: (first && first[0] && first[0].created_at) || null });
+  } catch (e) { console.error("[stats]", e.status || "", e.message); return send(502, { ok: false, error: "مقدرناش نقرا الأرقام. جرّب تاني." }); }
+}
+
+module.exports = { logEvent, pathOf, handleClick, handleStats, summarize };
