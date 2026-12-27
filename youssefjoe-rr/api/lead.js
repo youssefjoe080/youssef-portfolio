@@ -6,10 +6,11 @@
 // that has access to the Motorcycle CRM database).
 //
 // QUIZ_TO_NOTION (متغير بيئة في Vercel) بيتحكم في كويز «اخترلي بايك» بس:
-//   on            → الكويز بيتسجل في Notion في الخلفية، وواتساب بيفتح برضه
-//   فاضي أو off   → الطلب بيعدّي على نفس الفحص هنا، بس مش بيتكتب في Notion. العميل بيبعت الرسالة بنفسه على واتساب
+//   فاضي أو on    → الكويز بيتسجل في Notion في الخلفية، وواتساب بيفتح برضه
+//   off           → الطلب بيعدّي على نفس الفحص هنا، بس مش بيتكتب في Notion. العميل بيبعت الرسالة بنفسه على واتساب
 // فورم «دوّرلي على بايك» مالوش دعوة بالمفتاح ده وبيتسجل دايمًا. وأي تغيير في المفتاح محتاج Redeploy.
 const events = require("./_lib/events"); // عدّاد الضغطات والفورمات (click_events)
+const { notifyOwner } = require("./_lib/notion"); // إشعار على موبايل يوسف من تطبيق Notion
 const DATA_SOURCE_ID = "748e4b91-b0a2-47e3-9b3a-23de564d3213";
 const NOTION = "https://api.notion.com/v1";
 const HEADERS = () => ({
@@ -31,7 +32,7 @@ const P = {
 };
 
 const QUIZ = "اخترلي بايك"; // قيمة source اللي quiz.js بيبعتها
-const quizToNotion = () => /^(on|1|true)$/i.test(String(process.env.QUIZ_TO_NOTION || "").trim());
+const quizToNotion = () => !/^(off|0|false)$/i.test(String(process.env.QUIZ_TO_NOTION || "").trim());
 
 const text = (v) => ({ rich_text: [{ text: { content: String(v || "").slice(0, 500) } }] });
 
@@ -226,6 +227,9 @@ module.exports = async (req, res) => {
   const consent = v.consent;
   const consentProps = consent ? { [P.consent]: { checkbox: true }, [P.consentAt]: { date: { start: new Date().toISOString() } } } : {};
 
+  // إشعار مع كل عميل علشان ما يتنسيش (التكرار خلال 10 دقايق مش بيوصله). لو الإشعار فشل، الليد متسجل عادي
+  const ping = (id, again) => notifyOwner(id, `🔔 ${again ? "عميل رجع يسأل تاني" : "عميل جديد"}: ${[name, phone, v.budget, v.type, v.city].filter(Boolean).join(" — ")}. كلّمه دلوقتي على واتساب.${v.picks ? ` اترشحله: ${v.picks}` : ""}`);
+
   try {
     const { rows, via } = await findByPhone(phone, v.rawPhone);
 
@@ -260,7 +264,7 @@ module.exports = async (req, res) => {
 
       await notion(`/pages/${page.id}`, "PATCH", { properties: props });
       console.log(`[lead] UPDATED existing row ${page.id} phone=${mask(phone)} via=${via} matches=${rows.length} filled=[${Object.keys(props).filter((k) => k !== P.notes).join(", ")}] + appended notes`);
-      await countLead();
+      await Promise.all([countLead(), ping(page.id, true)]);
       return res.status(200).json({ ok: true, result: "updated" });
     }
 
@@ -280,7 +284,7 @@ module.exports = async (req, res) => {
       },
     });
     console.log(`[lead] CREATED new row ${created.id} phone=${mask(phone)}`);
-    await countLead();
+    await Promise.all([countLead(), ping(created.id)]);
     return res.status(200).json({ ok: true, result: "created" });
   } catch (e) {
     console.error("[lead] notion error", e.message, (e.detail && e.detail.code) || "");

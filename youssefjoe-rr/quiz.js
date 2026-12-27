@@ -326,7 +326,7 @@
       marketing_consent: f.get("marketing_consent") === "1",
     };
     lead.consent_at = lead.marketing_consent ? new Date().toISOString() : null;
-    // السيرفر بيفحص الطلب ويعدّه، وبيكتبه في Notion بس لو QUIZ_TO_NOTION شغال (api/lead.js). واتساب مش بيستنى الرد
+    // السيرفر بيفحص الطلب ويعدّه، وبيكتبه في Notion ويبعت إشعار (إلا لو QUIZ_TO_NOTION = off، شوف api/lead.js). واتساب مش بيستنى الرد
     try { fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lead), keepalive: true }).catch(() => {}); } catch (err) { /* ignore */ }
     const local = "0" + phone.replace(/^(\+?20)?0?/, "");
     const msg = [
