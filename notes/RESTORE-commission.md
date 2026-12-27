@@ -21,3 +21,5 @@
 
 أسرع طريقة: `git diff 205c07b -- youssefjoe-rr/sell.html youssefjoe-rr/sell.js youssefjoe-rr/api/sell.js youssefjoe-rr/styles.css`
 وارجع الأجزاء دي بس (من غير ما تبوّظ أي تعديلات جت بعد كده).
+
+**الإشعارات:** يوسف طلب (27 ديسمبر 2026) إن إشعار الموبايل ييجي مع الإعلانات المدفوعة بس (`ad ? notifyOwner(...) : null` في api/sell.js). لو العمولة رجعت، اسأله: عايز إشعار مع إعلانات العمولة كمان؟

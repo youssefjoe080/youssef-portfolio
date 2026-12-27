@@ -239,14 +239,14 @@ async function handleSubmit(req, res) {
   const code = page.properties && page.properties[P.code] && page.properties[P.code].unique_id && page.properties[P.code].unique_id.number;
   // سطر «Code: N» في الملاحظات زي باقي الصفوف (مش ضروري — لو فشل الإعلان سليم)
   if (code) await notion(`/pages/${page.id}`, "PATCH", { properties: { [P.notes]: richText(notesOf(v, pub, check, code, ad)) } }, { timeout: 5000, retries: 0 }).catch((e) => console.warn("[sell] notes code patch", e.message));
-  // إشعار على موبايل صاحب الموقع (تطبيق Notion)
+  // إشعار على موبايل صاحب الموقع (تطبيق Notion) — للإعلانات المدفوعة بس (بطلب يوسف). غير كده بيتسجل في Notion من غير إشعار
   const what = `${v.brand} ${v.model} ${v.year} — ${pub.price} ألف`;
   const note = test ? `🧪 إعلان اختبار #${code} — ${what}`
     : ad ? `💰 إعلان مدفوع جديد #${code} — ${what} — اتأكد إن الـ${ad.price} جنيه وصلت (رقم العملية ${ad.txn})، ونزّل الفيديو، وانشره خلال 48 ساعة.`
     : site === SITE.live ? `🏍️ إعلان جديد #${code} — ${what} — اتنشر على الموقع. لو فيه مشكلة غيّر «الموقع» لـ مخفي.`
     : `⚠️ إعلان جديد #${code} — ${what} — مستني مراجعتك: السعر بعيد ${check.diffPct > 0 ? "+" : ""}${check.diffPct}% عن متوسط ${check.median} ألف. لو تمام غيّر «الموقع» لـ منشور.`;
   // العدّ مع الإشعار في نفس الوقت، علشان البياع ما يستناش زيادة (رقم الاختبار مش بيتعد)
-  const [notified] = await Promise.all([notifyOwner(page.id, note), test ? null : events.logEvent("lead_form_submit", "sell", events.pathOf(req))]);
+  const [notified] = await Promise.all([ad ? notifyOwner(page.id, note) : null, test ? null : events.logEvent("lead_form_submit", "sell", events.pathOf(req))]);
   invalidate();
   console.log(`[sell] notify=${notified || "none"}`);
   console.log(`[sell] CREATED code=${code} mode=${ad ? "ad200" : "commission"} site=${site} phone=${mask(v.phone)} price=${v.price}k→${pub.price}k check=${check.basis}:${check.diffPct ?? "-"}`);
