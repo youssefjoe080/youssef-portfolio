@@ -153,7 +153,7 @@
         let r = { lit: true, words: new Set(/\d/.test(t) || cons < 3 ? [] : vocab.filter(([, p]) => phDist(pt, p, true) / len <= .1).map((x) => x[0])) };
         if (!items.some((x) => litHit(x, t))) {
           if (/^[a-z]{1,2}\d+$/.test(t)) r = { lit: false, strong: false, words: new Set(items.flatMap((x) => x._words).filter((w) => w.startsWith(t))) };
-          else if (!/\d/.test(t) && pt.length > 1 && cons) {
+          else if (!/\d/.test(t) && pt.length > 2 && cons) { // حرفين بس («mt») = مفيش تخمين
             // كلمة قصيرة (حرفين ساكنين) لازم تبقى قريبة أوي، والطويلة نسمحلها بغلطة
             const [strong, near, gap] = cons < 3 ? [.14, .14, .03] : cons < 4 ? [.24, .3, .06] : [.27, .38, .07];
             const all = vocab.map(([w, p]) => [w, phDist(pt, p) / Math.max(1.4, len)]), best = Math.min(...all.map((x) => x[1]));
