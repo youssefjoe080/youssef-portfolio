@@ -246,7 +246,8 @@
     const GO_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`;
     // العداد: «61,500 (…)» → «61,500 كم»، ولو مكتوب كلام مش رقم مابيظهرش في الكارت
     const kmText = (b) => { const k = String(b.km || "").replace(/\s*\(.*/, "").trim(); return /\d{3}/.test(k) ? (/كم/.test(k) ? k : `${k} كم`) : ""; };
-    const hasKm = (b) => !["", "—", "-"].includes(String(b.km == null ? "" : b.km).trim()); // مالوش عداد مسجّل؟ الخانة ماتظهرش
+    // خانات المواصفات: اللي مالهاش قيمة (عداد مش مسجّل، سكوتر كهربا من غير cc) ماتظهرش (زي /b/كود)
+    const specCells = (b) => [["الموديل", b.year], ["السعة", b.cc ? `${b.cc}cc` : ""], ["العداد", b.km], ["النوع", TYPES[b.type]]].filter(([, v]) => v && !["", "—", "-"].includes(String(v).trim()));
     const placeText = (b) => (b.location && b.location !== "—" ? String(b.location) : "");
     function card(b, eager) {
       const el = document.createElement("article");
@@ -554,10 +555,7 @@
           ${b.report ? `<a class="vp-report" href="${esc(b.report)}" target="_blank" rel="noopener"><img src="${esc(b.report)}" alt="تقرير الفحص — كود ${b.code}" loading="lazy" /><span>تقرير الفحص — اضغط للتكبير</span></a>` : ""}
         </div>` : ""}
         <div class="kv">
-          <div><small>الموديل</small><b>${esc(b.year || "—")}</b></div>
-          <div><small>السعة</small><b>${b.cc ? esc(b.cc) + "cc" : "—"}</b></div>
-          ${hasKm(b) ? `<div><small>العداد</small><b>${esc(b.km)}</b></div>` : ""}
-          <div${hasKm(b) ? "" : ` style="grid-column:1/-1"`}><small>النوع</small><b>${esc(TYPES[b.type] || "")}</b></div>
+          ${specCells(b).map(([k, v], i, all) => `<div${i === all.length - 1 && all.length % 2 ? ` style="grid-column:1/-1"` : ""}><small>${k}</small><b>${esc(v)}</b></div>`).join("")}
           <div style="grid-column:1/-1"><small>مكان المعاينة</small><b>${esc(b.location)}</b></div>
           <div style="grid-column:1/-1"><small>الرخصة</small><b>${esc(b.license)}</b></div>
         </div>
