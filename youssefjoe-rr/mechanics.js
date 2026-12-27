@@ -4,7 +4,7 @@
   const list = document.getElementById("mxList");
   if (!list) return;
   const SPECS = { japanese: "ياباني", chinese: "صيني", racing: "ريس", scooter: "سكوتر", general: "عام" };
-  const TYPES = { shop: "🏠 ورشة", mobile: "🛵 بيجي للبيت" };
+  const TYPES = { shop: "ورشة", mobile: "بيجي للبيت" };
   const $ = (s) => document.querySelector(s);
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const norm = (s) => String(s || "").toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[\u064B-\u0652]/g, "").replace(/\s+/g, " ").trim();
@@ -49,17 +49,17 @@
     const n = near(m), w = wa(m.phone);
     return `<article class="mc">
       <a class="mc-main" href="/m/${m.id}">
-        <span class="mc-photo">${m.photo_url ? `<img src="${esc(m.photo_url)}" alt="" loading="lazy" decoding="async" />` : `<span aria-hidden="true">🔧</span>`}</span>
+        <span class="mc-photo">${m.photo_url ? `<img src="${esc(m.photo_url)}" alt="" loading="lazy" decoding="async" />` : `<span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg></span>`}</span>
         <span class="mc-info">
           <b class="mc-name">${esc(m.name)}${m.is_verified ? ` <span class="mc-ver" title="YJ اتأكد من الورشة">✓ موثّق</span>` : ""}</b>
-          <small class="mc-loc">📍 ${esc(m.district)}، ${esc(m.governorate)}${n === 2 && state.dist ? ` <i class="mc-near">قريب منك</i>` : ""}</small>
+          <small class="mc-loc">${esc(m.district)}، ${esc(m.governorate)}${n === 2 && state.dist ? ` <i class="mc-near">قريب منك</i>` : ""}</small>
           ${m.reviews ? `<small class="mc-rate"><span class="stars">${stars(m.rating)}</span> <b>${m.rating}</b> (${m.reviews})</small>` : ""}
           <span class="mc-tags"><span class="mc-tag type">${TYPES[m.type] || ""}</span>${m.specialty.map((s) => `<span class="mc-tag">${esc(SPECS[s] || "")}</span>`).join("")}</span>
         </span>
       </a>
       <div class="mc-actions">
-        <a class="btn btn-primary" href="tel:${esc(m.phone)}">📞 كلّمه</a>
-        ${m.maps_url ? `<a class="btn btn-ghost" href="${esc(m.maps_url)}" target="_blank" rel="noopener">📍 اللوكيشن</a>` : w ? `<a class="btn btn-ghost" href="https://wa.me/${w}?text=${encodeURIComponent("السلام عليكم، لقيتك على موقع YJ — عايز أسأل على صيانة موتوسيكل.")}" target="_blank" rel="noopener">واتساب</a>` : ""}
+        <a class="btn btn-primary" href="tel:${esc(m.phone)}">كلّمه</a>
+        ${m.maps_url ? `<a class="btn btn-ghost" href="${esc(m.maps_url)}" target="_blank" rel="noopener">اللوكيشن</a>` : w ? `<a class="btn btn-ghost" href="https://wa.me/${w}?text=${encodeURIComponent("السلام عليكم، لقيتك على موقع YJ — عايز أسأل على صيانة موتوسيكل.")}" target="_blank" rel="noopener">واتساب</a>` : ""}
       </div>
     </article>`;
   }
@@ -68,7 +68,7 @@
     sync();
     if (!items.length) {
       count.textContent = "";
-      list.innerHTML = `<div class="mx-empty"><span aria-hidden="true">🔧</span><b>بنضيف الميكانيكية دلوقتي</b><p>لو إنت ميكانيكي، كن أول واحد في منطقتك.</p><a class="btn btn-primary" href="/mechanic-join">سجل ورشتك — أول شهر مجانًا</a></div>`;
+      list.innerHTML = `<div class="mx-empty"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg></span><b>بنضيف الميكانيكية دلوقتي</b><p>لو إنت ميكانيكي، كن أول واحد في منطقتك.</p><a class="btn btn-primary" href="/mechanic-join">سجل ورشتك — أول شهر مجانًا</a></div>`;
       return;
     }
     const res = items
@@ -77,7 +77,7 @@
       .filter((m) => !state.spec.length || state.spec.some((s) => m.specialty.includes(s)))
       .sort((a, b) => (b.is_verified - a.is_verified) || (near(b) - near(a)) || ((b.rating || 0) - (a.rating || 0)) || (b.reviews - a.reviews) || (b.id - a.id));
     count.innerHTML = res.length ? `<b>${res.length}</b> ميكانيكي${state.gov ? ` في ${esc(state.gov)}` : ""}` : "";
-    list.innerHTML = res.length ? res.map(card).join("") : `<div class="mx-empty"><span aria-hidden="true">🔍</span><b>مفيش ميكانيكي بالمواصفات دي هنا لسه</b><p>جرّب تشيل فلتر، أو قولّنا منطقتك ونرشّحلك.</p>
+    list.innerHTML = res.length ? res.map(card).join("") : `<div class="mx-empty"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><b>مفيش ميكانيكي بالمواصفات دي هنا لسه</b><p>جرّب تشيل فلتر، أو قولّنا منطقتك ونرشّحلك.</p>
       <div class="mx-empty-actions"><button type="button" class="btn btn-ghost" id="mxClear">شيل الفلاتر</button><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/201041322971?text=${encodeURIComponent(`السلام عليكم، عايز ميكانيكي موتوسيكلات في ${state.dist ? state.dist + "، " : ""}${state.gov || "منطقتي"}`)}">اسألنا على واتساب</a></div></div>`;
     const c = document.getElementById("mxClear");
     if (c) c.onclick = () => { state.type = ""; state.spec = []; state.gov = ""; gov.value = ""; render(); };
@@ -102,8 +102,8 @@
       { v: "", t: "مش متأكد", s: "هاتلي أشطر واحد قريب مني" },
     ];
     const WAYS = [
-      { v: "shop", t: "🏠 أروحله الورشة", s: "أقرب ورشة ليك" },
-      { v: "mobile", t: "🛵 ييجي لحد عندي", s: "ميكانيكي بييجي البيت" },
+      { v: "shop", t: "أروحله الورشة", s: "أقرب ورشة ليك" },
+      { v: "mobile", t: "ييجي لحد عندي", s: "ميكانيكي بييجي البيت" },
       { v: "", t: "مش فارقة", s: "الأنسب وخلاص" },
     ];
     const BIKE_TXT = { japanese: "ياباني", chinese: "صيني", racing: "ريس", scooter: "سكوتر" };
@@ -166,10 +166,10 @@
         else return null;
       } else r.s += 20;
       const d = norm(fAns.dist), md = norm(m.district);
-      if (d && (norm(m.district + " " + m.area).includes(d) || (md && d.includes(md)))) { r.s += 30; r.why.push(`📍 في ${m.district} — قريب منك`); }
-      else r.why.push(`📍 ${m.district}، ${m.governorate}`);
+      if (d && (norm(m.district + " " + m.area).includes(d) || (md && d.includes(md)))) { r.s += 30; r.why.push(`في ${m.district} — قريب منك`); }
+      else r.why.push(`${m.district}، ${m.governorate}`);
       if (!fAns.type || m.type === fAns.type) { r.s += 15; if (fAns.type) r.why.push(fAns.type === "mobile" ? "✓ بييجي لحد عندك" : "✓ عنده ورشة"); }
-      else r.why.push(m.type === "shop" ? "🏠 ورشة بس" : "🛵 بييجي للبيت بس");
+      else r.why.push(m.type === "shop" ? "ورشة بس" : "بييجي للبيت بس");
       if (m.is_verified) r.s += 10;
       r.s += Math.max(0, (bayes(m) - 3) * 10);
       if (m.reviews) r.why.push(`★ ${m.rating} من ${m.reviews} تقييم`);
@@ -178,17 +178,17 @@
     function fcard(r, best) {
       const m = r.m, w = wa(m.phone);
       return `<article class="mc mxf-card${best ? " best" : ""}">
-        ${best ? `<span class="mxf-badge">⭐ الأنسب ليك</span>` : ""}
+        ${best ? `<span class="mxf-badge">الأنسب ليك</span>` : ""}
         <a class="mc-main" href="/m/${m.id}">
-          <span class="mc-photo">${m.photo_url ? `<img src="${esc(m.photo_url)}" alt="" loading="lazy" decoding="async" />` : `<span aria-hidden="true">🔧</span>`}</span>
+          <span class="mc-photo">${m.photo_url ? `<img src="${esc(m.photo_url)}" alt="" loading="lazy" decoding="async" />` : `<span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg></span>`}</span>
           <span class="mc-info">
             <b class="mc-name">${esc(m.name)}${m.is_verified ? ` <span class="mc-ver" title="YJ اتأكد من الورشة">✓ موثّق</span>` : ""}</b>
             <span class="mxf-why">${r.why.map((x) => `<span>${esc(x)}</span>`).join("")}</span>
           </span>
         </a>
         <div class="mc-actions">
-          <a class="btn btn-primary" href="tel:${esc(m.phone)}">📞 كلّمه</a>
-          ${m.maps_url ? `<a class="btn btn-ghost" href="${esc(m.maps_url)}" target="_blank" rel="noopener">📍 اللوكيشن</a>` : w ? `<a class="btn btn-ghost" href="https://wa.me/${w}?text=${encodeURIComponent("السلام عليكم، لقيتك على موقع YJ — عايز أسأل على صيانة موتوسيكل.")}" target="_blank" rel="noopener">واتساب</a>` : ""}
+          <a class="btn btn-primary" href="tel:${esc(m.phone)}">كلّمه</a>
+          ${m.maps_url ? `<a class="btn btn-ghost" href="${esc(m.maps_url)}" target="_blank" rel="noopener">اللوكيشن</a>` : w ? `<a class="btn btn-ghost" href="https://wa.me/${w}?text=${encodeURIComponent("السلام عليكم، لقيتك على موقع YJ — عايز أسأل على صيانة موتوسيكل.")}" target="_blank" rel="noopener">واتساب</a>` : ""}
         </div>
         ${best ? `<a class="mxf-page" href="/m/${m.id}">شوف صفحته وتقييماته ←</a>` : ""}
       </article>`;
@@ -205,7 +205,7 @@
       const again = `<button type="button" class="btn btn-ghost" data-f="again">غيّر اختياراتك</button>`;
       if (!res.length) {
         const ask = `السلام عليكم، بدوّر على ${what} موتوسيكلات في ${where}${fAns.type === "mobile" ? "، يكون بييجي لحد عندي" : ""}. ممكن ترشّحولي حد؟`;
-        fBody.innerHTML = `<div class="mx-empty mxf-empty"><span aria-hidden="true">🔍</span><b>لسه مفيش ${esc(what)} في ${esc(where)} على YJ</b>
+        fBody.innerHTML = `<div class="mx-empty mxf-empty"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><b>لسه مفيش ${esc(what)} في ${esc(where)} على YJ</b>
           <p>ابعتلنا طلبك على واتساب، وهنرشّحلك حد في منطقتك.</p>
           <div class="mx-empty-actions"><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/201041322971?text=${encodeURIComponent(ask)}">ابعت طلبك على واتساب</a>${again}</div></div>`;
       } else {

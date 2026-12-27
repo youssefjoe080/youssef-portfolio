@@ -75,16 +75,20 @@ const partDept = (p) => (p.category === "سيفتي" ? "safety" : "parts");
 
   // الأقسام بالترتيب اللي بتظهر بيه + أيقونة لكل قسم
   const CATS = [
-    { key: "سيفتي", icon: "🛡️" },
-    { key: "إكسسوارات", icon: "✨" },
-    { key: "شكمانات", icon: "🔥" },
-    { key: "فيبر", icon: "🎨" },
-    { key: "عجل وفرامل", icon: "🛞" },
-    { key: "موتور", icon: "⚙️" },
-    { key: "كهربا", icon: "⚡" },
-    { key: "مساعدين", icon: "🔩" },
+    { key: "سيفتي", icon: "" },
+    { key: "إكسسوارات", icon: "" },
+    { key: "شكمانات", icon: "" },
+    { key: "فيبر", icon: "" },
+    { key: "عجل وفرامل", icon: "" },
+    { key: "موتور", icon: "" },
+    { key: "كهربا", icon: "" },
+    { key: "مساعدين", icon: "" },
   ];
-  const catIcon = (c) => (CATS.find((x) => x.key === c) || {}).icon || "🔧";
+  // أيقونات خطوط بدل الإيموجي
+  const svgI = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICON_SAFE = svgI('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>');
+  const ICON_PART = svgI('<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/>');
+  const catIcon = (c) => (CATS.find((x) => x.key === c) || {}).icon || "";
   const catRank = (c) => { const i = CATS.findIndex((x) => x.key === c); return i < 0 ? 99 : i; };
 
   // قسمين كبار: سيفتي (للرايدر) · قطع غيار (للبايك)
@@ -93,10 +97,10 @@ const partDept = (p) => (p.category === "سيفتي" ? "safety" : "parts");
     parts: { label: "قطع غيار", sub: "شكمانات · فرامل · كهربا", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>` },
   };
   const SAFETY_SUBS = [
-    { key: "خوذ", icon: "⛑️", re: /^خوذة/ },
-    { key: "جوانتيات", icon: "🧤", re: /^جوانتي/ },
-    { key: "حماية", icon: "🦺", re: /^(ركب|ماسك)/ },
-    { key: "سماعات", icon: "🎧", re: /^سماعة/ },
+    { key: "خوذ", icon: "", re: /^خوذة/ },
+    { key: "جوانتيات", icon: "", re: /^جوانتي/ },
+    { key: "حماية", icon: "", re: /^(ركب|ماسك)/ },
+    { key: "سماعات", icon: "", re: /^سماعة/ },
   ];
   const safeSub = (p) => SAFETY_SUBS.find((s) => s.re.test(p.name || ""));
   const deptOf = partDept;
@@ -127,12 +131,12 @@ const partDept = (p) => (p.category === "سيفتي" ? "safety" : "parts");
     }
     sizeBox.innerHTML = `<div class="ss-card" role="dialog" aria-label="${d.title}">
       <button class="ss-x" aria-label="قفل">×</button>
-      <span class="ss-tag">📏 دليل المقاسات</span>
+      <span class="ss-tag">دليل المقاسات</span>
       <h3>${d.title}</h3>
       <p class="ss-how">${d.how}</p>
       <table class="ss-table"><thead><tr><th>المقاس</th><th>${d.unit} (سم)</th></tr></thead>
         <tbody>${d.rows.map(([sz, cm]) => `<tr><td><b>${sz}</b></td><td dir="ltr">${cm}</td></tr>`).join("")}</tbody></table>
-      <p class="ss-tip">💡 ${d.tip}</p>
+      <p class="ss-tip">${d.tip}</p>
       <p class="ss-note">المقاسات تقريبية وبتختلف شوية من موديل للتاني. ابعتلنا القياس وإحنا نأكدلك المقاس المتاح.<br><b>مهم:</b> المقاس مسؤولية العميل، وفريق YJ بيأكد المقاس معاك كتابةً على واتساب قبل الشحن. ومفيش استرجاع لو القطعة رجعت مستعملة أو مش بحالتها الأصلية أو من غير علبتها وتاجها.</p>
       <a class="btn btn-wa" target="_blank" rel="noopener" href="${wa(`السلام عليكم، عايز ${p.name} (كود ${p.code}).\nقياس ${d.unit}: ___ سم\nإيه المقاس المناسب ليا ومتاح؟`)}">${WA_ICON} ابعت القياس على واتساب</a>
     </div>`;
@@ -182,7 +186,7 @@ const partDept = (p) => (p.category === "سيفتي" ? "safety" : "parts");
     const bn = document.createElement("a");
     bn.className = "cat-sale";
     bn.href = "?d=safety";
-    bn.innerHTML = `<span>🛡️ <b>خصم ${CAT_SALE.pct}% على كل السيفتي</b> · خوذ وجوانتيات وماسكات</span><span class="cs-timer">باقي <b id="csLeft">—</b></span>`;
+    bn.innerHTML = `<span><b>خصم ${CAT_SALE.pct}% على كل السيفتي</b> · خوذ وجوانتيات وماسكات</span><span class="cs-timer">باقي <b id="csLeft">—</b></span>`;
     root.parentNode.insertBefore(bn, root);
     const left = () => {
       const ms = Date.parse(CAT_SALE.until) - Date.now();
@@ -198,7 +202,7 @@ const partDept = (p) => (p.category === "سيفتي" ? "safety" : "parts");
     box.className = "part-media";
     const last = p.status === "in" && p.qty === 1;
     const bd = badgeOf(p);
-    box.innerHTML = `${bd ? `<span class="part-badge ${bd}">${bd === "best" ? "🔥 الأكثر مبيعًا" : "⭐ ترشيح YJ"}</span>` : ""}<span class="pill pill-code">#${p.code}</span>${p.was ? `<span class="part-sale">🔥 خصم ${CAT_SALE.pct}%</span>` : ""}${last ? `<span class="part-flag">آخر قطعة</span>` : p.status === "out" ? `<span class="part-flag out">خلصت</span>` : p.status === "order" ? `<span class="part-flag order">تحت الطلب</span>` : ""}<div class="part-ph">${ICON}<small>${esc(p.category || "قطعة غيار")}</small></div>`;
+    box.innerHTML = `${bd ? `<span class="part-badge ${bd}">${bd === "best" ? "الأكثر مبيعًا" : "ترشيح YJ"}</span>` : ""}<span class="pill pill-code">#${p.code}</span>${p.was ? `<span class="part-sale">خصم ${CAT_SALE.pct}%</span>` : ""}${last ? `<span class="part-flag">آخر قطعة</span>` : p.status === "out" ? `<span class="part-flag out">خلصت</span>` : p.status === "order" ? `<span class="part-flag order">تحت الطلب</span>` : ""}<div class="part-ph">${ICON}<small>${esc(p.category || "قطعة غيار")}</small></div>`;
     if (p.photos > 0) {
       const img = new Image();
       img.alt = p.name;
@@ -209,7 +213,7 @@ const partDept = (p) => (p.category === "سيفتي" ? "safety" : "parts");
         box.querySelector(".part-ph").replaceWith(img);
       };
       img.src = src(p, 1);
-      if (p.photos > 1) box.insertAdjacentHTML("beforeend", `<span class="part-count">📷 ${p.photos}</span>`);
+      if (p.photos > 1) box.insertAdjacentHTML("beforeend", `<span class="part-count">${p.photos} صور</span>`);
       box.classList.add("has-photos");
       box.addEventListener("click", () => openViewer(p));
     }
@@ -237,8 +241,8 @@ const partDept = (p) => (p.category === "سيفتي" ? "safety" : "parts");
     tr.innerHTML = Array.from({ length: p.photos }, (_, i) => `<div class="pv-slide"><img src="${src(p, i + 1)}" alt="${esc(p.name)}" loading="lazy" /></div>`).join("");
     viewer.querySelector(".pv-title").textContent = `#${p.code} — ${p.name}`;
     viewer.querySelector(".pv-n").textContent = `1 / ${p.photos}`;
-    viewer.querySelector(".pv-cta").innerHTML = `<b>${p.was ? `<s class="was">${fmt(p.was)}</s> ` : ""}${p.price ? (p.priceMax ? "من " + fmt(p.price) + " لـ " + fmt(p.priceMax) : fmt(p.price)) + " ج.م" : ""}</b><a class="btn btn-wa" target="_blank" rel="noopener" href="${wa(`السلام عليكم، عايز قطعة غيار كود ${p.code} — ${p.name}`)}">${WA_ICON} اطلبها على واتساب</a>${sizeKind(p) ? `<button type="button" class="btn btn-ghost pv-size">📏 المقاس</button>` : ""}`;
-    viewer.querySelector(".pv-cta").insertAdjacentHTML("beforeend", `<small class="pv-policy">🔒 عيب الصناعة: من حقك تستبدل القطعة أو ترجّعها خلال 30 يوم من تاريخ الاستلام. ومن غير ما تقول سبب: من حقك ترجّعها أو تستبدلها خلال 14 يوم من تاريخ الاستلام، مع مراعاة الاستثناءات اللي في القانون. المقاس مسؤولية العميل، وفريق YJ بيأكد المقاس معاك كتابةً على واتساب قبل الشحن. ومفيش استرجاع لو القطعة رجعت مستعملة أو مش بحالتها الأصلية أو من غير علبتها وتاجها.</small>`);
+    viewer.querySelector(".pv-cta").innerHTML = `<b>${p.was ? `<s class="was">${fmt(p.was)}</s> ` : ""}${p.price ? (p.priceMax ? "من " + fmt(p.price) + " لـ " + fmt(p.priceMax) : fmt(p.price)) + " ج.م" : ""}</b><a class="btn btn-wa" target="_blank" rel="noopener" href="${wa(`السلام عليكم، عايز قطعة غيار كود ${p.code} — ${p.name}`)}">${WA_ICON} اطلبها على واتساب</a>${sizeKind(p) ? `<button type="button" class="btn btn-ghost pv-size">المقاس</button>` : ""}`;
+    viewer.querySelector(".pv-cta").insertAdjacentHTML("beforeend", `<small class="pv-policy">عيب الصناعة: من حقك تستبدل القطعة أو ترجّعها خلال 30 يوم من تاريخ الاستلام. ومن غير ما تقول سبب: من حقك ترجّعها أو تستبدلها خلال 14 يوم من تاريخ الاستلام، مع مراعاة الاستثناءات اللي في القانون. المقاس مسؤولية العميل، وفريق YJ بيأكد المقاس معاك كتابةً على واتساب قبل الشحن. ومفيش استرجاع لو القطعة رجعت مستعملة أو مش بحالتها الأصلية أو من غير علبتها وتاجها.</small>`);
     const pvs = viewer.querySelector(".pv-size");
     if (pvs) pvs.onclick = () => openSize(p);
     viewer.classList.add("open");
@@ -262,9 +266,9 @@ const partDept = (p) => (p.category === "سيفتي" ? "safety" : "parts");
     body.className = "part-body";
     body.innerHTML = `
       <h3 title="${esc(p.name)}">${esc(p.name)}</h3>
-      <div class="part-fit">🏍️ ${esc(shortFits(p))}${p.location ? ` · 📍 ${esc(p.location)}` : ""}</div>
+      <div class="part-fit">${esc(shortFits(p))}${p.location ? ` · ${esc(p.location)}` : ""}</div>
       ${p.notes ? `<p class="part-notes">${esc(p.notes)}</p>` : ""}
-      ${sizeKind(p) ? `<button type="button" class="size-link">📏 دليل المقاسات</button>` : ""}
+      ${sizeKind(p) ? `<button type="button" class="size-link">دليل المقاسات</button>` : ""}
       <div class="part-foot">
         <div class="price">${p.was ? `<s class="was">${fmt(p.was)}</s>` : ""}${p.price ? (p.priceMax ? "<small>من</small> " + fmt(p.price) + "–" + fmt(p.priceMax) : fmt(p.price)) + "<small>ج.م</small>" : "<small>السعر على واتساب</small>"}</div>
         <a class="part-buy" target="_blank" rel="noopener" aria-label="اطلب ${esc(p.name)} على واتساب" href="${wa(`السلام عليكم، عايز قطعة غيار كود ${p.code} — ${p.name}`)}">${WA_ICON}<span>${p.status === "out" ? "اسأل" : "اطلب"}</span></a>
@@ -279,7 +283,7 @@ const partDept = (p) => (p.category === "سيفتي" ? "safety" : "parts");
     const req = document.createElement("article");
     req.className = "part-card part-request";
     req.innerHTML = `
-      <div class="part-req-icon">🔍</div>
+      <div class="part-req-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
       <div><h3>مش لاقي القطعة؟</h3>
       <p>ابعتلي اسم القطعة وموديل البايك، وأنا أدورلك عليها وأجيبهالك بأحسن سعر.</p></div>
       <a class="btn btn-primary" target="_blank" rel="noopener" href="${wa("السلام عليكم، بدور على قطعة غيار:\nالقطعة: \nالبايك والموديل: ")}">اطلب قطعة</a>`;
@@ -362,7 +366,7 @@ const partDept = (p) => (p.category === "سيفتي" ? "safety" : "parts");
         t.onclick = onClick;
         catsEl.appendChild(t);
       };
-      tile(state.dept === "safety" ? "🛡️" : "🧰", "الكل", pool.length, !state.sub, () => { state.sub = ""; update(); });
+      tile(state.dept === "safety" ? ICON_SAFE : ICON_PART, "الكل", pool.length, !state.sub, () => { state.sub = ""; update(); });
       [...new Set(parts.filter((p) => p._dept === state.dept).map((p) => p._sub))].sort((a, b) => subRank(a) - subRank(b)).forEach((c) => {
         const n = pool.filter((p) => p._sub === c).length;
         if (!n && state.sub !== c) return;
@@ -374,7 +378,7 @@ const partDept = (p) => (p.category === "سيفتي" ? "safety" : "parts");
     if (bikeSel) {
       const pool = filtered({ noBike: true });
       const opts = BIKES.filter((b) => b.key !== "uni").map((b) => [b, pool.filter((p) => p._bike === b.key).length]).filter(([, n]) => n);
-      bikeSel.innerHTML = `<option value="">🏍️ كل البايكات</option>` + opts.map(([b, n]) => `<option value="${b.key}">${b.label} (${n})</option>`).join("");
+      bikeSel.innerHTML = `<option value="">كل البايكات</option>` + opts.map(([b, n]) => `<option value="${b.key}">${b.label} (${n})</option>`).join("");
       bikeSel.value = state.bike;
       bikeSel.hidden = !opts.length;
     }
@@ -407,7 +411,7 @@ const partDept = (p) => (p.category === "سيفتي" ? "safety" : "parts");
         <img src="${src(h, 1)}" alt="" loading="lazy" /><img src="${src(g, 1)}" alt="" loading="lazy" /><img src="${src(m, 1)}" alt="" loading="lazy" />
       </div>
       <div class="gk-text">
-        <span class="gk-tag">🛡️ طقم الرايدر</span>
+        <span class="gk-tag">طقم الرايدر</span>
         <h2>خوذة + جوانتي + ماسك</h2>
         <p>كل اللي محتاجه قبل ما تركب، في طلب واحد. اختار الموديلات اللي تعجبك.</p>
         <div class="gk-price"><small>يبدأ من</small> ${fmt(total)} <small>ج.م</small></div>
@@ -440,7 +444,7 @@ const partDept = (p) => (p.category === "سيفتي" ? "safety" : "parts");
       if (featured.length > 1) {
         const sec = document.createElement("section");
         sec.className = "parts-group";
-        sec.innerHTML = `<div class="parts-group-head"><h2>⭐ مختارات YJ</h2></div>`;
+        sec.innerHTML = `<div class="parts-group-head"><h2>مختارات YJ</h2></div>`;
         sec.appendChild(rail(featured));
         root.appendChild(sec);
       }

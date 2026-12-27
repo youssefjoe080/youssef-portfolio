@@ -228,7 +228,7 @@
       <div class="r-media"><span class="r-rank">${i === 0 ? "الأنسب ليك" : "#" + (i + 1)}</span></div>
       <div class="r-body">
         <div class="r-top"><h4>${esc(title(b))} <span>${b.year || ""}</span></h4><span class="r-pct">${r.pct}%</span></div>
-        <div class="r-price">${fmt(b.price)} <small>ألف ج.م</small> · <small>📍 ${esc(b.location)}</small></div>
+        <div class="r-price">${fmt(b.price)} <small>ألف ج.م</small> · <small>${esc(b.location)}</small></div>
         ${r.why.length ? `<ul class="r-why">${r.why.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
         ${r.met.length ? `<div class="r-met">${r.met.map((m) => `<span>✓ ${esc(m)}</span>`).join("")}</div>` : ""}
         ${r.warn.length ? `<ul class="r-warn">${r.warn.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
@@ -264,7 +264,7 @@
       <div class="q-count">النتيجة</div>
       <h3 class="q-title">دول أنسب ${top.length === 1 ? "بايك" : top.length + " بايكات"} ليك</h3>
       <p class="q-sub">مش الأغلى — الأنسب لخبرتك واستخدامك وميزانيتك.</p>
-      ${newbieBig ? `<div class="r-note">💡 نصيحة بصراحة: ميزانيتك كبيرة، بس كأول بايك الأحسن تبدأ بـ 600 نيكد وتحوّش الباقي للعدة (خوذة، جاكيت، جوانتي) والصيانة.</div>` : ""}
+      ${newbieBig ? `<div class="r-note">نصيحة بصراحة: ميزانيتك كبيرة، بس كأول بايك الأحسن تبدأ بـ 600 نيكد وتحوّش الباقي للعدة (خوذة، جاكيت، جوانتي) والصيانة.</div>` : ""}
       <div class="r-list">${top.map(resultCard).join("")}</div>
       ${all.length > 3 ? `<button class="btn btn-ghost r-more">اعرض كمان ${Math.min(3, all.length - 3)} مناسبين</button><div class="r-list r-extra" hidden>${all.slice(3, 6).map((r, i) => resultCard(r, i + 3)).join("")}</div>` : ""}
       <form class="r-lead" novalidate>

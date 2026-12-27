@@ -660,6 +660,7 @@
     $("#sl").hidden = true;
     $("#modeSec").hidden = true;
     $("#modeBar").hidden = true;
+    const st = $("#sellTabs"); if (st) st.hidden = true;
     done.hidden = false;
     document.querySelector(".sell2").classList.add("is-done");
     window.scrollTo({ top: Math.max(0, done.getBoundingClientRect().top + window.scrollY - 90), behavior: "smooth" });
@@ -776,6 +777,22 @@
     } catch (err) { proof = { state: "err", msg: err && err.small ? "الصورة صغيرة أوي — خد سكرين شوت كامل." : "مقدرناش نقرا الصورة — جرّب سكرين شوت تاني." }; touched.add("proof"); renderProof(); showErr("proof"); return renderChecklist(); }
     uploadProof();
   });
+
+  // من الحاسبة (calc.js): نفتح الفورم على طول والبيانات منقولة
+  window.YJSell = {
+    open(d) {
+      if (d) {
+        Object.keys(d).forEach((k) => {
+          const el = form.elements[k];
+          if (!el) return;
+          if (el instanceof RadioNodeList) { const r = [...el].find((x) => x.value === d[k]); if (r) r.checked = true; }
+          else el.value = String(d[k]).slice(0, 40);
+        });
+        conditional(); saveDraft();
+      }
+      setMode("ad", true);
+    },
+  };
 
   // ---------- بداية ----------
   setMode(new URLSearchParams(location.search).get("mode") || "");

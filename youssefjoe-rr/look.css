@@ -1,0 +1,373 @@
+/* ====== شكل YJ الجديد — بيتحمّل بعد styles.css على كل الصفحات العامة ======
+   عايز ترجع للشكل القديم في الستايل بس؟ شيل لينك look.css. الترتيب: ألوان، هيدر، شريط تحت، كارت، رئيسية، بايكات، بيع، بايكي، باقي الصفحات */
+@font-face { font-family: "YJ Logo"; font-weight: 200 1000; font-display: block; src: url("/fonts/yj-logo.woff2") format("woff2"); }
+:root {
+  --bg: #0b0b0d; --bg-2: #121215; --card: #17171b; --s2: #232329; --line: #2b2b32;
+  --text: #f5f5f7; --muted: #a9a9b4; --accent: #e11d2e; --accent-2: #ff5261; --radius: 16px;
+  --tab: 62px; color-scheme: dark;
+}
+body { line-height: 1.75; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { letter-spacing: 0; text-wrap: balance; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[hidden] { display: none !important; }
+
+/* ---------- زراير وخانات ---------- */
+.btn { min-height: 48px; padding: 0 20px; border-radius: 13px; font-weight: 600; font-size: 1rem; line-height: 1.3; transition: background-color .15s, border-color .15s; }
+.btn:hover { transform: none !important; }
+.btn-ghost { background: var(--card); border-color: var(--line); color: var(--text); }
+.btn-light { background: var(--text); color: var(--bg); }
+.btn-wa, .btn-wa:hover { filter: none; }
+.btn-wa:hover { background: #3ddc77; }
+.search { max-width: none; margin: 0; padding: 0; gap: 0; border-radius: 13px; background: var(--bg); box-shadow: none; }
+.search svg { width: 22px; height: 22px; margin-inline: 14px 0; }
+.search input { min-height: 50px; padding: 0 12px; font-size: 1rem; font-weight: 500; -webkit-appearance: none; appearance: none; }
+.search input::placeholder, .fl input::placeholder { color: #8d8d99; opacity: 1; font-weight: 400; }
+.search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.fl { display: block; }
+.fl > span { display: block; margin-bottom: 6px; font-size: .9rem; font-weight: 600; color: var(--muted); }
+.fl input, .fl select { width: 100%; min-height: 50px; padding: 0 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--bg); color: var(--text); font: inherit; font-size: 1rem; font-weight: 500; }
+.fl input[dir="ltr"] { text-align: right; }
+.fl select, .fsel select { -webkit-appearance: none; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9a9b4' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: left 10px center; background-size: 16px; padding-inline-end: 30px; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.segm { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: var(--s2); }
+.segm button, .segm span { display: grid; place-items: center; min-height: 44px; padding: 4px 6px; border: 0; border-radius: 11px; background: none; color: var(--muted); font: inherit; font-size: .97rem; font-weight: 600; line-height: 1.25; text-align: center; cursor: pointer; }
+.segm label { position: relative; }
+.segm input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.segm button[aria-pressed="true"], .segm input:checked + span { background: var(--text); color: var(--bg); }
+.segm input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.sec-h h2 { font-size: clamp(1.25rem, 2.6vw, 1.6rem); font-weight: 700; line-height: 1.4; }
+.sec-h a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; color: var(--muted); font-size: .95rem; font-weight: 600; }
+.sec-h a:hover { color: var(--text); }
+.strip { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.strip:hover { border-color: #474752; }
+.st-ico { flex: none; display: grid; place-items: center; color: var(--accent-2); }
+.st-ico svg { width: 26px; height: 26px; }
+.st-txt { flex: 1; min-width: 0; }
+.st-txt b { display: block; font-size: 1.02rem; font-weight: 600; line-height: 1.45; }
+.st-txt small { display: block; color: var(--muted); font-size: .9rem; line-height: 1.55; }
+.st-go { flex: none; color: var(--muted); }
+.st-go svg { width: 18px; height: 18px; display: block; }
+
+/* ---------- الهيدر ---------- */
+.nav { background: rgba(11, 11, 13, .92); }
+.nav-inner { height: 64px; }
+.logo .logo-mark { font-family: "YJ Logo", "Cairo", sans-serif; font-weight: 900; }
+.logo .logo-sub { font-family: "YJ Logo", "Cairo", sans-serif; font-weight: 700; }
+.nav-links { gap: 28px; }
+.nav-links a { font-weight: 500; font-size: .95rem; padding: 8px 0; border-bottom: 2px solid transparent; }
+.nav-links a.active { color: var(--text); border-bottom-color: var(--accent); }
+.nav .btn { min-height: 44px; padding: 0 16px; }
+@media (min-width: 901px) and (max-width: 1100px) { .nav-links { gap: 16px; } .nav-links a { font-size: .9rem; } }
+@media (max-width: 900px) {
+  .nav-inner { height: 58px; }
+  .nav .btn-wa { width: 44px; padding: 0; background: var(--card); color: var(--text); border-color: var(--line); }
+  .nav .btn-wa svg { width: 21px; height: 21px; }
+  .nav .btn-wa .wa-label { display: none; }
+}
+
+/* ---------- الشريط اللي تحت ---------- */
+@media (max-width: 900px) {
+  body { padding-bottom: calc(var(--tab) + env(safe-area-inset-bottom)); }
+  .tabbar { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; min-height: var(--tab); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); background: rgba(11, 11, 13, .97); }
+  .tabbar a { justify-content: center; gap: 3px; min-height: 54px; padding: 2px 0; border-radius: 0; font-size: .8rem; font-weight: 500; line-height: 1.3; }
+  .tabbar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tabbar a[aria-current="page"] { color: var(--text); font-weight: 700; }
+  .tabbar a[aria-current="page"]:not(.tab-sell) svg { color: var(--accent-2); }
+  .tabbar .tab-sell svg { box-sizing: content-box; width: 22px; height: 22px; padding: 4px 9px; margin: -1px 0; border-radius: 10px; background: var(--accent); color: #fff; stroke-width: 2.4; }
+}
+footer { padding: 28px 0; font-size: .9rem; }
+footer .container { align-items: center; gap: 12px 24px; }
+.foot-legal a { display: inline-flex; align-items: center; min-height: 40px; }
+
+/* ---------- كارت البايك ---------- */
+.card { position: relative; border: 0; border-radius: 0; background: none; overflow: visible; }
+.card:hover { transform: none; box-shadow: none; }
+.card:hover .card-media img { transform: none; }
+.card-media { aspect-ratio: 4 / 3; border-radius: var(--radius); background: var(--card); }
+.card-media::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); pointer-events: none; }
+.pill { top: auto; bottom: 8px; padding: 2px 8px; border-radius: 7px; font-size: .8rem; font-weight: 600; backdrop-filter: none; }
+.pill-code { inset-inline-start: 8px; border: 0; background: rgba(0, 0, 0, .72); }
+.pill-status { inset-inline-end: 8px; }
+.card-body { gap: 2px; padding: 10px 2px 0; }
+.card-name { font-size: 1.02rem; font-weight: 600; line-height: 1.5; text-align: start; }
+.card-name a { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.price { font-size: 1.3rem; font-weight: 700; line-height: 1.45; }
+.price small { margin: 0; font-size: .85rem; font-weight: 500; }
+.price .was, .modal-price .was { margin: 0 6px 0 0; margin-inline: 6px 0; opacity: 1; font-size: .95rem; font-weight: 500; color: var(--muted); }
+.card-meta { display: flex; column-gap: 12px; color: var(--muted); font-size: .9rem; line-height: 1.6; }
+.card-meta span:first-child:not(:last-child) { flex: none; }
+.card-meta .cc:not(:only-child) { display: none; }
+.card-meta span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card .specs { gap: 2px 12px; margin-top: 2px; }
+.card .specs span { padding: 0; border: 0; background: none; font-size: .88rem; font-weight: 600; white-space: normal; overflow: visible; }
+.card .specs .spec-ad { color: #f7c65b; }
+.card .specs .spec-vp { color: #f7c65b; }
+.card .specs .spec-money { color: #fbbf6b; }
+.card .specs .spec-ok { color: #4ade80; }
+.card .specs .spec-warn { color: #ff8a8a; }
+.card-act { align-self: stretch; min-height: 44px; margin-top: 10px; font-size: .95rem; }
+.card-act.is-ad { background: var(--s2); border-color: transparent; color: var(--text); }
+.rail { gap: 20px 18px; }
+.hm-body .rail .specs { max-height: 26px; overflow: hidden; }
+@media (max-width: 700px) {
+  .rail { gap: 12px; padding: 0 16px 4px; scroll-padding-inline: 16px; }
+  .rail > .card { flex: 0 0 min(64vw, 250px); }
+  .rail .card-act { display: none; }
+}
+
+/* ---------- الرئيسية ---------- */
+body[data-page="home"] .nav { position: absolute; inset-inline: 0; background: none; border: 0; backdrop-filter: none; }
+body[data-page="home"]:has(.sale-bar) .nav { position: relative; background: var(--bg); }
+body[data-page="home"] .nav .btn-wa { background: rgba(11, 11, 13, .55); border-color: rgba(255, 255, 255, .16); color: #fff; }
+.hm-top { position: relative; background: linear-gradient(180deg, #0b0b0d, #0c1620 34%, #0b0b0d 86%); }
+.hm-pic { position: absolute; overflow: hidden; }
+.hm-pic img { width: 100%; height: 100%; object-fit: cover; }
+.hm-in { position: relative; z-index: 1; }
+.hm-say h1 { font-weight: 700; line-height: 1.28; }
+.hm-say h1 em { font-style: normal; color: var(--accent-2); }
+.hm-say p { color: #cdd0d8; }
+.hm-card { position: relative; display: grid; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
+.hm-form { display: grid; gap: 12px; }
+.hm-money { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.hm-money button { min-height: 46px; padding: 0 2px; border: 1px solid var(--line); border-radius: 11px; background: var(--bg); color: var(--text); font: inherit; font-size: .88rem; font-weight: 500; line-height: 1.25; cursor: pointer; }
+.hm-money button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); font-weight: 600; }
+.hm-go { min-height: 54px; font-size: 1.08rem; font-weight: 700; }
+.hm-note { margin-top: 14px; text-align: center; color: var(--muted); font-size: .93rem; }
+@media (min-width: 901px) { .hm-note { display: none; } }
+.hm-body { padding-bottom: 36px; }
+.hm-sec { margin-top: 36px; }
+.hm-sec:first-child { margin-top: 22px; }
+.hm-help { display: grid; gap: 10px; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tile { display: grid; gap: 10px; align-content: start; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+.tile:hover { border-color: #474752; }
+.tile img { width: 100%; height: 118px; object-fit: contain; }
+.tile b { display: block; font-size: 1.05rem; font-weight: 600; line-height: 1.5; }
+.tile small { display: block; color: var(--muted); font-size: .88rem; }
+@media (max-width: 900px) {
+  .hm-pic { inset: 118px 0 auto; height: clamp(250px, 41svh, 372px); -webkit-mask-image: linear-gradient(#0000, #000 26%, #000 78%, #0000); mask-image: linear-gradient(#0000, #000 26%, #000 78%, #0000); }
+  .hm-pic img { object-position: 44% 50%; }
+  .hm-say { padding-top: 70px; }
+  .hm-say h1 { font-size: clamp(1.95rem, 9vw, 2.5rem); text-shadow: 0 1px 18px rgba(11, 11, 13, .7); }
+  .hm-say p { display: none; }
+  .hm-card { margin-top: calc(clamp(250px, 41svh, 372px) - 78px); box-shadow: 0 -18px 50px 12px rgba(11, 11, 13, .55); }
+}
+@media (min-width: 901px) {
+  .hm-top { min-height: 640px; display: flex; align-items: center; }
+  .hm-pic { inset-block: 0; left: 0; width: 72%; -webkit-mask-image: linear-gradient(to right, #000 58%, #0000), linear-gradient(#000 80%, #0000); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, #000 58%, #0000), linear-gradient(#000 80%, #0000); mask-composite: intersect; }
+  .hm-pic img { object-position: 50% 55%; }
+  .hm-in { padding-block: 108px 56px; }
+  .hm-say, .hm-card { width: min(100%, 430px); }
+  .hm-say h1 { font-size: clamp(2.7rem, 4.4vw, 3.6rem); }
+  .hm-say p { margin: 12px 0 24px; font-size: 1.05rem; }
+  .hm-card { padding: 16px; }
+  .hm-help { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hm-sec, .hm-sec:first-child { margin-top: 56px; }
+  .hm-body .rail { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .hm-body .rail > .card .card-act { display: none; }
+  .tile { grid-template-columns: 150px 1fr; align-items: center; align-content: center; }
+}
+
+/* ---------- البايكات ---------- */
+.page-head { padding: 26px 0 16px; text-align: start; }
+.page-head::before { display: none; }
+.page-head h1 { font-size: clamp(1.5rem, 4.5vw, 2.1rem) !important; font-weight: 700; line-height: 1.4; }
+.page-head p { margin: 4px 0 0; max-width: 60ch; font-size: .97rem; }
+body[data-page="bikes"] .page-head { padding: 14px 0 8px; }
+body[data-page="bikes"] .page-head p { margin-top: 0; font-size: .95rem; }
+.fbar { position: sticky; top: 64px; z-index: 40; padding: 8px 0 10px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.fbar .search { background: var(--card); border-color: var(--line); }
+.fbar .search input { min-height: 48px; }
+.fbar .chips { margin: 8px -16px 0; padding-inline: 16px; scroll-padding-inline: 16px; }
+.chip { min-height: 42px; padding: 0 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); font: inherit; font-size: .93rem; font-weight: 500; }
+.chip.active { background: var(--text); border-color: var(--text); color: var(--bg); font-weight: 600; }
+.fsel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding-top: 12px; }
+.fsel select { width: 100%; min-height: 46px; padding-inline-start: 12px; border: 1px solid var(--line); border-radius: 12px; background-color: var(--card); color: var(--text); font: inherit; font-size: .93rem; font-weight: 500; text-overflow: ellipsis; }
+.fsel select.on { border-color: var(--text); }
+.cnt { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; color: var(--muted); font-size: .93rem; }
+.cnt p { margin: 0; min-width: 0; }
+.cnt b { color: var(--text); font-weight: 700; }
+.cnt button { flex: none; min-height: 40px; padding: 0 4px; border: 0; background: none; color: var(--text); font: inherit; font-size: .93rem; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; }
+.grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 30px 20px; }
+.blist > .strip, .blist > .empty { grid-column: 1 / -1; }
+.empty { padding: 44px 20px; }
+.empty h3 { font-size: 1.2rem; font-weight: 700; }
+.empty .btn { margin-top: 16px; }
+.more-btn { display: flex; width: min(100%, 360px); margin: 28px auto 8px; }
+@media (max-width: 900px) {
+  body[data-page="bikes"] .nav { position: static; }
+  .fbar { top: 0; }
+}
+@media (max-width: 700px) {
+  .fsel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .blist { display: block; }
+  .blist .card { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 13px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+  .blist .card:has(+ .strip) { border-bottom: 0; }
+  .blist .card-media { width: 132px; height: 128px; aspect-ratio: auto; border-radius: 14px; }
+  .blist .card-body { padding: 0; justify-content: center; }
+  .blist .card-meta { padding-inline-end: 50px; }
+  .blist .card .specs { padding-inline-end: 48px; column-gap: 9px; }
+  .blist .card .specs span { font-size: .85rem; }
+  .blist .card-act { position: absolute; inset-inline-end: 0; bottom: 13px; width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: 12px; }
+  .blist .card-act span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .blist .card-act svg { width: 21px; height: 21px; }
+  .blist > .strip { margin: 12px 0; }
+}
+.matcher { padding: 28px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
+.matcher h2 { font-size: clamp(1.3rem, 3.4vw, 1.9rem); font-weight: 700; }
+.form select, .form input { min-height: 50px; border-radius: 12px; }
+@media (max-width: 700px) { .matcher { padding: 20px 16px; } }
+
+/* تفاصيل البايك (فوق الليستة) */
+.modal-box { border-radius: 20px; }
+.modal-info h2 { font-size: 1.45rem; font-weight: 700; }
+.modal-price b { font-size: 1.9rem; font-weight: 700; }
+.kv div { border-radius: 12px; }
+.kv small { font-size: .85rem; }
+.vp-tag { font-weight: 700; }
+
+/* ---------- بيع ---------- */
+.sellh { padding: 14px 0 6px !important; }
+.sell-tabs { max-width: 460px; margin-inline: auto; }
+.sell-tabs button { min-height: 48px; font-size: 1.02rem; }
+.sellh h1 { margin-top: 20px; }
+body:not(.tab-calc) #calcSec { display: none; }
+body.tab-calc #modeSec, body.tab-calc #sellSec, body.tab-calc .sellh p.only-post { display: none !important; }
+body.tab-calc .sellh h1.only-post { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.calc { padding: 8px 0 36px; }
+.calc-in { display: grid; gap: 16px; max-width: 560px; }
+.calc-box h2 { font-size: clamp(1.55rem, 5vw, 2rem); font-weight: 700; line-height: 1.4; }
+.calc-sub { margin-bottom: 16px; color: var(--muted); }
+.calc-form { display: grid; gap: 16px; }
+.calc-form .btn-primary { min-height: 54px; font-size: 1.08rem; font-weight: 700; }
+.ask { min-width: 0; border: 0; }
+.ask legend { margin-bottom: 6px; font-size: .9rem; font-weight: 600; color: var(--muted); }
+.ask .segm { background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.pickm { position: relative; }
+.pm-list { position: absolute; z-index: 30; inset-inline: 0; top: calc(100% + 4px); max-height: 264px; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 14px; background: var(--s2); box-shadow: 0 18px 40px rgba(0, 0, 0, .5); }
+.pm-list button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 0 14px; border: 0; background: none; color: var(--text); font: inherit; font-weight: 500; text-align: start; }
+.pm-list button:hover, .pm-list button.on { background: #30303a; }
+.pm-list small { flex: none; color: #4ade80; font-size: .85rem; font-weight: 600; }
+.calc-miss { padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+.calc-miss b { font-weight: 600; }
+.calc-miss p { color: var(--muted); font-size: .95rem; }
+.cm-act { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.cm-act .btn { min-height: 48px; padding: 0 8px; font-size: .93rem; }
+.cres { padding: 20px 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
+.cr-name { color: var(--muted); }
+.cr-big { font-size: clamp(1.45rem, 6.4vw, 2rem); font-weight: 600; line-height: 1.5; }
+.cr-big b { font-weight: 700; }
+.cr-track { position: relative; height: 12px; margin: 14px 0 6px; border-radius: 6px; background: var(--s2); }
+.cr-track i { position: absolute; inset-block: 0; border-radius: 6px; background: var(--accent); }
+.cr-ends { display: flex; justify-content: space-between; color: var(--muted); font-size: .88rem; }
+.cr-why { margin: 12px 0 16px; }
+.cres .btn { width: 100%; min-height: 52px; }
+.cr-src { margin-top: 12px; color: var(--muted); font-size: .88rem; line-height: 1.7; }
+
+/* ---------- بايكي ---------- */
+.myhub { padding: 8px 0 36px; max-width: 720px; }
+.myhub h2 { margin-bottom: 12px; font-size: 1.25rem; font-weight: 700; }
+.hub-mech { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+.hub-links { display: grid; gap: 10px; margin-top: 16px; }
+
+/* صفحات شروط وخصوصية */
+.legal h1 { font-weight: 700 !important; }
+
+/* الحساب والميكانيكية: نفس الألوان الهادية */
+.al-badge { width: 72px; height: 72px; border-radius: 20px; background: var(--accent); box-shadow: none; }
+.al-badge svg { width: 42px; height: 42px; }
+.acc h1 { font-weight: 700; }
+.acc-soon2 { border-style: solid; }
+
+/* كل القوايم المنسدلة بنفس السهم */
+select { -webkit-appearance: none !important; appearance: none !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9a9b4' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: left 10px center !important; background-size: 16px !important; padding-inline-end: 32px !important; }
+
+/* ---------- المتجر ---------- */
+.pill { top: 8px; bottom: auto; }
+.card .pill { top: auto; bottom: 8px; }
+.gear-hero { padding: 16px 0 10px; text-align: start; }
+.gear-hero::before { display: none; }
+.gear-hero h1 { margin: 0; font-size: clamp(1.5rem, 4.5vw, 2.1rem); font-weight: 700; line-height: 1.4; }
+.gear-hero h1 em, .sp-hero h1 em, .mx-hero h1 em { color: inherit; }
+.gear-hero p { margin: 0; max-width: 60ch; font-size: .97rem; }
+.gear-tag, .gear-trust { display: none; }
+.gear-bar { top: 64px; background: var(--bg); }
+@media (max-width: 900px) { .gear-bar { top: 58px; } }
+.gcat { background: var(--card); }
+.gcat.active { border-color: var(--text) !important; background: var(--s2) !important; box-shadow: none !important; }
+.gcat.active small { color: var(--muted) !important; }
+.gcat .gi svg { width: 26px; height: 26px; }
+.parts-search { max-width: none; }
+.parts-search input, .parts-sort { min-height: 48px; border-radius: 13px; background-color: var(--card); }
+.parts-search input:focus, .parts-sort:focus { border-color: var(--text); }
+.dept-btn { border-radius: 16px; background: var(--card); }
+.dept-btn.active { border-color: var(--text); background: var(--s2); box-shadow: none; }
+.dept-btn.active .dp-ico { background: var(--text); color: var(--bg); }
+.dept-btn.active .dp-n { color: var(--text); }
+.part-card { border-color: var(--line); background: var(--card); }
+.part-card:hover { transform: none; border-color: #474752; box-shadow: none; }
+.part-body h3 { font-weight: 600; line-height: 1.5; }
+.part-badge { top: 8px; bottom: auto; inset-inline: auto; right: 8px; left: auto; padding: 2px 8px; border-radius: 7px; font-size: .78rem; font-weight: 600; box-shadow: none; transform: none; }
+.part-badge.best { background: var(--accent); }
+.part-badge.pick { background: var(--text); color: var(--bg); }
+.part-count { font-size: .8rem; border: 0; border-radius: 7px; background: rgba(0, 0, 0, .72); }
+.part-buy { min-height: 44px; border-radius: 12px; font-weight: 600; }
+.part-req-icon svg { width: 30px; height: 30px; color: var(--accent-2); }
+.parts-more, .size-link { color: var(--muted) !important; font-weight: 600; }
+.size-link { text-decoration: underline; text-underline-offset: 4px; }
+.gk-tag { display: none; }
+.gk-price { font-weight: 700; }
+.gk-actions .btn { padding: 0 12px; }
+
+/* ---------- الميكانيكية وضيف ورشتك واختيارات YJ ---------- */
+.mx-tag, .sp-tag { display: none; }
+.mx-hero { padding: 6px 0 14px; text-align: start; }
+.mx-hero h1, .sp-hero h1 { margin-top: 0; font-weight: 700; }
+.quiz-cta { background: var(--accent); box-shadow: none; }
+.quiz-cta:hover { transform: none; box-shadow: none; }
+.quiz-cta b { font-size: 1.15rem; font-weight: 700; }
+.qc-icon { display: grid; place-items: center; font-size: 0; }
+.qc-icon svg { width: 30px; height: 30px; }
+.mx-chip { min-height: 42px; border-radius: 12px; }
+.mx-chip.on, .pick input:checked + span { background: var(--text); border-color: var(--text); color: var(--bg); }
+.mc-photo, .mp-photo { color: var(--muted); }
+.mc-photo span, .mp-photo span, .mx-empty > span:first-child { display: grid; place-items: center; }
+.mc-photo svg { width: 34px; height: 34px; }
+.mp-photo svg { width: 42px; height: 42px; }
+.mx-empty > span:first-child svg, .mp-gone > span svg { width: 40px; height: 40px; }
+.mc-ver { background: none !important; color: #4ade80 !important; padding: 0 !important; }
+.mc-tag.type { color: var(--text) !important; border-color: var(--line) !important; background: var(--s2) !important; }
+.mxj-ico { background: var(--s2); color: var(--text); }
+.mxj-ico svg { width: 24px; height: 24px; }
+.sp-hero, .sp-form, .dpk { border-color: var(--line); background: var(--card); }
+.sp-hero { padding: 22px 16px; }
+.dpk-ico { background: var(--s2); color: var(--text); }
+.dpk-ico svg { width: 20px; height: 20px; }
+.dpk-add span { border-color: var(--line); color: var(--text); background: var(--s2); }
+.sp-price b { font-weight: 700; }
+.sp-steps li::before { background: var(--s2); color: var(--text); font-weight: 700; }
+.vp-kicker { display: none; }
+
+/* الدهبي القديم → نفس الكروت الهادية */
+.gear-kit, .mx-join, .tips, .vp-note-head, .rv-login { border: 1px solid var(--line) !important; background: var(--card) !important; }
+.gear-policy summary span:last-child { color: var(--muted); }
+.mxj-go, .mxj-txt small b { color: var(--text); }
+.tips .ti-ic { background: var(--s2); color: var(--text); }
+.mode-card { border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
+.mode-card.ad.on { border-color: #54545f; box-shadow: none; }
+.mode-card.ad .mc-ico { background: var(--s2); border-color: transparent; color: var(--text); }
+.mode-card.ad .mc-go, .mode-card.ad.on .mc-go { min-height: 54px; border-radius: 13px; background: var(--accent); color: #fff; box-shadow: none; font-weight: 700; }
+.mc-offer { border-radius: 8px !important; }
+.mc-price > b { font-weight: 700; letter-spacing: 0; }
+.mode-proof > * { border-radius: 12px; }
+/* شاشات صغيرة جدًا */
+.gear-selects { min-width: 0; flex-wrap: wrap; }
+.gear-selects .parts-sort { flex: 1 1 130px; min-width: 0; max-width: 100%; }
+@media (max-width: 350px) {
+  .pay-box, .sform .fs, .sell2, .sell-card { min-width: 0; }
+  .pay-box { padding-inline: 10px !important; }
+  .pay-num { flex-wrap: wrap; }
+}
+@media (max-width: 385px) { .hm-money { gap: 5px; } .hm-money button { font-size: .8rem; padding: 0; white-space: nowrap; } .hm-card { padding: 10px; } }
+@media (max-width: 900px) { body:has(.sale-bar) .hm-say { padding-top: 16px; } body:has(.sale-bar) .hm-pic { top: 64px; } }

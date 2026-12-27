@@ -115,6 +115,7 @@
     const SALE_END = Math.max(0, ...BIKES.filter((b) => b.was).map((b) => b.saleUntil));
     const bikes = BIKES.map((b) => ({
       ...b,
+      old: b.was || (b.drop && b.drop.was > b.price && NOW - Date.parse(b.drop.at) < 30 * 864e5 ? b.drop.was : 0),
       fam: familyOf(b.model),
       bkey: brandKey(b.brand),
       _hay: norm([b.code, "code" + b.code, b.brand, b.model, b.model.replace(/\s/g, ""), b.model.replace(/([a-z])(\d)/gi, "$1 $2").replace(/(\d)([a-z])/gi, "$1 $2"), b.year, b.cc, b.type, TYPES[b.type], BRAND_AR[b.brand], b.location].join(" ")),
@@ -126,7 +127,7 @@
     const VP_NOTE = typeof VALUE_NOTE !== "undefined" ? VALUE_NOTE : "";
     const vpRange = (v) => `أقل من متوسط السوق بحوالي <span class="vp-pct" dir="ltr">${v.min}%</span> إلى <span class="vp-pct" dir="ltr">${v.max}%</span>`;
     const vpList = () => bikes.filter((b) => VP[b.code] && b.status === "available").sort((a, b) => VP[b.code].max - VP[a.code].max || VP[b.code].min - VP[a.code].min);
-    const state = { q: "", type: "all", brand: "", model: "", budget: "", sort: "new", sale: false, all: false };
+    const state = { q: "", type: "all", brand: "", model: "", budget: "", sort: "new", sale: false, vp: false };
 
     // ---------- photos ----------
     // images/bikes/index.json (from `npm run images`) = { code: عدد الصور } — لو موجود بنعرف عدد الصور من الأول
@@ -138,7 +139,7 @@
     const LIVEP = {};
     BIKES.forEach((b) => { if (b && b.live && Array.isArray(b.photos) && b.photos.length) LIVEP[b.code] = b.photos.filter((u) => typeof u === "string" && u.startsWith("/api/photo?")); });
     function photoSrc(code, i, ext = 0) { return `images/bikes/${code}-${i}.${EXTS[ext]}`; }
-    function photoSrcCard(code) { return LIVEP[code] && LIVEP[code].length ? LIVEP[code][0] : `images/bikes/cards/${code}.webp`; }
+    function photoSrcCard(code) { return LIVEP[code] && LIVEP[code].length ? LIVEP[code][0] : `/images/bikes/cards/${code}.webp`; }
     // ترتيب المحاولة لصورة رقم i: webp الأول وبعده jpg/jpeg/png
     function photoChain(code, i) {
       if (LIVEP[code]) return LIVEP[code][i - 1] ? [LIVEP[code][i - 1]] : [];
@@ -181,44 +182,54 @@
       if (/إفراج|افراج/.test(t)) return `<span class="spec-neutral">إفراج</span>`;
       return "";
     }
-    function card(b) {
+    const WA_SVG = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.9 11.9 0 0 0 12.04 0C5.5 0 .2 5.3.2 11.84c0 2.08.54 4.12 1.58 5.92L0 24l6.4-1.68a11.8 11.8 0 0 0 5.64 1.44h.01c6.53 0 11.84-5.3 11.84-11.84 0-3.16-1.23-6.13-3.37-8.44zM12.05 21.6h-.01a9.8 9.8 0 0 1-5-1.37l-.36-.21-3.8 1 1.02-3.7-.24-.38a9.78 9.78 0 0 1-1.5-5.2c0-5.42 4.41-9.83 9.84-9.83 2.63 0 5.1 1.03 6.96 2.88a9.77 9.77 0 0 1 2.88 6.96c0 5.43-4.42 9.85-9.8 9.85zm5.39-7.36c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.79-1.47-1.76-1.64-2.05-.17-.3-.02-.46.13-.6.13-.14.3-.35.44-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.6-.91-2.2-.24-.57-.49-.5-.67-.5h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.08.15.2 2.1 3.2 5.08 4.49.71.3 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.75-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35z"/></svg>`;
+    const TEL_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>`;
+    const GO_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`;
+    // العداد: «61,500 (…)» → «61,500 كم»، ولو مكتوب كلام مش رقم مابيظهرش في الكارت
+    const kmText = (b) => { const k = String(b.km || "").replace(/\s*\(.*/, "").trim(); return /\d{3}/.test(k) ? (/كم/.test(k) ? k : `${k} كم`) : ""; };
+    const placeText = (b) => (b.location && b.location !== "—" ? String(b.location) : "");
+    function card(b, eager) {
       const el = document.createElement("article");
       el.className = "card";
-      el.tabIndex = 0;
+      const full = document.body.dataset.page === "value";
+      const name = `${title(b)} ${b.year || ""}`.trim();
+      const checked = b.inspected || (VP[b.code] && VP[b.code].report);
       el.innerHTML = `
         <div class="card-media">
-          <span class="pill pill-code">#${b.code}</span>
+          <span class="pill pill-code">#${esc(b.code)}</span>
           ${b.status !== "available" ? `<span class="pill pill-status ${b.status}">${b.status === "sold" ? "اتباع" : "محجوز"}</span>` : ""}
-          ${b.inspected || (VP[b.code] && VP[b.code].report) ? `<span class="pill pill-checked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>مكشوف عليه</span>` : ""}
-          ${b.was ? `<span class="pill pill-sale">🔥 خصم ${fmt(b.was - b.price)},000</span>` : ""}
-          ${b.ad ? `<span class="pill pill-ad">كلّم صاحبه مباشرة</span>` : ""}
         </div>
         <div class="card-body">
-          ${VP[b.code] ? `<div class="vp-badge"><span class="vp-tag">💎 اختيارات YJ</span><span>${vpRange(VP[b.code])}</span></div>` : ""}
-          <div class="card-title"><h3>${esc(title(b))}</h3><span class="year">${esc(b.year || "")}</span></div>
+          <h3 class="card-name"><a href="/b/${esc(b.code)}"><bdi dir="ltr">${esc(name)}</bdi></a></h3>
+          <div class="price">${fmt(b.price)} <small>ألف جنيه</small>${b.old ? ` <s class="was" aria-label="كان ${fmt(b.old)} ألف">${fmt(b.old)}</s>` : ""}</div>
+          <p class="card-meta">${[kmText(b), b.cc ? `${b.cc}cc` : "", placeText(b)].filter(Boolean).map((x) => `<span dir="auto"${/^\d+cc$/.test(x) ? ' class="cc"' : ""}>${esc(x)}</span>`).join("")}</p>
           <div class="specs">
-            ${b.cc ? `<span>${esc(b.cc)}cc</span>` : ""}
-            ${b.km !== "—" ? `<span>${esc(b.km)} كم</span>` : ""}
-            ${b.location !== "—" ? `<span>📍 ${esc(b.location)}</span>` : ""}
+            ${checked ? `<span class="spec-ok">مكشوف عليه</span>` : ""}
+            ${b.ad ? `<span class="spec-ad">كلّم صاحبه</span>` : ""}
+            ${VP[b.code] ? (full ? `<span class="spec-vp">${vpRange(VP[b.code])}</span>` : `<span class="spec-vp">اختيارات YJ</span>`) : ""}
             ${licenseChip(b.license)}
             ${b.needs ? `<span class="spec-money" title="${esc(b.needs)}">محتاج مصاريف</span>` : ""}
           </div>
-          <div class="card-foot">
-            <div class="price">${b.was ? `<s class="was">${fmt(b.was)}</s>` : ""}${fmt(b.price)}<small>ألف ج.م</small></div>
-            ${b.ad ? `<button type="button" class="btn btn-wa">رقم صاحبه</button>` : `<a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(`السلام عليكم، عايز أستفسر عن بايك كود ${b.code} — ${title(b)} ${b.year || ""}`)}">واتساب</a>`}
-          </div>
+          ${b.ad ? `<button type="button" class="btn card-act is-ad" aria-label="رقم صاحب البايك كود ${esc(b.code)}">${TEL_SVG}<span>رقم صاحبه</span></button>`
+            : `<a class="btn btn-wa card-act" target="_blank" rel="noopener" aria-label="اسأل عن كود ${esc(b.code)} على واتساب" href="${waLink(`السلام عليكم، عايز أستفسر عن بايك كود ${b.code} — ${title(b)} ${b.year || ""}`)}">${WA_SVG}<span>واتساب</span></a>`}
         </div>`;
       const media = el.querySelector(".card-media");
-      const cardUrls = LIVEP[b.code] ? [photoSrcCard(b.code)] : [photoSrcCard(b.code), ...["jpg", "jpeg", "png", "webp"].map((e) => `images/bikes/${b.code}-1.${e}`)];
-      media.prepend(imgChain(cardUrls, `${title(b)} ${b.year || ""} — كود ${b.code}`, (img) => img.replaceWith(Object.assign(document.createElement("div"), { innerHTML: placeholder(b) }).firstElementChild), { width: 480, height: 600 }));
-      el.addEventListener("click", (e) => { if (!e.target.closest("a")) openBike(b.code); });
-      el.addEventListener("keydown", (e) => { if (e.key === "Enter") openBike(b.code); });
+      const cardUrls = LIVEP[b.code] ? [photoSrcCard(b.code)] : [photoSrcCard(b.code), ...["jpg", "jpeg", "png", "webp"].map((e) => `/images/bikes/${b.code}-1.${e}`)];
+      media.prepend(imgChain(cardUrls, `${name} — كود ${b.code}`, (img) => img.replaceWith(Object.assign(document.createElement("div"), { innerHTML: placeholder(b) }).firstElementChild), { width: 480, height: 600, loading: eager ? "eager" : "lazy" }));
+      // الضغط على الكارت بيفتح التفاصيل فوق الليستة. من غير مودال (الرئيسية) بيروح لصفحة البايك
+      el.addEventListener("click", (e) => {
+        if (e.target.closest("a.btn")) return;
+        if (e.ctrlKey || e.metaKey || e.shiftKey) return; // فتح في تاب جديد
+        if (!$("#modal")) { if (!e.target.closest("a")) location.href = `/b/${b.code}`; return; }
+        e.preventDefault(); openBike(b.code);
+      });
       return el;
     }
 
     // فلتر واحد لكل حاجة — skip بيستثني فلاتر معينة عشان نحسب العدد جنب كل اختيار
     function passes(b, skip = "") {
       if (state.sale && !b.was) return false;
+      if (state.vp && !VP[b.code]) return false;
       if (!skip.includes("t") && state.type !== "all" && b.type !== state.type) return false;
       if (!skip.includes("b") && state.brand && b.bkey !== state.brand) return false;
       if (!skip.includes("m") && state.model && b.fam !== state.model) return false;
@@ -250,17 +261,9 @@
       }
       return list.sort(sorter(state.sort)).sort((a, b) => rank[a.status] - rank[b.status]);
     }
-    const isLanding = () => !state.q && state.type === "all" && !state.brand && !state.model && !state.budget && !state.sale && !state.all;
-    const minPrice = (list) => Math.min(...list.map((b) => b.price));
+    const anyFilter = () => !!(state.q || state.type !== "all" || state.brand || state.model || state.budget || state.sale || state.vp);
     const countBy = (list, key) => list.reduce((m, b) => m.set(b[key], (m.get(b[key]) || 0) + 1), new Map());
-    // صورة الغلاف لمجموعة: أحدث بايك فيها (ولو صورته مش موجودة اللي بعده)
-    // صور غلاف مختارة بالإيد (أوضح صور) — لو البايك مش في المجموعة بناخد الأحدث
-    const COVERS = [427, 160, 465, 152, 441, 9, 165, 408, 63, 467];
-    function coverImg(list, alt) {
-      const rank = (b) => { const i = COVERS.indexOf(b.code); return i < 0 ? 1e6 - b.code : i; };
-      const urls = [...list].sort((a, b) => rank(a) - rank(b)).slice(0, 4).map((b) => photoSrcCard(b.code));
-      return imgChain(urls, alt, (img) => img.remove(), { width: 480, height: 600 });
-    }
+    const budgetLabel = (v) => { const f = BUDGETS.find(([x]) => x === v); if (f) return f[1]; const [lo, hi] = v.split("-").map(Number); return !lo ? `لحد ${fmt(hi)} ألف` : hi >= 9000 ? `فوق ${fmt(lo)} ألف` : `${fmt(lo)} — ${fmt(hi)} ألف`; };
 
     // ---------- URL: كل اختيار بيتسجل في اللينك (زرار الرجوع في الموبايل بيرجع خطوة) ----------
     let lastSearch = location.search;
@@ -272,7 +275,8 @@
       if (state.budget) p.set("budget", state.budget);
       if (state.q) p.set("q", state.q);
       if (state.sale) p.set("sale", "1");
-      if (state.all && isLanding() === false && p.toString() === "") p.set("all", "1");
+      if (state.vp) p.set("pick", "1");
+      if (state.sort !== "new") p.set("sort", state.sort);
       const qs = p.toString(), url = location.pathname + (qs ? "?" + qs : "");
       if (url === location.pathname + location.search) return;
       history[push ? "pushState" : "replaceState"](null, "", url);
@@ -286,7 +290,8 @@
       const bu = p.get("budget"); state.budget = bu && /^\d+-\d+$/.test(bu) ? bu : "";
       state.q = (p.get("q") || "").slice(0, 60);
       state.sale = p.get("sale") === "1" && bikes.some((b) => b.was);
-      state.all = p.get("all") === "1";
+      state.vp = p.get("pick") === "1" && Object.keys(VP).length > 0;
+      const so = p.get("sort"); state.sort = ["low", "high", "year"].includes(so) ? so : "new";
       const qi = $("#q"); if (qi) qi.value = state.q;
       lastSearch = location.search;
     }
@@ -295,168 +300,81 @@
       Object.assign(state, changes);
       if (state.model && !bikes.some((b) => b.fam === state.model && passes(b, "m"))) state.model = "";
       if (state.brand && !bikes.some((b) => b.bkey === state.brand && passes(b, "bm"))) state.brand = "";
-      if (isLanding() && !changes.all) state.all = false;
       syncURL(push);
       render();
-      const top = isLanding() ? $(".page-head") : $("#bikes");
-      if (top) window.scrollTo({ top: Math.max(0, top.getBoundingClientRect().top + window.scrollY - (isLanding() ? 0 : 64)), behavior: "smooth" });
+      const top = $("#results"), bar = $("#bikes");
+      if (top && bar) { const y = top.getBoundingClientRect().top + window.scrollY - bar.offsetHeight; if (window.scrollY > y) window.scrollTo({ top: Math.max(0, y), behavior: "instant" }); }
     }
 
-    function render() {
+    // الليستة: كل البايكات من أول شاشة، الأحدث الأول. بنعرض 24 وبعدها «اعرض كمان»
+    const PAGE_SIZE = 24;
+    let shown = PAGE_SIZE;
+    const strip = (href, svg, t, d) => { const a = document.createElement("a"); a.className = "strip"; a.href = href; a.innerHTML = `<span class="st-ico">${svg}</span><span class="st-txt"><b>${t}</b><small>${d}</small></span><span class="st-go">${GO_SVG}</span>`; return a; };
+    const QUIZ_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6" fill="currentColor"/></svg>`.replace("8.500", "8.5");
+    const SHIELD_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>`;
+    function render(more) {
       const grid = $("#grid");
       if (!grid) return;
-      const landing = isLanding();
-      $("#browse").hidden = !landing;
-      const ex = $("#bikesExtras"); if (ex) ex.hidden = landing; // في الصفحة الأولى الكويز والسيفتي فوق
-      $("#bikes").hidden = landing;
-      $("#results").hidden = landing;
-      if (landing) { renderBrowse(); return; }
-      renderRefine();
-      const list = filtered();
-      grid.innerHTML = "";
-      const parts = [state.type !== "all" && TYPES[state.type], !state.model && state.brand && BRAND_LABEL(state.brand), state.model, state.budget && (BUDGETS.find(([v]) => v === state.budget) || [, "ميزانية مخصوصة"])[1], state.q && `"${state.q}"`, state.sale && "العروض"].filter(Boolean);
+      if (!more) shown = PAGE_SIZE;
+      renderFilters();
+      const list = filtered(), any = anyFilter();
+      const parts = [state.vp && "اختيارات YJ", state.type !== "all" && TYPES[state.type], !state.model && state.brand && BRAND_LABEL(state.brand), state.model, state.budget && budgetLabel(state.budget), state.q && `"${state.q}"`, state.sale && "العروض"].filter(Boolean);
       $("#count").innerHTML = `<b>${list.length}</b> بايك${parts.length ? ` <span>· ${parts.map(esc).join(" · ")}</span>` : ""}${relaxed ? ` <span class="relaxed">· مفيش بايك فيه كل الكلام ده، دول الأقرب</span>` : ""}`;
+      $("#rbBack").hidden = !any;
+      const btn = $("#moreBtn");
       if (!list.length) {
-        grid.className = "grid";
-        grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><h3>مفيش نتيجة مطابقة دلوقتي</h3>
-          <p>بس ممكن يكون عندي اللي بتدور عليه ومش متنزل. ابعتلي وأنا أدوّرلك.</p><br/>
-          <a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(`السلام عليكم، بدور على: ${parts.join(" — ") || "بايك"}`)}">دوّرلي على واتساب</a></div>`;
+        btn.hidden = true;
+        grid.innerHTML = `<div class="empty"><h3>مفيش بايك بالمواصفات دي دلوقتي</h3>
+          <p>ممكن يكون عندي اللي بتدوّر عليه ولسه ما نزلش. ابعتلي وأنا أدوّرلك.</p>
+          <a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(`السلام عليكم، بدور على: ${parts.join(" — ") || "بايك"}`)}">${WA_SVG}دوّرلي على واتساب</a></div>`;
         return;
       }
-      // مجموعات حسب الموديل — إلا لو اخترت موديل أو بتبحث (ساعتها قايمة واحدة)
-      const groups = new Map();
-      list.forEach((b) => { if (!groups.has(b.fam)) groups.set(b.fam, []); groups.get(b.fam).push(b); });
+      const from = more ? grid.querySelectorAll(".card").length : 0;
       const frag = document.createDocumentFragment();
-      if (state.model || state.q || groups.size === 1) {
-        grid.className = "grid";
-        list.forEach((b) => frag.appendChild(card(b)));
-      } else {
-        grid.className = "groups";
-        const SHOW = 8;
-        [...groups.entries()].sort((a, b) => b[1].length - a[1].length || minPrice(a[1]) - minPrice(b[1])).forEach(([fam, g]) => {
-          const sec = document.createElement("section");
-          sec.className = "grp";
-          const brands = [...new Set(g.map((b) => b.brand))].join(" / ");
-          sec.innerHTML = `<div class="grp-head"><div><h3 dir="ltr">${esc(fam)}</h3><small>${esc(brands)} · ${g.length} بايك · من ${fmt(minPrice(g))} ألف</small></div>
-            ${g.length > 1 ? `<button type="button" class="grp-all">${g.length > SHOW ? `الـ ${g.length} كلهم` : "شوفهم"} ←</button>` : ""}</div><div class="rail"></div>`;
-          const rail = sec.querySelector(".rail");
-          g.slice(0, SHOW).forEach((b) => rail.appendChild(card(b)));
-          if (g.length > SHOW) {
-            const more = document.createElement("button");
-            more.type = "button"; more.className = "card grp-more";
-            more.innerHTML = `<b>+${g.length - SHOW}</b><span>شوف كل الـ ${g.length}<br/><span dir="ltr">${esc(fam)}</span></span>`;
-            more.onclick = () => pick({ model: fam });
-            rail.appendChild(more);
-          }
-          const ga = sec.querySelector(".grp-all");
-          if (ga) ga.onclick = () => pick({ model: fam });
-          frag.appendChild(sec);
-        });
-      }
+      list.slice(from, shown).forEach((b, k) => {
+        const i = from + k;
+        frag.appendChild(card(b, i < 4));
+        if (i === 3 && !state.q && list.length > 4) frag.appendChild(strip("#quiz", QUIZ_SVG, "مش عارف تختار؟", "6 أسئلة ونرشّحلك الأنسب ليك"));
+        if (i === 11 && !state.q && list.length > 12) frag.appendChild(strip("/parts?d=safety", SHIELD_SVG, "السيفتي أهم من البايك", "خوذ بشهادة أمان وجوانتيات بحماية"));
+      });
+      if (!more) grid.innerHTML = "";
       grid.appendChild(frag);
+      btn.hidden = list.length <= shown;
+      btn.textContent = `اعرض كمان (فاضل ${list.length - shown})`;
     }
 
-    // صفوف الفلترة فوق النتايج — كل اختيار جنبه عدده
-    function renderRefine() {
-      const box = $("#refine");
-      const row = (label, items, active, onPick, ltr) => {
-        const shown = items.filter((it) => it.n > 0 || it.v === active);
-        if (shown.length < 2) return ""; // اختيار واحد بس؟ مفيش داعي للصف
-        return `<div class="rf-row"><span class="rf-label">${label}</span><div class="chips">
-          <button type="button" class="chip${!active ? " active" : ""}" data-v="">الكل</button>
-          ${shown.map((it) => `<button type="button" class="chip${it.v === active ? " active" : ""}" data-v="${esc(it.v)}"${ltr ? ' dir="ltr"' : ""}>${esc(it.t)} <i>${it.n}</i></button>`).join("")}
-        </div></div>`;
+    // الفلاتر: النوع شيبس فوق، والشركة والموديل والميزانية قوايم — وكل اختيار جنبه عدده
+    function renderFilters() {
+      const n = (skip, key) => countBy(bikes.filter((b) => passes(b, skip)), key);
+      const brandN = n("b", "bkey"), famN = n("m", "fam");
+      const box = $("#fbTypes"), left = box.scrollLeft;
+      const vpOn = state.vp, all = state.type === "all" && !vpOn;
+      // النوع و«اختيارات YJ» بدايل لبعض، فعدد كل واحد بيتحسب من غير التاني
+      state.vp = false;
+      const typeN = n("t", "type"), vpN = bikes.filter((b) => VP[b.code] && passes(b, "t")).length;
+      state.vp = vpOn;
+      const chip = (v, t, on) => `<button type="button" class="chip${on ? " active" : ""}" data-t="${v}" aria-pressed="${on}">${t}</button>`;
+      box.innerHTML = chip("all", "الكل", all) + (vpN || vpOn ? chip("vp", "اختيارات YJ", vpOn) : "") +
+        Object.keys(TYPES).filter((k) => k !== "all" && (typeN.get(k) || state.type === k)).map((k) => chip(k, TYPES[k], state.type === k)).join("") +
+        (bikes.some((b) => b.was) ? chip("sale", "العروض", state.sale) : "");
+      box.scrollLeft = left;
+      box.querySelectorAll(".chip").forEach((c) => c.onclick = () => {
+        const v = c.dataset.t;
+        if (v === "sale") return pick({ sale: !state.sale });
+        if (v === "vp") return pick({ vp: !state.vp, type: "all" });
+        pick({ type: v === state.type ? "all" : v, vp: false });
+      });
+      const fill = (id, label, items, cur) => {
+        const el = $(id);
+        el.innerHTML = `<option value="">${label}</option>` + items.map(([v, t, c]) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(t)} (${c})</option>`).join("");
+        el.classList.toggle("on", !!cur);
       };
-      const typeN = countBy(bikes.filter((b) => passes(b, "t")), "type");
-      const brandN = countBy(bikes.filter((b) => passes(b, "b")), "bkey");
-      const famN = countBy(bikes.filter((b) => passes(b, "m")), "fam");
-      const budN = new Map(BUDGETS.map(([v]) => [v, bikes.filter((b) => passes(b, "p") && inBudget(b, v)).length]));
-      const budgets = BUDGETS.map(([v, t]) => ({ v, t, n: budN.get(v) }));
-      if (state.budget && !BUDGETS.some(([v]) => v === state.budget)) budgets.push({ v: state.budget, t: "ميزانيتك", n: 1 });
-      box.innerHTML =
-        row("النوع", Object.keys(TYPES).filter((k) => k !== "all").map((k) => ({ v: k, t: TYPES[k], n: typeN.get(k) || 0 })), state.type === "all" ? "" : state.type, "type") +
-        row("الشركة", [...brandN.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => ({ v: k, t: BRAND_LABEL(k), n })), state.brand, "brand") +
-        row("الموديل", [...famN.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k, n]) => ({ v: k, t: k, n })), state.model, "model", true) +
-        row("الميزانية", budgets, state.budget, "budget") +
-        (bikes.some((b) => b.was) ? `<div class="rf-row"><span class="rf-label">عروض</span><div class="chips"><button type="button" class="chip chip-sale${state.sale ? " active" : ""}" data-sale>🔥 العروض بس</button></div></div>` : "");
-      const keys = ["type", "brand", "model", "budget"];
-      box.querySelectorAll(".rf-row").forEach((r, i) => {
-        r.querySelectorAll(".chip[data-v]").forEach((c) => c.onclick = () => {
-          const label = r.querySelector(".rf-label").textContent;
-          const key = { "النوع": "type", "الشركة": "brand", "الموديل": "model", "الميزانية": "budget" }[label];
-          const v = c.dataset.v;
-          pick({ [key]: key === "type" ? (v || "all") : v, all: true });
-        });
-      });
-      const sc = box.querySelector("[data-sale]");
-      if (sc) sc.onclick = () => pick({ sale: !state.sale, all: true });
-    }
-
-    // الصفحة أول ما تدخل: اختار النوع / الشركة / الموديل / الميزانية
-    let browseDone = false;
-    function renderBrowse() {
-      if (browseDone) return;
-      browseDone = true;
-      const avail = bikes.filter((b) => b.status === "available");
-      // 1) النوع
-      const tbox = $("#bwTypes");
-      Object.keys(TYPES).filter((k) => k !== "all").forEach((k) => {
-        const list = avail.filter((b) => b.type === k);
-        if (!list.length) return;
-        const a = document.createElement("button");
-        a.type = "button"; a.className = "bw-type";
-        a.innerHTML = `<span class="bt-txt"><b>${TYPES[k]}</b><small>${list.length} بايك · من ${fmt(minPrice(list))} ألف</small></span>`;
-        a.prepend(coverImg(list, TYPES[k]));
-        a.onclick = () => pick({ type: k });
-        tbox.appendChild(a);
-      });
-      // 2) الشركة
-      const bbox = $("#bwBrands");
-      [...countBy(avail, "bkey").entries()].sort((a, b) => b[1] - a[1]).forEach(([k, n]) => {
-        const a = document.createElement("button");
-        a.type = "button"; a.className = "bw-brand";
-        const sub = k === "china" ? [...new Set(avail.filter((b) => b.bkey === k).map((b) => b.brand))].join(" · ") : BRAND_AR[k] || "";
-        a.innerHTML = `<span class="bb-name" dir="ltr">${k === "china" ? "صيني" : esc(k)}</span><small>${esc(sub)}</small><i>${n}</i>`;
-        a.onclick = () => pick({ brand: k });
-        bbox.appendChild(a);
-      });
-      // 3) الموديل
-      const mbox = $("#bwModels");
-      const fams = [...countBy(avail, "fam").entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-      const TOP = 6;
-      fams.forEach(([fam, n], i) => {
-        const list = avail.filter((b) => b.fam === fam);
-        const a = document.createElement("button");
-        a.type = "button"; a.className = "bw-model" + (i >= TOP ? " bw-extra" : "");
-        a.innerHTML = `<span class="bm-txt"><b dir="ltr">${esc(fam)}</b><small>${esc(list[0].brand)} · من ${fmt(minPrice(list))} ألف</small></span><i>${n}</i>`;
-        const th = document.createElement("span"); th.className = "bm-th"; th.appendChild(coverImg(list, fam));
-        a.prepend(th);
-        a.onclick = () => pick({ model: fam });
-        mbox.appendChild(a);
-      });
-      const more = $("#bwMoreModels");
-      if (fams.length > TOP) {
-        more.hidden = false;
-        more.textContent = `كل الموديلات (${fams.length}) ↓`;
-        more.onclick = () => { mbox.classList.add("open"); more.hidden = true; };
-      }
-      // 4) الميزانية
-      const pbox = $("#bwBudget");
-      BUDGETS.forEach(([v, t]) => {
-        const n = avail.filter((b) => inBudget(b, v)).length;
-        if (!n) return;
-        const a = document.createElement("button");
-        a.type = "button"; a.className = "bw-bud";
-        a.innerHTML = `<b>${t}</b><small>${n} بايك</small>`;
-        a.onclick = () => pick({ budget: v });
-        pbox.appendChild(a);
-      });
-      // وصل حديثًا
-      const nbox = $("#bwNew");
-      [...avail].sort((a, b) => b.code - a.code).slice(0, 8).forEach((b) => nbox.appendChild(card(b)));
-      const all = $("#bwAll");
-      all.textContent = `اعرض كل البايكات (${avail.length}) ←`;
-      all.onclick = $("#bwAllTop").onclick = () => pick({ all: true });
+      fill("#fBrand", "كل الشركات", [...brandN.entries()].sort((a, b) => b[1] - a[1]).map(([k, c]) => [k, BRAND_LABEL(k), c]), state.brand);
+      fill("#fModel", "كل الموديلات", [...famN.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k, c]) => [k, k, c]), state.model);
+      const buds = BUDGETS.map(([v, t]) => [v, t, bikes.filter((b) => passes(b, "p") && inBudget(b, v)).length]).filter(([v, , c]) => c || v === state.budget);
+      if (state.budget && !buds.some(([v]) => v === state.budget)) buds.unshift([state.budget, budgetLabel(state.budget), bikes.filter((b) => passes(b, "p") && inBudget(b, state.budget)).length]);
+      fill("#fBudget", "كل الميزانيات", buds, state.budget);
+      $("#sort").value = state.sort;
     }
 
     // ---------- modal ----------
@@ -557,10 +475,10 @@
         <div><span class="pill pill-code" style="position:static;display:inline-block">#${b.code}</span>
           ${b.status !== "available" ? `<span class="pill pill-status ${b.status}" style="position:static;display:inline-block">${b.status === "sold" ? "اتباع" : "محجوز"}</span>` : ""}</div>
         <h2>${esc(title(b))} ${esc(b.year || "")}</h2>
-        <div class="modal-price">${b.was ? `<s class="was">${fmt(b.was)}</s>` : ""}<b>${fmt(b.price)}</b><small>ألف جنيه — قابل للتفاوض</small></div>
-        ${b.was ? `<div class="sale-note">🔥 عرض لفترة محدودة — باقي <b data-countdown="${b.saleUntil}">—</b></div>` : ""}
+        <div class="modal-price">${b.old ? `<s class="was">${fmt(b.old)}</s>` : ""}<b>${fmt(b.price)}</b><small>ألف جنيه — قابل للتفاوض</small></div>
+        ${b.was ? `<div class="sale-note">عرض لفترة محدودة — باقي <b data-countdown="${b.saleUntil}">—</b></div>` : ""}
         ${VP[b.code] ? `<div class="vp-box">
-          <div class="vp-badge"><span class="vp-tag">💎 اختيارات YJ</span><span>${vpRange(VP[b.code])}</span>${VP[b.code].report ? `<span class="vp-checked">✓ مكشوف عليه</span>` : ""}</div>
+          <div class="vp-badge"><span class="vp-tag">اختيارات YJ</span><span>${vpRange(VP[b.code])}</span>${VP[b.code].report ? `<span class="vp-checked">✓ مكشوف عليه</span>` : ""}</div>
           <p class="vp-note">${esc(VP_NOTE)}</p>
           ${VP[b.code].report ? `<a class="vp-report" href="${esc(VP[b.code].report)}" target="_blank" rel="noopener"><img src="${esc(VP[b.code].report)}" alt="تقرير الكشف — كود ${b.code}" loading="lazy" /><span>تقرير الكشف — اضغط للتكبير</span></a>` : ""}
         </div>` : ""}
@@ -592,7 +510,7 @@
       // شريط ثابت تحت الشاشة على الموبايل: السعر + زرار واتساب (نفس الرسالة)
       let cta = document.getElementById("modalCta");
       if (!cta) { cta = document.createElement("div"); cta.id = "modalCta"; cta.className = "modal-cta"; document.body.appendChild(cta); }
-      cta.innerHTML = `<div class="mc-price">${b.was ? `<s>${fmt(b.was)}</s>` : ""}<b>${fmt(b.price)}</b><small>ألف ج.م</small></div>
+      cta.innerHTML = `<div class="mc-price">${b.old ? `<s>${fmt(b.old)}</s>` : ""}<b>${fmt(b.price)}</b><small>ألف ج.م</small></div>
         ${b.ad ? adReveal(b, true) : `<a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(msg)}">اسأل عن البايك ده على واتساب</a>`}`;
       if (b.ad) wireReveal(b);
       $("#mInfo .close").onclick = closeBike;
@@ -693,14 +611,6 @@
       const page = document.body.dataset.page;
       document.querySelectorAll(`[data-nav="${page}"]`).forEach((a) => a.classList.add("active"));
 
-      // أحدث البايكات (الصفحة الرئيسية)
-      const latest = $("#latest");
-      if (latest) [...avail].sort((a, b) => b.code - a.code).slice(0, 8).forEach((b) => latest.appendChild(card(b)));
-      const offers = $("#offers");
-      if (offers) {
-        const list = avail.filter((b) => b.was).sort((a, b) => a.saleUntil - b.saleUntil);
-        if (list.length) { list.forEach((b) => offers.appendChild(card(b))); $("#offersSec").hidden = false; }
-      }
       // YJ Value Picks: شريط في الرئيسية + الصفحة المستقلة value.html
       const vpRail = $("#valuePicks"), vpGrid = $("#vgrid");
       if (vpRail || vpGrid) {
@@ -712,19 +622,6 @@
           else vpGrid.innerHTML = `<div class="empty" style="grid-column:1/-1"><h3>مفيش اختيارات متاحة دلوقتي</h3><p>البايكات بتتضاف أول ما نلاقي فرصة سعرها أقل من السوق.</p></div>`;
         }
       }
-      const types = $("#types");
-      if (types) {
-        const ICON = { sport: "🏁", naked: "🏍️", cruiser: "🛣️", touring: "🧳", scooter: "🛵" };
-        Object.keys(ICON).forEach((k) => {
-          const list = avail.filter((b) => b.type === k);
-          if (!list.length) return;
-          const a = document.createElement("a");
-          a.className = "type-tile"; a.href = `/bikes?type=${k}`;
-          a.innerHTML = `<span class="tt-icon">${ICON[k]}</span><b>${TYPES[k]}</b><small>${list.length} بايك · من ${Math.min(...list.map((b) => b.price))} ألف</small>`;
-          types.appendChild(a);
-        });
-      }
-
       // بانر العروض + العداد التنازلي
       const onBikesPage = !!$("#grid");
       const saleCount = bikes.filter((b) => b.was).length;
@@ -732,7 +629,7 @@
         const bar = document.createElement("div");
         bar.className = "sale-bar";
         bar.innerHTML = `<a class="container sale-inner" href="/bikes?sale=1">
-          <span class="sale-text">🔥 <b>عروض الأسبوع</b> · ${saleCount} بايك</span>
+          <span class="sale-text"><b>عروض الأسبوع</b> · ${saleCount} بايك</span>
           <span class="sale-timer">باقي <b data-countdown="${SALE_END}">—</b></span>
           <span class="sale-go">شوف ←</span></a>`;
         const nav = document.querySelector("header.nav");
@@ -750,47 +647,18 @@
       tick(); setInterval(tick, 1000);
 
       const onBikes = !!$("#grid");
-      if (onBikes && !$("#bikesExtras")) {
-        // اتنقلوا من الرئيسية: «مش عارف تختار؟» + قسم السيفتي — أعلى صفحة البايكات
-        const ex = document.createElement("section");
-        ex.id = "bikesExtras"; ex.className = "bikes-extras";
-        ex.innerHTML = `<div class="container be-grid">
-          <button class="quiz-cta" type="button" data-quiz>
-            <span class="qc-icon">🎯</span>
-            <span><b>مش عارف تختار؟</b><small>جاوب على 6 أسئلة وأنا أطلعلك الأنسب ليك</small></span>
-            <span class="qc-arrow">←</span>
-          </button>
-          <a class="safety safety-sm" href="/parts?d=safety">
-            <div class="sf-text">
-              <span class="sf-tag">🛡️ قبل ما تركب</span>
-              <h2>السيفتي أهم من <em>البايك</em></h2>
-              <p>خوذ LS2 بشهادة أمان ECE 22.06، جوانتيات بحماية مفاصل، وماسكات. البايك بيتعوض، إنت لأ.</p>
-              <span class="sf-cta">جهّز نفسك ←</span>
-            </div>
-            <div class="sf-pics" aria-hidden="true">
-              <img src="images/parts/335-1.jpg" alt="" loading="lazy" />
-              <img src="images/parts/332-1.jpg" alt="" loading="lazy" />
-              <img src="images/parts/344-1.jpg" alt="" loading="lazy" />
-            </div>
-          </a></div>`;
-        // تحت النتايج (قبل «مش لاقي البايك؟») — الاختيار الأول للنوع والشركة
-        const anchor = document.querySelector("#match") || document.querySelector(".page-head");
-        if (anchor) anchor[anchor.id === "match" ? "before" : "after"](ex);
-      }
       if (onBikes) {
       readParams();
-      window.toggleSale = (on) => pick({ sale: on, all: true });
-      $("#sort").onchange = (e) => { state.sort = e.target.value; render(); };
-      $("#rbBack").onclick = () => { $("#q").value = ""; pick({ q: "", type: "all", brand: "", model: "", budget: "", sale: false, all: false }); };
+      window.toggleSale = (on) => pick({ sale: on });
+      $("#sort").onchange = (e) => pick({ sort: e.target.value }, false);
+      $("#fBrand").onchange = (e) => pick({ brand: e.target.value });
+      $("#fModel").onchange = (e) => pick({ model: e.target.value });
+      $("#fBudget").onchange = (e) => pick({ budget: e.target.value });
+      $("#moreBtn").onclick = () => { shown += PAGE_SIZE; render(true); };
+      $("#rbBack").onclick = () => { $("#q").value = ""; pick({ q: "", type: "all", brand: "", model: "", budget: "", sale: false, vp: false }); };
       let t;
       $("#q").addEventListener("input", (e) => { clearTimeout(t); t = setTimeout(() => { Object.assign(state, { q: e.target.value.trim().slice(0, 60) }); syncURL(false); render(); }, 200); });
-      $("#heroSearch").addEventListener("submit", (e) => { e.preventDefault(); $("#q").blur(); pick({ q: $("#q").value.trim().slice(0, 60) }); });
-      } else {
-        // الرئيسية: البحث بيودّي على صفحة البايكات
-        const go = (q) => { location.href = "/bikes" + (q ? "?q=" + encodeURIComponent(q) : ""); };
-        const hs = $("#heroSearch");
-        if (hs) hs.addEventListener("submit", (e) => { e.preventDefault(); go($("#q").value.trim()); });
-        document.querySelectorAll(".quick button").forEach((btn) => btn.onclick = () => go(btn.dataset.q));
+      $("#heroSearch").addEventListener("submit", (e) => { e.preventDefault(); clearTimeout(t); $("#q").blur(); pick({ q: $("#q").value.trim().slice(0, 60) }); });
       }
 
       document.querySelectorAll("[data-wa]").forEach((a) => a.href = waLink(a.dataset.wa, document.body.dataset.page === "sell" ? SELL_WHATSAPP : WHATSAPP));
