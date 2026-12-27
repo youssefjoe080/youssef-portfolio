@@ -57,6 +57,7 @@
       ["سيلفر وينج", "silver wing"], ["سلفر وينج", "silver wing"], ["سيلفروينج", "silver wing"],
       ["فاراديرو", "varadero"], ["فارديرو", "varadero"], ["فراديرو", "varadero"],
       ["شادو", "shadow"], ["ماجنا", "magna"], ["ام تي", "mt"], ["اف زد", "fz"], ["فيزر", "fazer"], ["فايزر", "fazer"],
+      ["بوليفارد", "boulevard"], ["بولفارد", "boulevard"], ["بوليفار", "boulevard"], ["بلوفارد", "boulevard"],
       ["ديوك", "duke"], ["كي تي ام", "ktm"], ["بي ام دبليو", "bmw"], ["بي ام", "bmw"], ["بمو", "bmw"],
       ["كواساكي", "kawasaki"], ["كاوازاكي", "kawasaki"], ["كاوا", "kawasaki"], ["سوزكي", "suzuki"], ["سوزوكي", "suzuki"],
       ["ياماها", "yamaha"], ["يماها", "yamaha"], ["بيرجمان", "burgman"], ["هايبوسا", "hayabusa"], ["هايابوسا", "hayabusa"],
