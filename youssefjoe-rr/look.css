@@ -80,11 +80,29 @@ footer { padding: 28px 0; font-size: .9rem; }
 footer .container { align-items: center; gap: 12px 24px; }
 .foot-legal a { display: inline-flex; align-items: center; min-height: 40px; }
 
+/* ---------- صور البايكات: كاملة من غير قص (fitPhoto في app.js) ---------- */
+.fit { overflow: hidden; }
+.fit::before { content: ""; position: absolute; inset: -28px; background: var(--ph) center / cover; filter: blur(20px) brightness(.5); }
+.fit > img { position: relative; object-fit: contain; background: none; }
+.slide { position: relative; }
+@media (orientation: portrait) { .slide.fill > img { object-fit: cover; } }
+.gallery .main { aspect-ratio: 1 / 1; max-height: 72svh; }
+@media (max-width: 700px) { .gallery .main { aspect-ratio: 4 / 5; max-height: 60svh; } }
+.r-media.fit > img { position: absolute; }
+/* البايك واقف على الأرض: في الصور الطويلة القص يبقى من السما مش من العجل */
+.card-media img, .r-media img, .thumbs img { object-position: 50% 72%; }
+@media (max-width: 560px) { .r-media { aspect-ratio: 1 / 1; } }
+
+.g-nav { width: 44px; height: 44px; border: 1px solid rgba(255, 255, 255, .28); background: rgba(11, 11, 13, .82); font-size: 1.6rem; }
+.g-count { background: rgba(11, 11, 13, .82); }
+.pv { background: var(--bg); }
+.pv-close { background: rgba(11, 11, 13, .82); border-color: rgba(255, 255, 255, .28); }
+
 /* ---------- كارت البايك ---------- */
 .card { position: relative; border: 0; border-radius: 0; background: none; overflow: visible; }
 .card:hover { transform: none; box-shadow: none; }
 .card:hover .card-media img { transform: none; }
-.card-media { aspect-ratio: 4 / 3; border-radius: var(--radius); background: var(--card); }
+.card-media { aspect-ratio: 4 / 5; border-radius: var(--radius); background: var(--card); }
 .card-media::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); pointer-events: none; }
 .pill { top: auto; bottom: 8px; padding: 2px 8px; border-radius: 7px; font-size: .8rem; font-weight: 600; backdrop-filter: none; }
 .pill-code { inset-inline-start: 8px; border: 0; background: rgba(0, 0, 0, .72); }
@@ -112,7 +130,7 @@ footer .container { align-items: center; gap: 12px 24px; }
 .hm-body .rail .specs { max-height: 26px; overflow: hidden; }
 @media (max-width: 700px) {
   .rail { gap: 12px; padding: 0 16px 4px; scroll-padding-inline: 16px; }
-  .rail > .card { flex: 0 0 min(64vw, 250px); }
+  .rail > .card { flex: 0 0 min(64vw, 250px); min-width: 0; }
   .rail .card-act { display: none; }
 }
 
@@ -142,7 +160,7 @@ body[data-page="home"] .nav .btn-wa { background: rgba(11, 11, 13, .55); border-
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .tile { display: grid; gap: 10px; align-content: start; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
 .tile:hover { border-color: #474752; }
-.tile img { width: 100%; height: 118px; object-fit: contain; }
+.tile img { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 10px; }
 .tile b { display: block; font-size: 1.05rem; font-weight: 600; line-height: 1.5; }
 .tile small { display: block; color: var(--muted); font-size: .88rem; }
 @media (max-width: 900px) {
@@ -204,9 +222,8 @@ body[data-page="bikes"] .page-head p { margin-top: 0; font-size: .95rem; }
   .blist { display: block; }
   .blist .card { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 13px; padding: 13px 0; border-bottom: 1px solid var(--line); }
   .blist .card:has(+ .strip) { border-bottom: 0; }
-  .blist .card-media { width: 132px; height: 128px; aspect-ratio: auto; border-radius: 14px; }
-  .blist .card-body { padding: 0; justify-content: center; }
-  .blist .card-meta { padding-inline-end: 50px; }
+  .blist .card-media { width: 132px; height: 156px; aspect-ratio: auto; border-radius: 14px; }
+  .blist .card-body { padding: 4px 0 0; justify-content: flex-start; }
   .blist .card .specs { padding-inline-end: 48px; column-gap: 9px; }
   .blist .card .specs span { font-size: .85rem; }
   .blist .card-act { position: absolute; inset-inline-end: 0; bottom: 13px; width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: 12px; }
@@ -305,6 +322,7 @@ select { -webkit-appearance: none !important; appearance: none !important; backg
 .dept-btn.active { border-color: var(--text); background: var(--s2); box-shadow: none; }
 .dept-btn.active .dp-ico { background: var(--text); color: var(--bg); }
 .dept-btn.active .dp-n { color: var(--text); }
+@media (max-width: 640px) { .dept-btn { flex-wrap: wrap; } .dept-btn > :nth-child(2) { order: 3; flex: 1 0 100%; } .dept-btn .dp-n { margin-inline-start: auto; } }
 .part-card { border-color: var(--line); background: var(--card); }
 .part-card:hover { transform: none; border-color: #474752; box-shadow: none; }
 .part-body h3 { font-weight: 600; line-height: 1.5; }
@@ -317,7 +335,13 @@ select { -webkit-appearance: none !important; appearance: none !important; backg
 .parts-more, .size-link { color: var(--muted) !important; font-weight: 600; }
 .size-link { text-decoration: underline; text-underline-offset: 4px; }
 .gk-tag { display: none; }
+/* المكان بيكبر مع الصور على أي مقاس موبايل، فعمرها ما تركب على العنوان */
+.gk-pics { width: min(72%, 300px); height: auto; aspect-ratio: 100 / 80; margin: 0 auto 6px; }
+.gk-pics img:nth-child(2), .gk-pics img:nth-child(3) { top: 10%; }
 .gk-price { font-weight: 700; }
+.part-foot .price small { margin-inline: 4px 0; }
+.parts-rail { scroll-padding-inline: 16px; }
+@media (max-width: 370px) { .part-media .pill-code { top: 42px; } .gk-actions .btn { padding: 0 6px; gap: 6px; font-size: .92rem; white-space: nowrap; } }
 .gk-actions .btn { padding: 0 12px; }
 
 /* ---------- الميكانيكية وضيف ورشتك واختيارات YJ ---------- */

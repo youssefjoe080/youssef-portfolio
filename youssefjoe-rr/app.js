@@ -153,12 +153,24 @@
         <b>${esc(title(b))}</b><small>الصور على واتساب — كود ${esc(b.code)}</small></div></div>`;
     }
     // يجرب لينكات بالترتيب لحد ما واحد يشتغل، وبعدها onFail
+    // الصورة كاملة من غير قص: لو شكلها بعيد عن شكل الإطار، تبان كلها وحواليها خلفية ضبابية منها.
+    // في الكروت (card) نعمل كده بس لو الجنب هيتقص، علشان الموتوسيكل بياخد عرض الصورة كله
+    function fitPhoto(img, card) {
+      const box = img.parentElement, r = img.naturalWidth / img.naturalHeight;
+      if (!box || !r) return;
+      const k = box.clientWidth / box.clientHeight || .8;
+      const crop = card ? r > k * 1.12 : 1 - Math.min(r / k, k / r) > .08;
+      box.classList.remove("fit", "fill");
+      if (crop) box.style.setProperty("--ph", `url("${img.currentSrc || img.src}")`);
+      box.classList.add(crop ? "fit" : "fill");
+    }
     function imgChain(urls, alt, onFail, opts = {}) {
       const img = new Image();
       img.alt = alt;
       img.loading = opts.loading || "lazy";
       img.decoding = "async";
       if (opts.width) { img.width = opts.width; img.height = opts.height; }
+      if (opts.card) img.addEventListener("load", () => fitPhoto(img, true));
       let k = 0;
       img.onerror = () => { k++; if (k < urls.length) img.src = urls[k]; else onFail(img); };
       img.src = urls[0];
@@ -168,7 +180,7 @@
       // البايكات اللايف صورها من /api/photo (زي /bikes)، والثابتة من images/bikes
       const urls = LIVEP[b.code] ? photoChain(b.code, i) : EXTS.map((_, e) => photoSrc(b.code, i, e));
       if (!urls.length) { const img = new Image(); setTimeout(() => onFail(img), 0); return img; }
-      return imgChain(urls, `${title(b)} ${b.year || ""}`, onFail);
+      return imgChain(urls, `${title(b)} ${b.year || ""}`, onFail, { card: true });
     }
 
     // ---------- render ----------
@@ -215,7 +227,7 @@
         </div>`;
       const media = el.querySelector(".card-media");
       const cardUrls = LIVEP[b.code] ? [photoSrcCard(b.code)] : [photoSrcCard(b.code), ...["jpg", "jpeg", "png", "webp"].map((e) => `/images/bikes/${b.code}-1.${e}`)];
-      media.prepend(imgChain(cardUrls, `${name} — كود ${b.code}`, (img) => img.replaceWith(Object.assign(document.createElement("div"), { innerHTML: placeholder(b) }).firstElementChild), { width: 480, height: 600, loading: eager ? "eager" : "lazy" }));
+      media.prepend(imgChain(cardUrls, `${name} — كود ${b.code}`, (img) => img.replaceWith(Object.assign(document.createElement("div"), { innerHTML: placeholder(b) }).firstElementChild), { card: true, width: 480, height: 600, loading: eager ? "eager" : "lazy" }));
       // الضغط على الكارت بيفتح التفاصيل فوق الليستة. من غير مودال (الرئيسية) بيروح لصفحة البايك
       el.addEventListener("click", (e) => {
         if (e.target.closest("a.btn")) return;
@@ -452,6 +464,7 @@
         }, { loading: i === 1 ? "eager" : "lazy" });
         if (i === 1) img.fetchPriority = "high";
         img.addEventListener("load", () => {
+          fitPhoto(img);
           if (thumb.src !== img.src) thumb.src = img.src;
           thumb.style.display = ""; sync();
           if (probe && i < MAX_PHOTOS && $("#modal").classList.contains("open") && main.dataset.code == openCode) addSlide(i + 1, true);
@@ -503,7 +516,7 @@
         </div>
         <div class="modal-actions"><button class="btn btn-ghost" id="share" title="مشاركة">مشاركة</button></div>`
         : `<div class="modal-actions">
-          <a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(msg)}">اسأل عن البايك ده على واتساب</a>
+          <a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(msg)}">اسأل عنه على واتساب</a>
           <button class="btn btn-ghost" id="share" title="مشاركة">مشاركة</button>
         </div>
         <p class="note">اطلب صور وفيديو إضافي على واتساب — ابعت الكود #${b.code}</p>`}`;
@@ -511,7 +524,7 @@
       let cta = document.getElementById("modalCta");
       if (!cta) { cta = document.createElement("div"); cta.id = "modalCta"; cta.className = "modal-cta"; document.body.appendChild(cta); }
       cta.innerHTML = `<div class="mc-price">${b.old ? `<s>${fmt(b.old)}</s>` : ""}<b>${fmt(b.price)}</b><small>ألف ج.م</small></div>
-        ${b.ad ? adReveal(b, true) : `<a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(msg)}">اسأل عن البايك ده على واتساب</a>`}`;
+        ${b.ad ? adReveal(b, true) : `<a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(msg)}">اسأل عنه على واتساب</a>`}`;
       if (b.ad) wireReveal(b);
       $("#mInfo .close").onclick = closeBike;
       $("#share").onclick = () => shareBike(b);

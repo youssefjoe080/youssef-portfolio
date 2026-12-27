@@ -133,8 +133,14 @@ a{color:inherit;text-decoration:none}
 main{max-width:1120px;margin:0 auto;padding:14px 16px 24px}
 .gal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px 4px;scroll-padding-inline:16px;scrollbar-width:none}
 .gal::-webkit-scrollbar{display:none}
-.gal img{flex:0 0 88%;height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:18px;background:var(--card);scroll-snap-align:start}
-.gal img:only-child{flex-basis:100%}
+.gal figure{position:relative;flex:0 0 88%;min-width:0;margin:0;aspect-ratio:4/5;max-height:72svh;overflow:hidden;border-radius:18px;background:var(--card);scroll-snap-align:start;scroll-snap-stop:always}
+.gal figure:only-child{flex-basis:100%}
+.gal img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+@media (orientation:portrait){.gal .fill img{object-fit:cover}}
+.fit::before{content:"";position:absolute;inset:-28px;background:var(--ph) center/cover;filter:blur(20px) brightness(.5)}
+.galw{position:relative;min-width:0}
+.gn{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);padding:2px 11px;border-radius:99px;background:rgba(0,0,0,.68);font-size:.85rem;font-weight:600;direction:ltr;pointer-events:none}
+.ga{display:none}
 .info{min-width:0}
 h1{font-size:1.5rem;font-weight:700;direction:ltr;text-align:right;line-height:1.4;margin:16px 0 2px}
 .price{font-size:1.9rem;font-weight:700;line-height:1.4}.price small{font-size:.95rem;color:var(--mut);font-weight:500}.price s{margin-inline-start:8px;font-size:1.1rem;font-weight:500;color:var(--mut)}
@@ -154,7 +160,8 @@ li{position:relative;padding-inline-start:20px}li::before{content:"";position:ab
 .rep span{display:block;padding:8px 12px;font-size:.9rem;color:var(--mut)}
 .tt,.more{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;margin-top:18px;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-weight:600}.tt svg{width:18px;height:18px}
 .near{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
-.near img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:14px;background:var(--card)}
+.near i{position:relative;display:block;aspect-ratio:4/5;overflow:hidden;border-radius:14px;background:var(--card)}
+.near img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 72%}.near .fit img{object-fit:contain}
 .near b{display:block;margin-top:8px;font-size:.95rem;font-weight:600;line-height:1.45;direction:ltr;text-align:right;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .near span{font-weight:700}.near small{color:var(--mut)}
 .cta{display:flex;align-items:center;justify-content:space-between;gap:14px;background:#0b0b0d}
@@ -173,7 +180,8 @@ body{padding-bottom:calc(var(--tab) + 74px + env(safe-area-inset-bottom))}
 }
 @media (min-width:901px){
 .pg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:36px;align-items:start}
-main{padding-top:28px}.gal{margin:0;padding:0;border-radius:18px}.gal img{flex-basis:100%;aspect-ratio:4/3.6}
+main{padding-top:28px}.gal{margin:0;padding:0;border-radius:18px}.gal figure{flex-basis:100%;aspect-ratio:1/1;max-height:76vh}
+.ga{position:absolute;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:46px;height:46px;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:rgba(11,11,13,.82);color:#fff;cursor:pointer}.ga:hover{background:rgba(0,0,0,.85)}.ga svg{width:22px;height:22px}.ga.nx{left:12px}.ga.pv{right:12px}
 h1{margin-top:0;font-size:1.9rem}.cta{margin:18px 0 4px}.near{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 /* كارت «لو واتساب ما فتحش» — نفس شكله في styles.css */
@@ -196,9 +204,14 @@ h1{margin-top:0;font-size:1.9rem}.cta{margin:18px 0 4px}.near{grid-template-colu
   <a class="logo" href="/" aria-label="YJ MOTORCYCLES"><b>YJ</b><span>MOTORCYCLES</span></a>
   <a class="all" href="/bikes">كل البايكات <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
 </div></header>
+<script>
+/* الصورة كاملة من غير قص: لو شكلها بعيد عن شكل الإطار، حواليها خلفية ضبابية منها */
+function fitP(i,c){var b=i.parentElement,r=i.naturalWidth/i.naturalHeight,k=b.clientWidth/b.clientHeight||.8;if(!r)return;var f=c?r>k*1.12:1-Math.min(r/k,k/r)>.08;if(f)b.style.setProperty("--ph",'url("'+i.src+'")');b.classList.add(f?"fit":"fill")}
+function galN(){var g=document.getElementById("gal"),n=document.getElementById("gn");if(!g||!n)return;var t=g.children.length,w=g.children[0]?g.children[0].offsetWidth+(parseFloat(getComputedStyle(g).columnGap)||0):1,x=Math.min(t,Math.round(Math.abs(g.scrollLeft)/w)+1);if(Math.abs(g.scrollLeft)+g.clientWidth>=g.scrollWidth-4)x=t;n.textContent=x+" / "+t;n.hidden=t<2}
+</script>
 <main>
   <div class="pg">
-  <div class="gal">${gallery.map((p, i) => `<img src="${esc(p)}" alt="${esc(name)} — صورة ${i + 1}" width="600" height="600"${i ? ' loading="lazy"' : ' fetchpriority="high"'} onerror="this.remove()" />`).join("")}</div>
+  <div class="galw"><div class="gal" id="gal">${gallery.map((p, i) => `<figure><img src="${esc(p)}" alt="${esc(name)} — صورة ${i + 1}"${i ? ' loading="lazy"' : ' fetchpriority="high"'} onload="fitP(this)" onerror="this.parentElement.remove();galN()" /></figure>`).join("")}</div>${gallery.length > 1 ? `<span class="gn" id="gn">1 / ${gallery.length}</span><button type="button" class="ga pv" id="gp" aria-label="الصورة اللي قبلها"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" class="ga nx" id="gx" aria-label="الصورة اللي بعدها"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>` : ""}</div>
   <div class="info">
   <h1>${esc(name)}</h1>
   <div class="price">${fmt(price)} <small>ألف جنيه</small>${old ? ` <s aria-label="كان ${fmt(old)} ألف">${fmt(old)}</s>` : ""}</div>
@@ -240,7 +253,7 @@ h1{margin-top:0;font-size:1.9rem}.cta{margin:18px 0 4px}.near{grid-template-colu
   ${report ? `<a class="rep" href="${esc(report)}" target="_blank" rel="noopener"><img src="${esc(report)}" alt="تقرير الفحص — كود ${b.code}" loading="lazy" /><span>تقرير الفحص — اضغط للتكبير</span></a>` : ""}
   ${b.ad && b.tiktok ? `<a class="tt" href="${esc(b.tiktok)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.6 6.7a4.8 4.8 0 0 1-3.8-4.2V2h-3.4v13.7a2.9 2.9 0 1 1-2-2.8V9.4a6.3 6.3 0 1 0 5.4 6.3V8.7a8.2 8.2 0 0 0 4.8 1.5V6.8z"/></svg>شوف فيديو البايك على تيك توك</a>` : ""}
   </div></div>
-  ${near.length ? `<section><h2>بايكات قريبة منه</h2><div class="near">${near.map((x) => `<a href="/b/${x.code}"><img src="${esc(nearImg(x))}" alt="${esc(nameOf(x))} — كود ${x.code}" width="480" height="360" loading="lazy" /><b>${esc(nameOf(x))}</b><span>${fmt(x.sale && Date.now() < Date.parse(x.sale.until) ? x.price - x.sale.off : x.price)}</span> <small>ألف جنيه</small></a>`).join("")}</div></section>` : ""}
+  ${near.length ? `<section><h2>بايكات قريبة منه</h2><div class="near">${near.map((x) => `<a href="/b/${x.code}"><i><img src="${esc(nearImg(x))}" alt="${esc(nameOf(x))} — كود ${x.code}" loading="lazy" onload="fitP(this,1)" /></i><b>${esc(nameOf(x))}</b><span>${fmt(x.sale && Date.now() < Date.parse(x.sale.until) ? x.price - x.sale.off : x.price)}</span> <small>ألف جنيه</small></a>`).join("")}</div></section>` : ""}
   <a class="more" href="/bikes">شوف كل البايكات</a>
 </main>
 <nav class="tabbar" aria-label="التنقل">
@@ -250,6 +263,10 @@ h1{margin-top:0;font-size:1.9rem}.cta{margin:18px 0 4px}.near{grid-template-colu
   <a href="/parts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg>المتجر</a>
   <a href="/account"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3zM8 20v-6h8v6M8 17h8"/></svg>بايكي</a>
 </nav>
+<script>
+(function(){var g=document.getElementById("gal"),t;if(!g||!document.getElementById("gn"))return;g.addEventListener("scroll",function(){clearTimeout(t);t=setTimeout(galN,60)},{passive:true});
+var go=function(d){g.scrollBy({left:-d*g.children[0].offsetWidth,behavior:"smooth"})};document.getElementById("gx").onclick=function(){go(1)};document.getElementById("gp").onclick=function(){go(-1)}})();
+</script>
 <script src="/send-wa.js"></script>
 <script src="/clicks.js" defer></script>
 </body></html>`);
