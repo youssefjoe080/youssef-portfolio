@@ -4,7 +4,8 @@
 // فهناك مش بننقل الزبون: بنسيبه مكانه ومعاه الرقم والرسالة وطريقة الفتح في المتصفح.
 const WA_BLOCKED = /iPhone|iPad|iPod/.test(navigator.userAgent) && /musical_ly|trill_|BytedanceWebview|TikTok/i.test(navigator.userAgent);
 
-window.sendWA = function (phone, text) {
+// opts.show: نعرض الرسالة نفسها على الشاشة (الكويز)، علشان لو واتساب ما فتحش التفاصيل قدام العميل وينسخها
+window.sendWA = function (phone, text, opts) {
   const clean = String(text).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, "").replace(/[ \t]+\n/g, "\n").trim();
   const url = `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(clean)}`;
   let box = document.getElementById("waFallback");
@@ -22,6 +23,11 @@ window.sendWA = function (phone, text) {
     : `<b>لو واتساب ما فتحش لوحده</b>
       <a class="btn btn-wa" href="${url}" target="_top" rel="noopener">افتح واتساب وابعت الرسالة</a>
       ${copy}${num}</div>`);
+  if (opts && opts.show) {
+    const pre = document.createElement("pre");
+    pre.className = "wf-msg"; pre.tabIndex = 0; pre.setAttribute("aria-label", "نص الرسالة"); pre.textContent = clean;
+    box.querySelector(".wf-copy").before(pre);
+  }
   box.querySelector(".wf-x").onclick = () => box.classList.remove("show");
   box.querySelector(".wf-copy").onclick = async () => {
     try { await navigator.clipboard.writeText(clean); box.querySelector(".wf-copy").textContent = "اتنسخت ✓"; }

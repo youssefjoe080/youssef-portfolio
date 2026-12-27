@@ -269,7 +269,7 @@
       ${all.length > 3 ? `<button class="btn btn-ghost r-more">اعرض كمان ${Math.min(3, all.length - 3)} مناسبين</button><div class="r-list r-extra" hidden>${all.slice(3, 6).map((r, i) => resultCard(r, i + 3)).join("")}</div>` : ""}
       <form class="r-lead" novalidate>
         <h4>عايز أكلمك وأساعدك تختار؟</h4>
-        <p>سيب اسمك ورقمك وهكلمك بنفسي على واتساب بالتفاصيل ومعاد المعاينة.</p>
+        <p>اكتب اسمك ورقمك، وواتساب هيفتح برسالة جاهزة فيها إجاباتك. <b>دوس إرسال</b> وهرد عليك بنفسي بالتفاصيل ومعاد المعاينة.</p>
         <div class="row">
           <input name="name" required maxlength="60" autocomplete="name" placeholder="اسمك" aria-label="اسمك" />
           <input name="phone" required type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:right" aria-label="رقم موبايلك" />
@@ -282,7 +282,7 @@
     : `
       <div class="q-count">النتيجة</div>
       <h3 class="q-title">مفيش بايك على الموقع مطابق دلوقتي</h3>
-      <p class="q-sub">بس بيجيلي بايكات كل يوم ومش كلها بتتنزل. سيب رقمك وأنا أدوّرلك على الأنسب ليك.</p>
+      <p class="q-sub">بس بيجيلي بايكات كل يوم ومش كلها بتتنزل. اكتب اسمك ورقمك، وواتساب هيفتح برسالة جاهزة. <b>دوس إرسال</b> وأنا أدوّرلك على الأنسب ليك.</p>
       <form class="r-lead" novalidate>
         <div class="row">
           <input name="name" required maxlength="60" autocomplete="name" placeholder="اسمك" aria-label="اسمك" />
@@ -326,9 +326,17 @@
       marketing_consent: f.get("marketing_consent") === "1",
     };
     lead.consent_at = lead.marketing_consent ? new Date().toISOString() : null;
+    // السيرفر بيفحص الطلب ويعدّه، وبيكتبه في Notion بس لو QUIZ_TO_NOTION شغال (api/lead.js). واتساب مش بيستنى الرد
     try { fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lead), keepalive: true }).catch(() => {}); } catch (err) { /* ignore */ }
-    const msg = `السلام عليكم، أنا ${name}. عملت "اخترلي بايك":\nالميزانية: ${a.budget}\nالخبرة: ${a.exp}\nالاستخدام: ${a.use}\nالشكل: ${a.cat}\nالمكان: ${a.region}\nمحتاج: ${a.needs}` + (picks ? `\n\nالنتيجة: ${picks}` : "");
-    sendWA(WHATSAPP, msg);
+    const local = "0" + phone.replace(/^(\+?20)?0?/, "");
+    const msg = [
+      `السلام عليكم، أنا ${name}. عملت "اخترلي بايك" على الموقع.`, "",
+      `الاسم: ${name}`, `الموبايل: ${local}`, "",
+      `الميزانية: ${a.budget}`, `الخبرة: ${a.exp}`, `الاستخدام: ${a.use}`, `الشكل: ${a.cat}`, `المكان: ${a.region}`, `محتاج: ${a.needs}`, "",
+      ...(top.length ? ["البايكات اللي اترشحتلي:", ...top.map((r) => `- كود ${r.b.code}: ${title(r.b)} ${r.b.year || ""} (${fmt(r.b.price)} ألف)`)] : ["مفيش بايك مطابق دلوقتي، دوّرلي على واحد."]),
+      ...(lead.marketing_consent ? ["", "موافق أستلم عروض على واتساب."] : []),
+    ].join("\n");
+    sendWA(WHATSAPP, msg, { show: true });
   }
 
   // ---------- wiring ----------

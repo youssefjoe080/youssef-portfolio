@@ -4,6 +4,11 @@
 //   - new phone → create a new row (exactly like before)
 // Needs the NOTION_TOKEN environment variable in Vercel (a Notion internal integration
 // that has access to the Motorcycle CRM database).
+//
+// QUIZ_TO_NOTION (متغير بيئة في Vercel) بيتحكم في كويز «اخترلي بايك» بس:
+//   on            → الكويز بيتسجل في Notion في الخلفية، وواتساب بيفتح برضه
+//   فاضي أو off   → الطلب بيعدّي على نفس الفحص هنا، بس مش بيتكتب في Notion. العميل بيبعت الرسالة بنفسه على واتساب
+// فورم «دوّرلي على بايك» مالوش دعوة بالمفتاح ده وبيتسجل دايمًا. وأي تغيير في المفتاح محتاج Redeploy.
 const events = require("./_lib/events"); // عدّاد الضغطات والفورمات (click_events)
 const DATA_SOURCE_ID = "748e4b91-b0a2-47e3-9b3a-23de564d3213";
 const NOTION = "https://api.notion.com/v1";
@@ -24,6 +29,9 @@ const P = {
   consent: "موافقة تسويق",
   consentAt: "تاريخ الموافقة",
 };
+
+const QUIZ = "اخترلي بايك"; // قيمة source اللي quiz.js بيبعتها
+const quizToNotion = () => /^(on|1|true)$/i.test(String(process.env.QUIZ_TO_NOTION || "").trim());
 
 const text = (v) => ({ rich_text: [{ text: { content: String(v || "").slice(0, 500) } }] });
 
@@ -139,6 +147,7 @@ function originOk(req) {
   if (!o && h.referer) { try { o = new URL(h.referer).origin; } catch (e) { o = ""; } }
   return !!o && (ALLOWED_ORIGINS.includes(o) || PREVIEW_ORIGIN.test(o));
 }
+const quizSeen = new Map(); // رقم → آخر مرة اتعدّ (والمفتاح مقفول مفيش Notion نسأله عن التكرار)
 const fail = (res, code) => res.status(code).json({ ok: false, error: "حصلت مشكلة، جرّب تاني." }); // رسالة عامة بس
 
 // بترجع { data } لو سليم، أو null لو فيه أي حاجة غلط
@@ -178,7 +187,6 @@ module.exports = async (req, res) => {
   if (len > MAX_BODY) return fail(res, 413);
   if (req.query && req.query.op === "click") return events.handleClick(req, res); // ضغطة واتساب (clicks.js)
   if (req.query && req.query.op === "stats") return events.handleStats(req, res); // صفحة /stats
-  if (!process.env.NOTION_TOKEN) { console.error("[lead] NOTION_TOKEN missing"); return fail(res, 500); }
 
   let b = req.body || {};
   if (typeof b === "string") { if (Buffer.byteLength(b) > MAX_BODY) return fail(res, 413); try { b = JSON.parse(b); } catch { return fail(res, 400); } }
@@ -189,7 +197,17 @@ module.exports = async (req, res) => {
   if (!v) return fail(res, 400);
   const { name, phone } = v;
   // فورم «اخترلي بايك» اتسجل فعلًا؟ → lead_form_submit (التكرار خلال 10 دقايق مش بيتعد)
-  const countLead = () => (v.source === "اخترلي بايك" ? events.logEvent("lead_form_submit", "quiz", events.pathOf(req)) : null);
+  const countLead = () => (v.source === QUIZ ? events.logEvent("lead_form_submit", "quiz", events.pathOf(req)) : null);
+
+  if (v.source === QUIZ && !quizToNotion()) {
+    const last = quizSeen.get(phone) || 0;
+    if (quizSeen.size > 2000) quizSeen.clear();
+    quizSeen.set(phone, Date.now());
+    if (Date.now() - last > DEDUPE_MS) await countLead();
+    console.log(`[lead] QUIZ whatsapp-only phone=${mask(phone)} (QUIZ_TO_NOTION off)`);
+    return res.status(200).json({ ok: true, result: "whatsapp_only" });
+  }
+  if (!process.env.NOTION_TOKEN) { console.error("[lead] NOTION_TOKEN missing"); return fail(res, 500); }
 
   const line = (label, x) => (x ? `${label}: ${x}` : null);
   const notes = [
