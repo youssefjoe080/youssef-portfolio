@@ -21,6 +21,7 @@ h1, h2, h3 { letter-spacing: 0; text-wrap: balance; }
 .search { max-width: none; margin: 0; padding: 0; gap: 0; border-radius: 13px; background: var(--bg); box-shadow: none; }
 .search svg { width: 22px; height: 22px; margin-inline: 14px 0; }
 .search input { min-height: 50px; padding: 0 12px; font-size: 1rem; font-weight: 500; -webkit-appearance: none; appearance: none; }
+input::placeholder { overflow-x: clip !important; overflow-y: visible !important; } /* نقط الياء (جوانتي) كانت بتتقص من تحت */
 .search input::placeholder, .fl input::placeholder { color: #8d8d99; opacity: 1; font-weight: 400; }
 .search input::-webkit-search-cancel-button { -webkit-appearance: none; }
 .fl { display: block; }
@@ -320,11 +321,29 @@ select { -webkit-appearance: none !important; appearance: none !important; backg
 .parts-search { max-width: none; }
 .parts-search input, .parts-sort { min-height: 48px; border-radius: 13px; background-color: var(--card); }
 .parts-search input:focus, .parts-sort:focus { border-color: var(--text); }
-.dept-btn { border-radius: 16px; background: var(--card); }
-.dept-btn.active { border-color: var(--text); background: var(--s2); box-shadow: none; }
-.dept-btn.active .dp-ico { background: var(--text); color: var(--bg); }
-.dept-btn.active .dp-n { color: var(--text); }
-@media (max-width: 640px) { .dept-btn { flex-wrap: wrap; } .dept-btn > :nth-child(2) { order: 3; flex: 1 0 100%; } .dept-btn .dp-n { margin-inline-start: auto; } }
+/* كروت القسمين: صورة حقيقية من المتجر في الخلفية (images/home/dept-*.webp) والكلام فوق تضليلة */
+.dept-btn { position: relative; isolation: isolate; overflow: hidden; display: block; min-height: 158px; padding: 12px; border-radius: 16px; background: #0e0e11; }
+.dept-btn::before, .dept-btn::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; }
+.dept-btn::before { background: center top / cover no-repeat; opacity: .78; transition: opacity .2s, transform .35s; }
+.dept-btn::after { background: linear-gradient(to top, rgba(11,11,13,.96) 0, rgba(11,11,13,.84) 34%, rgba(11,11,13,.12) 66%, transparent); }
+.dept-safety::before { background-image: url("/images/home/dept-safety.webp"); }
+.dept-parts::before { background-image: url("/images/home/dept-parts.webp"); }
+.dept-btn .dp-ico { display: none; }
+.dept-btn .dp-txt { position: absolute; inset-inline: 13px; bottom: 11px; }
+.dept-btn .dp-txt b { font-size: 1.12rem; }
+.dept-btn .dp-txt small { color: #cfcfd6; margin-top: 4px; }
+.dept-btn .dp-n, .dept-btn.active .dp-n { position: absolute; top: 10px; inset-inline-end: 10px; display: flex; align-items: baseline; gap: 4px; padding: 5px 9px; border-radius: 9px; font-size: .84rem; color: var(--text); background: rgba(11,11,13,.78); }
+.dept-btn .dp-n small { font-size: .7rem; }
+.dept-btn.active { border-color: var(--text); background: #0e0e11; box-shadow: 0 0 0 1px var(--text); }
+.dept-btn.active::before { opacity: 1; }
+@media (hover: hover) { .dept-btn:hover { border-color: #5a5a66; } .dept-btn.active:hover { border-color: var(--text); } .dept-btn:hover::before { opacity: 1; transform: scale(1.03); } }
+@media (min-width: 700px) {
+  .dept-btn { min-height: 190px; padding: 16px; }
+  .dept-btn::before { left: 0; right: auto; width: min(100%, 300px); background-size: cover; background-position: center top; -webkit-mask-image: linear-gradient(to right, #000 90%, transparent); mask-image: linear-gradient(to right, #000 90%, transparent); }
+  .dept-btn .dp-txt { inset-inline: 18px; bottom: 16px; }
+  .dept-btn .dp-txt b { font-size: 1.4rem; } .dept-btn .dp-txt small { font-size: .9rem; }
+  .dept-btn .dp-n, .dept-btn.active .dp-n { inset-inline-end: auto; inset-inline-start: 16px; top: 16px; }
+}
 .part-card { border-color: var(--line); background: var(--card); }
 .part-card:hover { transform: none; border-color: #474752; box-shadow: none; }
 .part-body h3 { font-weight: 600; line-height: 1.5; }
