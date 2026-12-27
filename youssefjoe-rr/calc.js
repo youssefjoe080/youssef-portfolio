@@ -17,7 +17,7 @@
     const known = ready(), rest = new Map();
     bikes.forEach((b) => {
       const n = `${b.brand} ${b.fam}`.replace(/\s+/g, " ").trim();
-      if (/[a-z]/i.test(n) && !find(n) && !rest.has(squash(n))) rest.set(squash(n), n);
+      if (b.fam && /[a-z]/i.test(n) && !find(n) && !rest.has(squash(n))) rest.set(squash(n), n);
     });
     const list = [...known, ...[...rest.values()].sort((a, b) => a.localeCompare(b))];
     if (DATA) NAMES = list;

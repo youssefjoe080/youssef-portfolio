@@ -201,6 +201,13 @@ const FAMILIES = [
   [/^z\s*1000(?!\s*sx)/i, "z1000"],
 ];
 const familyOf = (model) => { const m = toLatin(model).trim(); for (const [re, n] of FAMILIES) if (re.test(m)) return n; return m.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim().toLowerCase(); };
+// اسم الموديل للعرض بس: لو الماركة أو السنة مكتوبة تاني جوه الموديل، التكرار بيتشال (نفس cleanModel في app.js)
+const cleanModel = (b) => {
+  const raw = String(b.model || "").replace(/\s+/g, " ").trim(), brand = String(b.brand || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  let m = brand ? raw.replace(new RegExp(`^${brand}(?=[\\s-]|$)[\\s-]*`, "i"), "") : raw;
+  if (b.year) m = m.replace(new RegExp(`(^|\\s)${b.year}(?=\\s|$)`, "g"), " ").replace(/\s+/g, " ").trim();
+  return m === raw ? raw : m.replace(/(\d)rr\b/gi, "$1RR");
+};
 const median = (a) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
 // pool = كل البايكات المعروضة (الأسعار على الموقع). listing.price = السعر على الموقع
@@ -218,6 +225,6 @@ function priceCheck(listing, pool) {
 }
 
 module.exports = {
-  validate, toPublic, sanitizePublic, priceCheck, familyOf, normalizePhone, priceK, ccFromModel, scrubPublic,
+  validate, toPublic, sanitizePublic, priceCheck, familyOf, cleanModel, normalizePhone, priceK, ccFromModel, scrubPublic,
   COMMISSION, BRANDS, TYPES, LICENSE, PAINT,
 };

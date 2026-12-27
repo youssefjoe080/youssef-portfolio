@@ -7,6 +7,7 @@ const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&":
 const fmt = (n) => Number(n).toLocaleString("en-US");
 // البايكات اللايف (فورم «بيع بايكك» → Notion)
 const { getLive } = require("./_lib/live");
+const { cleanModel } = require("./_lib/listing");
 let STATIC = null;
 try { STATIC = require("../bikes.js").BIKES; } catch (e) { STATIC = null; }
 const MAX_STATIC = STATIC ? Math.max(0, ...STATIC.map((x) => x.code)) : 0;
@@ -56,7 +57,7 @@ module.exports = async (req, res) => {
   const price = sale ? b.price - b.sale.off : b.price;
   // السعر اللي نزل (drop في bikes.js) بيظهر 30 يوم من يوم النزول — زي app.js
   const old = sale ? b.price : b.drop && b.drop.was > price && Date.now() - Date.parse(b.drop.at) < 30 * 864e5 ? b.drop.was : 0;
-  const nameOf = (x) => `${x.brand} ${x.model} ${x.year || ""}`.trim();
+  const nameOf = (x) => [x.brand, cleanModel(x), x.year].filter(Boolean).join(" "); // من غير تكرار الماركة أو السنة
   const name = nameOf(b);
   const title = `${name} — ${fmt(price)} ألف ج.م`;
   const url = `${SITE}/b/${b.code}`;
@@ -73,7 +74,7 @@ module.exports = async (req, res) => {
   const near = pool.filter((x) => x.code !== b.code && (x.status || "available") === "available")
     .sort((x, y) => (x.type === b.type ? 0 : 1) - (y.type === b.type ? 0 : 1) || Math.abs(x.price - price) - Math.abs(y.price - price)).slice(0, 4);
   const nearImg = (x) => (x.live && Array.isArray(x.photos) && x.photos[0] ? x.photos[0] : `/images/bikes/cards/${x.code}.webp`);
-  const msg = `السلام عليكم، عايز أستفسر عن بايك كود ${b.code} — ${b.brand} ${b.model} ${b.year || ""}`;
+  const msg = `السلام عليكم، عايز أستفسر عن بايك كود ${b.code} — ${name}`;
   const wa = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
   const lic = licenseState(b.license);
   const availability = b.status === "sold" ? "https://schema.org/SoldOut" : b.status === "reserved" ? "https://schema.org/PreOrder" : "https://schema.org/InStock";
@@ -92,7 +93,8 @@ module.exports = async (req, res) => {
   // تقرير الفحص (زي /bikes): لو مفيش تقرير → مفيش شارة ولا صورة
   const report = typeof b.report === "string" && /^\/?[\w\/.-]+\.(jpe?g|png|webp)$/i.test(b.report) && !b.report.includes("..")
     ? `${SITE}/${b.report.replace(/^\//, "")}` : "";
-  const row = (k, v) => (has(v) ? `<div><small>${k}</small><b>${esc(v)}</b></div>` : "");
+  // خانة مالهاش قيمة ماتظهرش، ولو العدد فردي آخر واحدة تاخد السطر كله (علشان مايفضلش مربع فاضي)
+  const cells = [["الموديل", b.year], ["السعة", b.cc ? b.cc + "cc" : ""], ["العداد", b.km], ["النوع", TYPES[b.type]]].filter(([, v]) => has(v));
 
   res.end(`<!DOCTYPE html>
 <html lang="ar" dir="rtl"><head>
@@ -135,6 +137,7 @@ main{max-width:1120px;margin:0 auto;padding:14px 16px 24px}
 .gal::-webkit-scrollbar{display:none}
 .gal figure{position:relative;flex:0 0 88%;min-width:0;margin:0;aspect-ratio:4/5;max-height:72svh;overflow:hidden;border-radius:18px;background:var(--card);scroll-snap-align:start;scroll-snap-stop:always}
 .gal figure:only-child{flex-basis:100%}
+.gal img:not([src]){visibility:hidden}
 .gal img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 @media (orientation:portrait){.gal .fill img{object-fit:cover}}
 .fit::before{content:"";position:absolute;inset:-28px;background:var(--ph) center/cover;filter:blur(20px) brightness(.5)}
@@ -207,11 +210,13 @@ h1{margin-top:0;font-size:1.9rem}.cta{margin:18px 0 4px}.near{grid-template-colu
 <script>
 /* الصورة كاملة من غير قص: لو شكلها بعيد عن شكل الإطار، حواليها خلفية ضبابية منها */
 function fitP(i,c){var b=i.parentElement,r=i.naturalWidth/i.naturalHeight,k=b.clientWidth/b.clientHeight||.8;if(!r)return;var f=c?r>k*1.12:1-Math.min(r/k,k/r)>.08;if(f)b.style.setProperty("--ph",'url("'+i.src+'")');b.classList.add(f?"fit":"fill")}
+/* صورة وقعت (زحمة على السيرفر): نجرّبها مرتين كمان قبل ما نشيلها */
+function rt(i,near){var u=i.src;i.n=(i.n||0)+1;if(i.n<3&&u.indexOf("/api/photo?")>0)return setTimeout(function(){i.src=u},1200*i.n);if(!near){i.parentElement.remove();galN()}}
 function galN(){var g=document.getElementById("gal"),n=document.getElementById("gn");if(!g||!n)return;var t=g.children.length,w=g.children[0]?g.children[0].offsetWidth+(parseFloat(getComputedStyle(g).columnGap)||0):1,x=Math.min(t,Math.round(Math.abs(g.scrollLeft)/w)+1);if(Math.abs(g.scrollLeft)+g.clientWidth>=g.scrollWidth-4)x=t;n.textContent=x+" / "+t;n.hidden=t<2}
 </script>
 <main>
   <div class="pg">
-  <div class="galw"><div class="gal" id="gal">${gallery.map((p, i) => `<figure><img src="${esc(p)}" alt="${esc(name)} — صورة ${i + 1}"${i ? ' loading="lazy"' : ' fetchpriority="high"'} onload="fitP(this)" onerror="this.parentElement.remove();galN()" /></figure>`).join("")}</div>${gallery.length > 1 ? `<span class="gn" id="gn">1 / ${gallery.length}</span><button type="button" class="ga pv" id="gp" aria-label="الصورة اللي قبلها"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" class="ga nx" id="gx" aria-label="الصورة اللي بعدها"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>` : ""}</div>
+  <div class="galw"><div class="gal" id="gal">${gallery.map((p, i) => `<figure><img ${b.live && i > 1 ? "data-src" : "src"}="${esc(p)}" alt="${esc(name)} — صورة ${i + 1}"${i ? ' loading="lazy"' : ' fetchpriority="high"'} onload="fitP(this)" onerror="rt(this)" /></figure>`).join("")}</div>${gallery.length > 1 ? `<span class="gn" id="gn">1 / ${gallery.length}</span><button type="button" class="ga pv" id="gp" aria-label="الصورة اللي قبلها"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" class="ga nx" id="gx" aria-label="الصورة اللي بعدها"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>` : ""}</div>
   <div class="info">
   <h1>${esc(name)}</h1>
   <div class="price">${fmt(price)} <small>ألف جنيه</small>${old ? ` <s aria-label="كان ${fmt(old)} ألف">${fmt(old)}</s>` : ""}</div>
@@ -224,7 +229,7 @@ function galN(){var g=document.getElementById("gal"),n=document.getElementById("
     ${b.status === "reserved" ? "<span>محجوز</span>" : b.status === "sold" ? "<span>اتباع</span>" : ""}
   </div>
   <div class="kv">
-    ${row("الموديل", b.year)}${row("السعة", b.cc ? b.cc + "cc" : "")}${row("العداد", b.km)}${row("النوع", TYPES[b.type])}
+    ${cells.map(([k, v], i) => `<div${i === cells.length - 1 && cells.length % 2 ? ' class="w"' : ""}><small>${k}</small><b>${esc(v)}</b></div>`).join("")}
     ${has(b.license) ? `<div class="w"><small>الرخصة</small><b>${esc(b.license)}</b></div>` : ""}
     ${has(b.location) ? `<div class="w"><small>مكان المعاينة</small><b>${esc(b.location)}</b></div>` : ""}
   </div>
@@ -253,7 +258,7 @@ function galN(){var g=document.getElementById("gal"),n=document.getElementById("
   ${report ? `<a class="rep" href="${esc(report)}" target="_blank" rel="noopener"><img src="${esc(report)}" alt="تقرير الفحص — كود ${b.code}" loading="lazy" /><span>تقرير الفحص — اضغط للتكبير</span></a>` : ""}
   ${b.ad && b.tiktok ? `<a class="tt" href="${esc(b.tiktok)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.6 6.7a4.8 4.8 0 0 1-3.8-4.2V2h-3.4v13.7a2.9 2.9 0 1 1-2-2.8V9.4a6.3 6.3 0 1 0 5.4 6.3V8.7a8.2 8.2 0 0 0 4.8 1.5V6.8z"/></svg>شوف فيديو البايك على تيك توك</a>` : ""}
   </div></div>
-  ${near.length ? `<section><h2>بايكات قريبة منه</h2><div class="near">${near.map((x) => `<a href="/b/${x.code}"><i><img src="${esc(nearImg(x))}" alt="${esc(nameOf(x))} — كود ${x.code}" loading="lazy" onload="fitP(this,1)" /></i><b>${esc(nameOf(x))}</b><span>${fmt(x.sale && Date.now() < Date.parse(x.sale.until) ? x.price - x.sale.off : x.price)}</span> <small>ألف جنيه</small></a>`).join("")}</div></section>` : ""}
+  ${near.length ? `<section><h2>بايكات قريبة منه</h2><div class="near">${near.map((x) => `<a href="/b/${x.code}"><i><img src="${esc(nearImg(x))}" alt="${esc(nameOf(x))} — كود ${x.code}" loading="lazy" onload="fitP(this,1)" onerror="rt(this,1)" /></i><b>${esc(nameOf(x))}</b><span>${fmt(x.sale && Date.now() < Date.parse(x.sale.until) ? x.price - x.sale.off : x.price)}</span> <small>ألف جنيه</small></a>`).join("")}</div></section>` : ""}
   <a class="more" href="/bikes">شوف كل البايكات</a>
 </main>
 <nav class="tabbar" aria-label="التنقل">
@@ -264,6 +269,8 @@ function galN(){var g=document.getElementById("gal"),n=document.getElementById("
   <a href="/account"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3zM8 20v-6h8v6M8 17h8"/></svg>بايكي</a>
 </nav>
 <script>
+/* الصور من التالتة وطالع بتتحمّل لما الزبون يقرّب منها */
+(function(){var g=document.getElementById("gal");if(!g)return;var o=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){o.unobserve(e.target);e.target.src=e.target.dataset.src}})},{root:g,rootMargin:"0px 100%"});g.querySelectorAll("img[data-src]").forEach(function(i){o.observe(i)})})();
 (function(){var g=document.getElementById("gal"),t;if(!g||!document.getElementById("gn"))return;g.addEventListener("scroll",function(){clearTimeout(t);t=setTimeout(galN,60)},{passive:true});
 var go=function(d){g.scrollBy({left:-d*g.children[0].offsetWidth,behavior:"smooth"})};document.getElementById("gx").onclick=function(){go(1)};document.getElementById("gp").onclick=function(){go(-1)}})();
 </script>

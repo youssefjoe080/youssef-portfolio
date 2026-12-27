@@ -7,14 +7,16 @@
     const BRAND_AR = { "Honda": "هوندا", "Kawasaki": "كاواساكي", "Suzuki": "سوزوكي", "BMW": "بي إم دبليو", "Yamaha": "ياماها", "KTM": "كي تي إم", "Ducati": "دوكاتي", "Triumph": "ترايمف", "Harley-Davidson": "هارلي", "Aprilia": "أبريليا", "Vespa": "فيسبا", "Piaggio": "بياجيو", "Hojan": "هوجن", "Haojue": "هاوجي", "Dayun": "دايون", "Halawa": "حلاوة", "Benelli": "بينيلي", "Zontes": "زونتس", "Keeway": "كيواي", "Vigorey": "فيجوري", "CFMoto": "سي إف موتو", "QJ Motor": "كيو جي", "Voge": "فوج", "Lifan": "ليفان", "Loncin": "لونسين", "Zongshen": "زونجشن", "Qingqi": "تشينجي", "Jincheng": "جينشنج", "Jialing": "جيالينج", "Bajaj": "بجاج", "TVS": "تي في إس", "Hero": "هيرو", "SYM": "إس واي إم", "Kymco": "كيمكو" };
     // الماركات الصيني بتتجمع تحت فلتر واحد «صيني»
     const CN_BRANDS = ["Hojan", "Haojue", "Dayun", "Halawa", "Benelli", "Zontes", "Keeway", "Vigorey", "CFMoto", "QJ Motor", "Voge", "Lifan", "Loncin", "Zongshen", "Qingqi", "Jincheng", "Jialing", "Haojiang", "QJ", "QJMotor"];
-    const brandKey = (brand) => (CN_BRANDS.includes(brand) ? "china" : brand);
+    const same = (a) => (x) => x.toLowerCase() === String(a).trim().toLowerCase();
+    // Honda / HONDA / honda = ماركة واحدة
+    const brandKey = (brand) => (CN_BRANDS.some(same(brand)) ? "china" : Object.keys(BRAND_AR).find(same(brand)) || brand);
     const BRAND_LABEL = (k) => (k === "china" ? "صيني" : BRAND_AR[k] || k);
     // عيلة الموديل: كل الهورنت 600 (ABS / Injection) تحت اسم واحد، وهكذا
     const FAMILIES = [
       [/hornet\s*600/i, "Hornet 600"], [/hornet\s*9\d\d/i, "Hornet 919"],
       [/cbr\s*600\s*rr/i, "CBR600RR"], [/f4i/i, "CBR600 F4i"],
       [/cbr\s*(900|1000)\s*rr|fireblade/i, "Fireblade"],
-      [/^z\s*1000(?!\s*sx)/i, "Z1000"],
+      [/^z\s*1000(?!\s*sx)/i, "Z1000"], [/hayabusa/i, "Hayabusa"],
     ];
     const familyOf = (model) => { const m = String(model); for (const [re, n] of FAMILIES) if (re.test(m)) return n; return m.replace(/\s*\([^)]*\)\s*/g, " ").trim(); };
     const BUDGETS = [["0-150", "لحد 150 ألف"], ["150-250", "150 — 250 ألف"], ["250-400", "250 — 400 ألف"], ["400-600", "400 — 600 ألف"], ["600-99999", "فوق 600 ألف"]];
@@ -33,7 +35,15 @@
     // دالة الـ escape الوحيدة لأي نص بيتحط في HTML (سواء من المستخدم أو من bikes.js)
     const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const waLink = (msg, num = WHATSAPP) => { let t = String(msg); try { t = decodeURIComponent(t); } catch (e) { /* نص فيه % عادي */ } return `https://wa.me/${num}?text=${encodeURIComponent(t)}`; };
-    const title = (b) => `${b.brand} ${b.model}`;
+    // اسم الموديل للعرض بس (البيانات زي ما هي): لو البياع كتب الماركة أو السنة تاني جوه الموديل، التكرار بيتشال.
+    // «Honda» + «Honda 600rr 2006» + 2006 → «600RR». مفيش كلمة بتتزود. (نفس cleanModel في api/_lib/listing.js)
+    const cleanModel = (b) => {
+      const raw = String(b.model || "").replace(/\s+/g, " ").trim(), brand = String(b.brand || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      let m = brand ? raw.replace(new RegExp(`^${brand}(?=[\\s-]|$)[\\s-]*`, "i"), "") : raw;
+      if (b.year) m = m.replace(new RegExp(`(^|\\s)${b.year}(?=\\s|$)`, "g"), " ").replace(/\s+/g, " ").trim();
+      return m === raw ? raw : m.replace(/(\d)rr\b/gi, "$1RR");
+    };
+    const title = (b) => `${b.brand} ${cleanModel(b)}`.trim();
     const fmt = (n) => n.toLocaleString("en-US");
     // البحث: الناس بتكتب الموديل بالعربي أو بالإنجليزي، ومع غلط إملائي — فبنوحّد الاتنين قبل المقارنة
     // (كلمة أو كلمتين بالعربي ← اسم الموديل بالإنجليزي). الترتيب مهم: الأطول الأول.
@@ -116,11 +126,18 @@
     const bikes = BIKES.map((b) => ({
       ...b,
       old: b.was || (b.drop && b.drop.was > b.price && NOW - Date.parse(b.drop.at) < 30 * 864e5 ? b.drop.was : 0),
-      fam: familyOf(b.model),
+      fam: familyOf(cleanModel(b)),
       bkey: brandKey(b.brand),
       _hay: norm([b.code, "code" + b.code, b.brand, b.model, b.model.replace(/\s/g, ""), b.model.replace(/([a-z])(\d)/gi, "$1 $2").replace(/(\d)([a-z])/gi, "$1 $2"), b.year, b.cc, b.type, TYPES[b.type], BRAND_AR[b.brand], b.location].join(" ")),
     }));
     bikes.forEach((b) => { b._words = [...new Set(b._hay.split(" "))]; });
+    // نفس الموديل مكتوب بكذا شكل (VR 300 / Vr 300) = اسم واحد في الفلتر: الأكتر استخدامًا، وبعده اللي حروفه كابيتال
+    const famKey = (f) => String(f).toLowerCase().replace(/[\s-]+/g, "");
+    (() => {
+      const by = new Map(), caps = (x) => x.replace(/[^A-Z]/g, "").length;
+      bikes.forEach((b) => { const k = famKey(b.fam); if (!by.has(k)) by.set(k, new Map()); by.get(k).set(b.fam, (by.get(k).get(b.fam) || 0) + 1); });
+      bikes.forEach((b) => { b.fam = [...by.get(famKey(b.fam)).entries()].sort((x, y) => y[1] - x[1] || caps(y[0]) - caps(x[0]))[0][0]; });
+    })();
     // YJ Value Picks (valuePicks.js) — اختياري: لو الملف مش محمّل الموقع شغال عادي
     const VP = {};
     if (typeof VALUE_PICKS !== "undefined") VALUE_PICKS.forEach((v) => { if (v && v.code && v.min >= 0 && v.max >= v.min) VP[v.code] = v; });
@@ -152,6 +169,32 @@
         <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="42" r="10"/><circle cx="50" cy="42" r="10"/><path d="M14 42h14l8-14h10l4 14"/><path d="M36 28l-6-8h-6"/><path d="M44 20h6"/></svg>
         <b>${esc(title(b))}</b><small>الصور على واتساب — كود ${esc(b.code)}</small></div></div>`;
     }
+    // صور /api/photo: 4 بس في نفس اللحظة والباقي بيستنى دوره، والصورة اللي تحت الشاشة ماتتطلبش غير لما تقرّب
+    const isApi = (u) => String(u).startsWith("/api/photo?");
+    const PQ = { max: 4, busy: 0, wait: [], url: new WeakMap() };
+    // الأقرب للشاشة الأول (الزبون نزل بسرعة؟ مايستناش الصور اللي عدّاها)
+    const farOf = ({ img, now }) => { if (now) return -1; const q = img.getBoundingClientRect(); return q.bottom < 0 ? -q.bottom : Math.max(0, q.top - innerHeight); };
+    function pumpPhotos() {
+      while (PQ.busy < PQ.max && PQ.wait.length) {
+        const far = PQ.wait.map(farOf), { img, now } = PQ.wait.splice(far.indexOf(Math.min(...far)), 1)[0], url = PQ.url.get(img);
+        if (!url) continue;
+        if (!now && !img.isConnected) { photoEye.observe(img); continue; } // اتشالت من الصفحة وهي مستنية
+        PQ.url.delete(img); PQ.busy++;
+        const done = () => { if (!t) return; clearTimeout(t); t = 0; img.removeEventListener("load", done); img.removeEventListener("error", done); PQ.busy--; pumpPhotos(); };
+        let t = setTimeout(done, 12000); // صورة علّقت؟ ماتوقفش اللي بعدها
+        img.addEventListener("load", done); img.addEventListener("error", done);
+        img.loading = "eager"; img.src = url;
+      }
+    }
+    const photoEye = new IntersectionObserver((es) => {
+      es.forEach((e) => { if (e.isIntersecting) { photoEye.unobserve(e.target); PQ.wait.push({ img: e.target }); } });
+      pumpPhotos();
+    }, { rootMargin: "900px 300px" });
+    function setPhoto(img, url, now) {
+      if (!isApi(url)) { img.src = url; return; }
+      PQ.url.set(img, url);
+      if (now) { PQ.wait.unshift({ img, now }); pumpPhotos(); } else photoEye.observe(img);
+    }
     // يجرب لينكات بالترتيب لحد ما واحد يشتغل، وبعدها onFail
     // الصورة كاملة من غير قص: لو شكلها بعيد عن شكل الإطار، تبان كلها وحواليها خلفية ضبابية منها.
     // في الكروت (card) نعمل كده بس لو الجنب هيتقص، علشان الموتوسيكل بياخد عرض الصورة كله
@@ -171,9 +214,13 @@
       img.decoding = "async";
       if (opts.width) { img.width = opts.width; img.height = opts.height; }
       if (opts.card) img.addEventListener("load", () => fitPhoto(img, true));
-      let k = 0;
-      img.onerror = () => { k++; if (k < urls.length) img.src = urls[k]; else onFail(img); };
-      img.src = urls[0];
+      let k = 0, tries = 0;
+      img.onerror = () => {
+        // عطل مؤقت في السيرفر: نجرّب نفس الصورة مرتين كمان قبل ما نقول مفيش
+        if (isApi(urls[k]) && tries < 2) { tries++; setTimeout(() => setPhoto(img, urls[k], true), 1200 * tries); return; }
+        k++; if (k < urls.length) setPhoto(img, urls[k], true); else onFail(img);
+      };
+      setPhoto(img, urls[0], img.loading === "eager");
       return img;
     }
     function imgWithFallback(b, i, onFail) {
@@ -199,6 +246,7 @@
     const GO_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`;
     // العداد: «61,500 (…)» → «61,500 كم»، ولو مكتوب كلام مش رقم مابيظهرش في الكارت
     const kmText = (b) => { const k = String(b.km || "").replace(/\s*\(.*/, "").trim(); return /\d{3}/.test(k) ? (/كم/.test(k) ? k : `${k} كم`) : ""; };
+    const hasKm = (b) => !["", "—", "-"].includes(String(b.km == null ? "" : b.km).trim()); // مالوش عداد مسجّل؟ الخانة ماتظهرش
     const placeText = (b) => (b.location && b.location !== "—" ? String(b.location) : "");
     function card(b, eager) {
       const el = document.createElement("article");
@@ -298,7 +346,7 @@
       const p = new URLSearchParams(location.search);
       const t = p.get("type"); state.type = t && TYPES[t] ? t : "all";
       const br = p.get("brand"); state.brand = br && bikes.some((b) => b.bkey === br) ? br : "";
-      const m = p.get("model"); state.model = m && bikes.some((b) => b.fam === m) ? m : "";
+      const m = p.get("model"); const mb = m && bikes.find((b) => famKey(b.fam) === famKey(m) || familyOf(b.model) === m); state.model = mb ? mb.fam : ""; // (واللينكات القديمة بالاسم الخام شغالة)
       const bu = p.get("budget"); state.budget = bu && /^\d+-\d+$/.test(bu) ? bu : "";
       state.q = (p.get("q") || "").slice(0, 60);
       state.sale = p.get("sale") === "1" && bikes.some((b) => b.was);
@@ -332,6 +380,7 @@
       const list = filtered(), any = anyFilter();
       const parts = [state.vp && "اختيارات YJ", state.type !== "all" && TYPES[state.type], !state.model && state.brand && BRAND_LABEL(state.brand), state.model, state.budget && budgetLabel(state.budget), state.q && `"${state.q}"`, state.sale && "العروض"].filter(Boolean);
       $("#count").innerHTML = `<b>${list.length}</b> بايك${parts.length ? ` <span>· ${parts.map(esc).join(" · ")}</span>` : ""}${relaxed ? ` <span class="relaxed">· مفيش بايك فيه كل الكلام ده، دول الأقرب</span>` : ""}`;
+      document.querySelectorAll("[data-count]").forEach((el) => (el.textContent = list.length)); // السطر اللي تحت العنوان يمشي مع الفلتر
       $("#rbBack").hidden = !any;
       const btn = $("#moreBtn");
       if (!list.length) {
@@ -382,7 +431,10 @@
         el.classList.toggle("on", !!cur);
       };
       fill("#fBrand", "كل الشركات", [...brandN.entries()].sort((a, b) => b[1] - a[1]).map(([k, c]) => [k, BRAND_LABEL(k), c]), state.brand);
-      fill("#fModel", "كل الموديلات", [...famN.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k, c]) => [k, k, c]), state.model);
+      // موديل ليه بايك واحد مابيظهرش في القايمة (بيظهر في البحث والنتايج عادي)
+      const models = [...famN.entries()].filter(([k, c]) => k && (c > 1 || k === state.model)).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      fill("#fModel", "كل الموديلات", models.map(([k, c]) => [k, k, c]), state.model);
+      $("#fModel").disabled = !models.length;
       const buds = BUDGETS.map(([v, t]) => [v, t, bikes.filter((b) => passes(b, "p") && inBudget(b, v)).length]).filter(([v, , c]) => c || v === state.budget);
       if (state.budget && !buds.some(([v]) => v === state.budget)) buds.unshift([state.budget, budgetLabel(state.budget), bikes.filter((b) => passes(b, "p") && inBudget(b, state.budget)).length]);
       fill("#fBudget", "كل الميزانيات", buds, state.budget);
@@ -451,12 +503,12 @@
       // شريحة لصورة رقم i — لو فشلت في كل الصيغ: تتشال فورًا (ومع probe: نوقف اللي بعدها)
       const addSlide = (i, probe) => {
         const slide = document.createElement("div"); slide.className = "slide";
-        const thumb = document.createElement("img"); thumb.alt = `${alt} — صورة ${i}`; thumb.decoding = "async";
+        const urls = photoChain(b.code, i), api = isApi(urls[0]);
+        const thumb = api ? imgChain([urls[0]], "", () => {}) : document.createElement("img"); thumb.alt = `${alt} — صورة ${i}`; thumb.decoding = "async";
         thumb.tabIndex = 0; thumb.setAttribute("role", "button");
         thumb.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); thumb.click(); } });
-        const urls = photoChain(b.code, i);
         // عدد الصور معروف (index) → المصغرة تاخد نفس اللينك (نفس الطلب، من الكاش). غير كده تستنى الصورة تحمّل
-        if (probe) thumb.style.display = "none"; else thumb.src = urls[0];
+        if (probe) thumb.style.display = "none"; else if (!api) thumb.src = urls[0];
         const img = imgChain(urls, `${alt} — صورة ${i}`, () => {
           slide.remove(); thumb.remove();
           if (!track.children.length) main.innerHTML = placeholder(b);
@@ -465,6 +517,7 @@
         if (i === 1) img.fetchPriority = "high";
         img.addEventListener("load", () => {
           fitPhoto(img);
+          PQ.url.delete(thumb); // الصورة وصلت خلاص، المصغّرة تاخدها من الكاش
           if (thumb.src !== img.src) thumb.src = img.src;
           thumb.style.display = ""; sync();
           if (probe && i < MAX_PHOTOS && $("#modal").classList.contains("open") && main.dataset.code == openCode) addSlide(i + 1, true);
@@ -503,8 +556,8 @@
         <div class="kv">
           <div><small>الموديل</small><b>${esc(b.year || "—")}</b></div>
           <div><small>السعة</small><b>${b.cc ? esc(b.cc) + "cc" : "—"}</b></div>
-          <div><small>العداد</small><b>${esc(b.km)}</b></div>
-          <div><small>النوع</small><b>${esc(TYPES[b.type] || "")}</b></div>
+          ${hasKm(b) ? `<div><small>العداد</small><b>${esc(b.km)}</b></div>` : ""}
+          <div${hasKm(b) ? "" : ` style="grid-column:1/-1"`}><small>النوع</small><b>${esc(TYPES[b.type] || "")}</b></div>
           <div style="grid-column:1/-1"><small>مكان المعاينة</small><b>${esc(b.location)}</b></div>
           <div style="grid-column:1/-1"><small>الرخصة</small><b>${esc(b.license)}</b></div>
         </div>

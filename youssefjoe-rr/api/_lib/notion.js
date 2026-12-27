@@ -66,7 +66,7 @@ async function notion(path, method = "GET", body, { timeout = 8000, retries = 2 
     if (r.ok) return data;
     if ((r.status === 429 || r.status >= 500) && attempt < retries) {
       const wait = Math.min(2000, (Number(r.headers.get("retry-after")) || 0.6 * (attempt + 1)) * 1000);
-      await sleep(wait);
+      await sleep(wait + Math.random() * 700); // وقت عشوائي زيادة، علشان الطلبات اللي اترفضت سوا ماترجعش سوا
       continue;
     }
     const err = new Error(`notion ${method} ${path} → ${r.status} ${(data && data.code) || ""}`);

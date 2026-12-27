@@ -10,6 +10,8 @@
   const norm = (s) => String(s || "").toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[\u064B-\u0652]/g, "").replace(/\s+/g, " ").trim();
   const stars = (r) => { const n = Math.round(Number(r) || 0); return "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n); };
   const wa = (p) => (/^01\d{9}$/.test(p) ? "20" + p.slice(1) : "");
+  // واتساب الميكانيكي بنفس رقمه (زي ما /mechanic-join بتوعده)
+  const waBtn = (w) => (w ? `<a class="btn btn-wa" href="https://wa.me/${w}?text=${encodeURIComponent("السلام عليكم، لقيتك على موقع YJ — عايز أسأل على صيانة موتوسيكل.")}" target="_blank" rel="noopener">واتساب</a>` : "");
 
   const gov = $("#mxGov"), dist = $("#mxDist"), typeBox = $("#mxType"), specBox = $("#mxSpec"), count = $("#mxCount");
   const params = new URLSearchParams(location.search);
@@ -59,7 +61,8 @@
       </a>
       <div class="mc-actions">
         <a class="btn btn-primary" href="tel:${esc(m.phone)}">كلّمه</a>
-        ${m.maps_url ? `<a class="btn btn-ghost" href="${esc(m.maps_url)}" target="_blank" rel="noopener">اللوكيشن</a>` : w ? `<a class="btn btn-ghost" href="https://wa.me/${w}?text=${encodeURIComponent("السلام عليكم، لقيتك على موقع YJ — عايز أسأل على صيانة موتوسيكل.")}" target="_blank" rel="noopener">واتساب</a>` : ""}
+        ${waBtn(w)}
+        ${m.maps_url ? `<a class="btn btn-ghost" href="${esc(m.maps_url)}" target="_blank" rel="noopener">اللوكيشن</a>` : ""}
       </div>
     </article>`;
   }
@@ -188,7 +191,8 @@
         </a>
         <div class="mc-actions">
           <a class="btn btn-primary" href="tel:${esc(m.phone)}">كلّمه</a>
-          ${m.maps_url ? `<a class="btn btn-ghost" href="${esc(m.maps_url)}" target="_blank" rel="noopener">اللوكيشن</a>` : w ? `<a class="btn btn-ghost" href="https://wa.me/${w}?text=${encodeURIComponent("السلام عليكم، لقيتك على موقع YJ — عايز أسأل على صيانة موتوسيكل.")}" target="_blank" rel="noopener">واتساب</a>` : ""}
+          ${waBtn(w)}
+        ${m.maps_url ? `<a class="btn btn-ghost" href="${esc(m.maps_url)}" target="_blank" rel="noopener">اللوكيشن</a>` : ""}
         </div>
         ${best ? `<a class="mxf-page" href="/m/${m.id}">شوف صفحته وتقييماته ←</a>` : ""}
       </article>`;
