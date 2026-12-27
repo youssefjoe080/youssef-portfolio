@@ -431,7 +431,10 @@ select { -webkit-appearance: none !important; appearance: none !important; backg
 #quiz .qr-quick button { min-height: 42px; padding: 0; background: var(--card); }
 #quiz .qr-quick button.on { background: rgba(225,29,46,.18); }
 @media (max-width: 379px) { #quiz .qr-quick { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 759px) { #quiz .q-range { margin-top: 14px; padding: 16px; } }
 @media (max-width: 759px) and (max-height: 640px) { #quiz .quiz-body { padding-top: 12px; } #quiz .q-range { margin-top: 12px; padding: 14px; } #quiz .q-nav { margin-top: 14px; } }
+@media (max-width: 759px) and (max-height: 719px) { .quiz-bg img[src$="money.webp"] { bottom: -36px; } }
+@media (max-width: 759px) and (max-height: 799px) { .quiz-bg img[src$="egypt.webp"] { width: 84%; right: auto; left: 2%; } }
 @media (max-width: 759px) { #quiz .q-nav .q-next { flex: 1; } #quiz .q-nav > span:empty { display: none; } }
 @media (min-width: 760px) {
   #quiz .quiz-box { width: min(100%, 900px); }
@@ -439,8 +442,10 @@ select { -webkit-appearance: none !important; appearance: none !important; backg
   #quiz.has-bg .quiz-body { margin-left: 40%; }
   .quiz-bg { right: auto; width: 42%; }
   .quiz-bg img { inset: 0; height: 100%; object-fit: cover; -webkit-mask-image: linear-gradient(to right, #000 72%, transparent); mask-image: linear-gradient(to right, #000 72%, transparent); }
-  .quiz-bg img[src$="region.webp"], .quiz-bg img[src$="shape.webp"] { top: auto; bottom: 14%; right: auto; left: -9%; width: 118%; max-width: none; height: auto;
+  .quiz-bg img[src$="egypt.webp"], .quiz-bg img[src$="shape.webp"], .quiz-bg img[src$="money.webp"] { top: auto; bottom: 14%; right: auto; left: -9%; width: 118%; max-width: none; height: auto;
     -webkit-mask-image: linear-gradient(to top, transparent, #000 14%, #000 62%, transparent); mask-image: linear-gradient(to top, transparent, #000 14%, #000 62%, transparent); }
   .quiz-bg img[src$="shape.webp"] { left: 0; width: 100%; bottom: 20%; }
+  .quiz-bg img[src$="money.webp"] { left: 0; width: 94%; bottom: 20%; -webkit-mask-image: linear-gradient(to top, transparent, #000 16%, #000 62%, transparent), linear-gradient(to right, #000 88%, transparent); -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to top, transparent, #000 16%, #000 62%, transparent), linear-gradient(to right, #000 88%, transparent); mask-composite: intersect; }
 }
 @media (prefers-reduced-motion: reduce) { .quiz-bg img { transition: none; } }

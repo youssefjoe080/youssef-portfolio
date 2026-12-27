@@ -18,7 +18,7 @@
   const regionOf = (loc) => Object.keys(REGIONS).find((k) => REGIONS[k].words.some((w) => String(loc).includes(w))) || null;
 
   const STEPS = [
-    { key: "budget", bg: "budget", type: "range", q: "ميزانيتك قد إيه؟", sub: "اسحب وحدد أقصى مبلغ تقدر تدفعه — الأسعار قابلة للتفاوض",
+    { key: "budget", bg: "money", type: "range", q: "ميزانيتك قد إيه؟", sub: "اسحب وحدد أقصى مبلغ تقدر تدفعه — الأسعار قابلة للتفاوض",
       min: 50, max: 800, step: 5, def: 250, quick: [150, 200, 250, 300, 400, 600] },
     { key: "exp", bg: "exp", q: "خبرتك في السواقة؟", sub: "بصراحة — دي أهم إجابة علشان أمانك", opts: [
       { v: "new", t: "أول بايك ليا", d: "لسه هبدأ أو سايق قليل" }, { v: "mid", t: "سايق قبل كده", d: "سنة أو اتنين على بايك" },
@@ -29,7 +29,7 @@
     { key: "cat", bg: "shape", q: "شكل البايك اللي بتحبه؟", opts: [
       { v: "naked", t: "نيكد", d: "قاعدة مريحة — زي الهورنت" }, { v: "sport", t: "سبورت", d: "فيرنج وشكل سباق — زي 600RR" },
       { v: "scooter", t: "سكوتر", d: "أوتوماتيك ومريح" }, { v: "any", t: "مش فارق معايا", d: "رشحلي انت" } ] },
-    { key: "region", bg: "region", q: "انت منين؟", sub: "علشان أقرّبلك مكان المعاينة", opts: [
+    { key: "region", bg: "egypt", q: "انت منين؟", sub: "علشان أقرّبلك مكان المعاينة", opts: [
       ...Object.entries(REGIONS).map(([v, r]) => ({ v, t: r.label, d: r.hint })), { v: "any", t: "مش فارق", d: "أروح أعاين في أي مكان" } ] },
     { key: "needs", bg: "needs", q: "إيه اللي لازم يكون في البايك؟", sub: "اختار اللي يهمك — أو كمّل على طول", multi: true, opts: [
       { v: "license", t: "رخصة سارية" }, { v: "engine", t: "موتور ما اتحلش" }, { v: "noexp", t: "مش محتاج مصاريف" },
