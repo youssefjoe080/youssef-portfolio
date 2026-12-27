@@ -88,7 +88,7 @@ footer .container { align-items: center; gap: 12px 24px; }
 .slide { position: relative; }
 @media (orientation: portrait) { .slide.fill > img { object-fit: cover; } }
 .gallery .main { aspect-ratio: 1 / 1; max-height: 72svh; }
-@media (max-width: 700px) { .gallery .main { aspect-ratio: 4 / 5; max-height: 60svh; } }
+@media (max-width: 700px) { .gallery .main { aspect-ratio: 4 / 5; width: 100%; max-height: 60svh; } }
 .r-media.fit > img { position: absolute; }
 /* البايك واقف على الأرض: في الصور الطويلة القص يبقى من السما مش من العجل */
 .card-media img, .r-media img, .thumbs img { object-position: 50% 72%; }
