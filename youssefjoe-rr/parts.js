@@ -296,15 +296,21 @@ const partDept = (p) => (p.category === "سيفتي" ? "safety" : "parts");
     high: (a, b) => (b.price || 0) - (a.price || 0),
   };
 
-  // o.dept: قسم تاني بدل الحالي · o.noSub / o.noBike: تجاهل الفلتر ده
+  // الناس بتسمّي القطعة بكذا اسم، فبنضيف الأسماء التانية على كل قطعة. الغلط الإملائي بيتولّاه finder (app.js)
+  const SYN = [["خوذه", "helmet كاسك هيلمت خوزه خوده"], ["جوانتي", "gloves قفاز قفازات جلفز"], ["شكمان", "exhaust عادم"], ["بطاري", "battery بطاريه"], ["جنزير", "chain سلسله كاتينه"], ["ترس", "sprocket تروس"], ["تيل", "brake pads فرامل"], ["كاوتش", "tire tyre اطار اطارات"], ["مراي", "mirror mirrors مرايه"], ["منفاخ", "pump طلمبه"], ["انتركوم", "intercom سماعه بلوتوث"], ["ركب", "knee"], ["رادياتير", "radiator ردياتير"], ["كشاف", "light كشافات"], ["فانوس", "headlight كشاف"]];
+  parts.forEach((p) => { p._hay += " " + SYN.filter(([k]) => p._hay.split(" ").some((w) => w.startsWith(k))).map((x) => x[1]).join(" "); });
+  const PF = finder(parts);
+  let nearHit = false; // true = مفيش قطعة بالكلام ده بالظبط، فبنعرض الأقرب
+
+  // o.dept: قسم تاني بدل الحالي · o.near: أقرب حاجة · o.noSub / o.noBike: تجاهل الفلتر ده
   function filtered(o = {}) {
-    const tokens = norm(state.q).split(" ").filter(Boolean);
+    const all = norm(state.q).split(" ").filter(Boolean), tokens = all.filter((t) => !STOP.has(t));
     const d = o.dept || state.dept;
     return parts.filter((p) =>
       p._dept === d &&
       (o.noSub || o.dept || !state.sub || p._sub === state.sub) &&
       (o.noBike || o.dept || !state.bike || p._bike === state.bike) &&
-      tokens.every((t) => p._hay.includes(t)));
+      (o.near ? tokens.some((t) => PF.hit(p, t, true)) : tokens.every((t) => PF.hit(p, t))));
   }
 
   function syncUrl() {
@@ -425,15 +431,20 @@ const partDept = (p) => (p.category === "سيفتي" ? "safety" : "parts");
   }
 
   function render() {
-    const list = filtered().sort(SORTS[state.sort] || SORTS.new);
+    const other = state.dept === "safety" ? "parts" : "safety", typed = !!state.q.trim();
+    let list = filtered(), n = 0; nearHit = false;
+    if (!list.length && typed) {
+      n = filtered({ dept: other }).length;
+      if (!n) { list = filtered({ near: true }); nearHit = list.length > 0; }
+      if (!n && !list.length) n = filtered({ dept: other, near: true }).length;
+    }
+    list.sort(SORTS[state.sort] || SORTS.new);
     root.innerHTML = "";
     root.className = "parts-results";
     const grouped = !state.sub && !state.q.trim() && !state.bike && state.sort === "new";
     const c = document.getElementById("partsCount");
-    if (c) c.innerHTML = grouped ? "" : `<b>${list.length}</b> قطعة في ${esc(state.sub || DEPTS[state.dept].label)}${state.q.trim() ? ` لـ "${esc(state.q.trim())}"` : ""}`;
+    if (c) c.innerHTML = grouped ? "" : `<b>${list.length}</b> قطعة في ${esc(state.sub || DEPTS[state.dept].label)}${state.q.trim() ? ` لـ "${esc(state.q.trim())}"` : ""}${nearHit ? ` <span class="relaxed">· مش لاقيين الكلام ده بالظبط، دول الأقرب</span>` : ""}`;
     if (!list.length) {
-      const other = state.dept === "safety" ? "parts" : "safety";
-      const n = state.q.trim() ? filtered({ dept: other }).length : 0;
       root.insertAdjacentHTML("beforeend", `<div class="parts-empty">مفيش قطع بالبحث ده في ${DEPTS[state.dept].label}.${n ? `<br><button type="button" class="btn btn-ghost pe-switch">لقينا ${n} في ${DEPTS[other].label} ←</button>` : " جرّب كلمة تانية، أو اطلبها مني وأنا أجيبهالك."}</div>`);
       const sw = root.querySelector(".pe-switch");
       if (sw) sw.onclick = () => setDept(other);

@@ -42,7 +42,7 @@
 
   const near = (m) => {
     const d = norm(state.dist);
-    if (d && norm(m.district + " " + m.area).includes(d)) return 2;
+    if (d && (norm(m.district + " " + m.area).includes(d) || samePlace(state.dist, m.district + " " + m.area))) return 2;
     if (state.gov && m.governorate === state.gov) return 1;
     return 0;
   };
@@ -169,7 +169,7 @@
         else return null;
       } else r.s += 20;
       const d = norm(fAns.dist), md = norm(m.district);
-      if (d && (norm(m.district + " " + m.area).includes(d) || (md && d.includes(md)))) { r.s += 30; r.why.push(`في ${m.district} — قريب منك`); }
+      if (d && (norm(m.district + " " + m.area).includes(d) || (md && d.includes(md)) || samePlace(fAns.dist, m.district + " " + m.area))) { r.s += 30; r.why.push(`في ${m.district} — قريب منك`); }
       else r.why.push(`${m.district}، ${m.governorate}`);
       if (!fAns.type || m.type === fAns.type) { r.s += 15; if (fAns.type) r.why.push(fAns.type === "mobile" ? "✓ بييجي لحد عندك" : "✓ عنده ورشة"); }
       else r.why.push(m.type === "shop" ? "ورشة بس" : "بييجي للبيت بس");

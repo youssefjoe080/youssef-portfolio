@@ -58,31 +58,44 @@
       ["فاراديرو", "varadero"], ["فارديرو", "varadero"], ["فراديرو", "varadero"],
       ["شادو", "shadow"], ["ماجنا", "magna"], ["ام تي", "mt"], ["اف زد", "fz"], ["فيزر", "fazer"], ["فايزر", "fazer"],
       ["بوليفارد", "boulevard"], ["بولفارد", "boulevard"], ["بوليفار", "boulevard"], ["بلوفارد", "boulevard"],
+      ["كي واي", "كيواي"], ["كى واى", "كيواي"], ["ان ماكس", "nmax"], ["انماكس", "nmax"], ["تي ماكس", "tmax"], ["تيماكس", "tmax"], ["اكس ماكس", "xmax"], ["بيبي كينج", "gsr"],
       ["ديوك", "duke"], ["كي تي ام", "ktm"], ["بي ام دبليو", "bmw"], ["بي ام", "bmw"], ["بمو", "bmw"],
       ["كواساكي", "kawasaki"], ["كاوازاكي", "kawasaki"], ["كاوا", "kawasaki"], ["سوزكي", "suzuki"], ["سوزوكي", "suzuki"],
       ["ياماها", "yamaha"], ["يماها", "yamaha"], ["بيرجمان", "burgman"], ["هايبوسا", "hayabusa"], ["هايابوسا", "hayabusa"],
       ["اسكوتر", "scooter"], ["سكوتر", "scooter"], ["كروزر", "cruiser"], ["كروز", "cruiser"], ["تورينج", "touring"], ["تورنج", "touring"],
       ["سبور", "sport"], ["ريس", "sport"], ["رياضي", "sport"], ["نيكيد", "naked"], ["عريان", "naked"], ["اوف رود", "offroad"], ["اوفرود", "offroad"],
     ].map(([a, e]) => [a.split(" "), e]).sort((x, y) => y[0].length - x[0].length);
+    // أسماء الحروف بالعربي: «تي اكس» = tx، «ار كي في» = rkv، «اف 250» = f250. حرف لوحده من غير رقم بعده = كلمة عادية («في»، «او»)
+    const LETTERS = { "ايه": "a", "بي": "b", "سي": "c", "دي": "d", "اف": "f", "جي": "g", "اتش": "h", "اي": "i", "جيه": "j", "كي": "k", "كيه": "k", "ال": "l", "ام": "m", "ان": "n", "او": "o", "كيو": "q", "ار": "r", "اس": "s", "تي": "t", "يو": "u", "في": "v", "دبليو": "w", "اكس": "x", "واي": "y", "زد": "z", "زي": "z" };
+    const JOIN = new Set(["في", "اي", "او", "ان", "دي", "ايه", "ال"]); // حروف بس برضو كلام عادي: «في اي مكان»
     const phrases = (s) => {
       const w = s.split(" "), out = [];
       for (let i = 0; i < w.length;) {
         const hit = PHRASES.find(([a]) => a.every((x, k) => w[i + k] === x));
-        if (hit) { out.push(hit[1]); i += hit[0].length; } else out.push(w[i++]);
+        if (hit) { out.push(hit[1]); i += hit[0].length; continue; }
+        let n = 0; while (LETTERS[w[i + n]]) n++;
+        const num = /^\d{1,4}$/.test(w[i + n] || "") && !/^(الف|k|جنيه|سنه)$/.test(w[i + n + 1] || "");
+        if (n > 1 && !num && w.slice(i, i + n).every((x) => JOIN.has(x))) { out.push(...w.slice(i, i + n)); i += n; }
+        else if (n > 1) { out.push(w.slice(i, i + n).map((x) => LETTERS[x]).join("")); i += n; }
+        else if (n === 1 && num) { out.push(LETTERS[w[i]] + w[i + 1]); i += 2; }
+        else out.push(w[i++]);
       }
       return out.join(" ");
     };
-    const norm = (s) => {
-      s = String(s).toLowerCase()
+    // توحيد شكل الحروف بس (أ/ا، ة/ه، ٦/6)، من غير ترجمة
+    const plain = (s) => String(s).toLowerCase()
         .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
         .replace(/[\u064B-\u0652\u0640]/g, "")
         .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي");
+    const norm = (s) => {
+      s = plain(s);
       ALIASES.forEach(([a, e]) => { s = s.split(a).join(" " + e + " "); });
+      s = s.replace(/([\u0600-\u06FF])(?=\d)/g, "$1 ").replace(/(\d)(?=[\u0600-\u06FF])/g, "$1 "); // «هوجن250» = «هوجن 250»
       s = s.replace(/[-_]/g, "").replace(/[.,،؛;:!?؟'"()\[\]/\\|+*]/g, " ").replace(/\s+/g, " ").trim();
       return phrases(s);
     };
     // كلمات مالهاش لازمة في البحث («عايز بايك هوندا» = «هوندا»)
-    const STOP = new Set(["بايك", "بايكات", "موتوسيكل", "موتسيكل", "موتوسيكلات", "مكنه", "عايز", "عاوز", "محتاج", "دورلي", "دور", "ب", "في", "من", "علي", "و", "موديل", "سنه", "حاجه", "جنيه", "ج", "م", "cc", "سي", "الف", "ك", "ابو", "بتاع", "لو", "سمحت"]);
+    const STOP = new Set(["بايك", "بايكات", "موتوسيكل", "موتسيكل", "موتوسيكلات", "مكنه", "عايز", "عاوز", "محتاج", "دورلي", "دور", "ب", "في", "من", "علي", "و", "موديل", "سنه", "حاجه", "جنيه", "ج", "م", "cc", "سي", "الف", "ك", "ابو", "بتاع", "لو", "سمحت", "اي", "او", "ال", "شراء", "للبيع", "بيع", "مستعمل", "مكان", "رخيص", "حلو", "كويس", "نضيف"]);
     // «هوندا 150 الف» / «لحد 200» = ميزانية لحد الرقم ده (بالألف)، و«600cc» = 600
     function parseQuery(q) {
       let s = norm(q), max = 0;
@@ -92,33 +105,71 @@
       s = s.replace(/(\d{2,4})\s*(الف|k)(?=\s|$)/g, (_, n) => { max = +n; return " "; });
       return { tokens: s.split(" ").filter((t) => t && !STOP.has(t) && !(t.length === 1 && /[\u0600-\u06FF]/.test(t))), max };
     }
-    // غلط إملائي: حرف زيادة/ناقص/غلط/مبدّل = مسافة 1
-    function editDist(a, b, k) {
-      if (Math.abs(a.length - b.length) > k) return k + 1;
-      let p2 = [], p = Array.from({ length: b.length + 1 }, (_, j) => j);
-      for (let i = 1; i <= a.length; i++) {
-        const c = [i]; let best = i;
-        for (let j = 1; j <= b.length; j++) {
-          c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-          if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) c[j] = Math.min(c[j], p2[j - 2] + 1);
-          best = Math.min(best, c[j]);
+    // ---------- بحث بيفهم الغلط: بنقارن نطق الكلمة مش حروفها ----------
+    // «هوجن» و«هوجان» و«hogan» = نفس النطق. الحروف المتحركة (ا و ي) غلطتها رخيصة، والحروف القريبة من بعض (س/ز، ت/د، ج/ك) نص غلطة.
+    const PH = { "ا": "a", "ع": "a", "ه": "h", "ح": "h", "خ": "h", "ب": "b", "پ": "b", "ت": "t", "ط": "t", "ث": "s", "ج": "j", "چ": "j", "غ": "j", "د": "d", "ض": "d", "ذ": "z", "ر": "r", "ز": "z", "ظ": "z", "س": "s", "ص": "s", "ش": "s", "ف": "f", "ڤ": "f", "ق": "k", "ك": "k", "ل": "l", "م": "m", "ن": "n", "و": "o", "ي": "i",
+      a: "a", e: "i", i: "i", y: "i", o: "o", u: "o", w: "o", b: "b", p: "b", c: "k", k: "k", q: "k", d: "d", f: "f", v: "f", g: "j", j: "j", h: "h", l: "l", m: "m", n: "n", r: "r", s: "s", t: "t", x: "ks", z: "z" };
+    const phon = (w) => [...String(w).replace(/^ال(?=.{3})/, "").replace(/تش/g, "ش").replace(/(.)ه$/, "$1ا").replace(/ph/g, "f").replace(/[sc]h/g, "s").replace(/th/g, "t").replace(/ck/g, "k").replace(/c(?=[eiy])/g, "s").replace(/([a-z])\1+/g, "$1")].map((c) => PH[c] || "").join("").replace(/([aio])\1+/g, "$1");
+    const isVow = (c) => c === "a" || c === "i" || c === "o";
+    const PAIRS = new Set(["sz", "dz", "dt", "jk", "bf", "mn", "hk", "js"]);
+    const cDel = (c) => (isVow(c) ? .2 : c === "h" ? .5 : 1);
+    const cSub = (a, b) => (a === b ? 0 : isVow(a) && isVow(b) ? .15 : isVow(a) || isVow(b) ? 1.2 : PAIRS.has(a < b ? a + b : b + a) ? .5 : 1);
+    const phLen = (p) => [...p].reduce((n, c) => n + cDel(c), 0);
+    // المسافة بين كلمتين. t ممكن تكون أول الكلمة بس (لسه بيكتب)، إلا لو whole
+    function phDist(t, w, whole) {
+      let p2 = null, p = [0]; for (let j = 1; j <= w.length; j++) p[j] = p[j - 1] + cDel(w[j - 1]);
+      for (let i = 1; i <= t.length; i++) {
+        const c = [p[0] + cDel(t[i - 1])];
+        for (let j = 1; j <= w.length; j++) {
+          c[j] = Math.min(p[j] + cDel(t[i - 1]), c[j - 1] + cDel(w[j - 1]), p[j - 1] + cSub(t[i - 1], w[j - 1]));
+          if (p2 && j > 1 && t[i - 1] === w[j - 2] && t[i - 2] === w[j - 1]) c[j] = Math.min(c[j], p2[j - 2] + .6);
         }
-        if (best > k) return k + 1;
         p2 = p; p = c;
       }
-      return p[b.length];
+      let best = p[w.length];
+      if (!whole && t.length > 1) for (let j = t.length - 1; j < w.length; j++) if (j > 0) best = Math.min(best, p[j] + .12 + .03 * (w.length - j));
+      return best;
     }
     const NUM_RE = new Map();
-    function tokHit(b, t) {
+    // الكلمة موجودة بالحرف؟
+    function litHit(b, t) {
       if (/^\d+$/.test(t)) { // رقم: لازم يبقى رقم لوحده (600 تلاقي CBR600RR، بس 150 ما تلاقيش 2015)
         if (!NUM_RE.has(t)) NUM_RE.set(t, new RegExp("(^|\\D)" + t + "(\\D|$)"));
         return NUM_RE.get(t).test(b._hay);
       }
-      if (b._hay.includes(t)) return t.length > 2 || b._words.some((w) => w.startsWith(t));
-      if (t.length < 5 || /\d/.test(t)) return false; // الكلمات القصيرة (gsxr/gsr) لازم تبقى مظبوطة
-      const k = t.length >= 7 ? 2 : 1;
-      return b._words.some((w) => w.length >= 3 && (editDist(t, w, k) <= k || (w.length > t.length && editDist(t, w.slice(0, t.length), k) <= k)));
+      if (/^[a-z]{1,2}\d+$/.test(t)) return b._words.some((w) => w.startsWith(t) && !/\d/.test(w[t.length] || "")); // r1 مش R1200، وv250 مش RKV250
+      if (/^[\u0600-\u06FF]{3}$/.test(t)) return b._words.some((w) => w.startsWith(t) || w.startsWith("ال" + t)); // «ركب» مش «بيتركب»
+      return b._hay.includes(t) && (t.length > 2 || b._words.some((w) => w.startsWith(t)));
     }
+    // finder(items) لأي قايمة فيها _hay: hit = مطابق أو نفس النطق، وhit(…, true) = وكمان أقرب حاجة شبهه
+    function finder(items) {
+      items.forEach((x) => { if (!x._words) x._words = [...new Set(x._hay.split(" "))]; });
+      const vocab = [...new Set(items.flatMap((x) => x._words))].filter((w) => w.length > 2 && !/\d/.test(w)).map((w) => [w, phon(w)]);
+      const memo = new Map();
+      const look = (t) => {
+        if (memo.has(t)) return memo.get(t);
+        const pt = phon(t), len = phLen(pt), cons = [...pt].filter((c) => !isVow(c)).length;
+        // موجودة بالحرف؟ نزوّد عليها نفس الكلمة بكتابة تانية: «الإسكندرية» = «اسكندريه»، «حلوان» = «Helwan»
+        let r = { lit: true, words: new Set(/\d/.test(t) || cons < 3 ? [] : vocab.filter(([, p]) => phDist(pt, p, true) / len <= .1).map((x) => x[0])) };
+        if (!items.some((x) => litHit(x, t))) {
+          if (/^[a-z]{1,2}\d+$/.test(t)) r = { lit: false, strong: false, words: new Set(items.flatMap((x) => x._words).filter((w) => w.startsWith(t))) };
+          else if (!/\d/.test(t) && pt.length > 1 && cons) {
+            // كلمة قصيرة (حرفين ساكنين) لازم تبقى قريبة أوي، والطويلة نسمحلها بغلطة
+            const [strong, near, gap] = cons < 3 ? [.14, .14, .03] : cons < 4 ? [.24, .3, .06] : [.27, .38, .07];
+            const all = vocab.map(([w, p]) => [w, phDist(pt, p) / Math.max(1.4, len)]), best = Math.min(...all.map((x) => x[1]));
+            r = { lit: false, strong: best <= strong, words: new Set(best <= near ? all.filter((x) => x[1] <= best + gap).map((x) => x[0]) : []) };
+          }
+        }
+        memo.set(t, r); return r;
+      };
+      const hit = (x, t, near) => { const r = look(t); return r.lit ? litHit(x, t) || x._words.some((w) => r.words.has(w)) : (r.strong || !!near) && x._words.some((w) => r.words.has(w)); };
+      return { hit, look };
+    }
+    // اسم مكان مكتوب بطريقتين: «مدينه نصر» = «مدينة نصر»، «هرم» = «الهرم»
+    const noAl = (x) => norm(x).split(" ").map((w) => (w.length > 4 ? w.replace(/^ال/, "") : w)).join(" ");
+    const samePlace = (q, text) => { const it = [{ _hay: noAl(text) }], F = finder(it), tk = noAl(q).split(" ").filter(Boolean); return tk.length > 0 && tk.every((t) => F.hit(it[0], t)); };
+    let bikeFind = null;
+    const tokHit = (b, t, near) => (bikeFind || (bikeFind = finder(bikes))).hit(b, t, near);
 
     // عروض لفترة محدودة: sale = { off: 5, until: "ISO" } — بتتلغي لوحدها لما الوقت يخلص
     const NOW = Date.now();
@@ -129,7 +180,7 @@
       old: b.was || (b.drop && b.drop.was > b.price && NOW - Date.parse(b.drop.at) < 30 * 864e5 ? b.drop.was : 0),
       fam: familyOf(cleanModel(b)),
       bkey: brandKey(b.brand),
-      _hay: norm([b.code, "code" + b.code, b.brand, b.model, b.model.replace(/\s/g, ""), b.model.replace(/([a-z])(\d)/gi, "$1 $2").replace(/(\d)([a-z])/gi, "$1 $2"), b.year, b.cc, b.type, TYPES[b.type], BRAND_AR[b.brand], b.location].join(" ")),
+      _hay: norm([b.code, "code" + b.code, b.brand, b.model, b.model.replace(/\s/g, ""), familyOf(cleanModel(b)).replace(/[\s-]/g, ""), b.model.replace(/([a-z])(\d)/gi, "$1 $2").replace(/(\d)([a-z])/gi, "$1 $2"), b.year, b.cc, b.type, TYPES[b.type], BRAND_AR[b.brand], b.location].join(" ")) + " " + plain(BRAND_AR[b.brand] || ""), // + الماركة بالعربي زي ما بتتكتب («هو» = هوندا وهوجن)
     }));
     bikes.forEach((b) => { b._words = [...new Set(b._hay.split(" "))]; });
     // نفس الموديل مكتوب بكذا شكل (VR 300 / Vr 300) = اسم واحد في الفلتر: الأكتر استخدامًا، وبعده اللي حروفه كابيتال
@@ -303,7 +354,7 @@
     }
     let _qs = null, _qv = null;
     const query = () => { if (_qs !== state.q) { _qs = state.q; _qv = parseQuery(state.q); } return _qv; };
-    let relaxed = false; // true = مفيش بايك فيه كل الكلمات، فبنعرض الأقرب
+    let relaxed = false; // true = مفيش بايك بالكلام ده بالظبط، فبنعرض الأقرب
     // «150 — 250» = أكتر من 150 لحد 250 — عشان البايك اللي بـ 150 بالظبط ما يتحسبش في خانتين
     function inBudget(b, v) { const [lo, hi] = v.split("-").map(Number); return b.price <= hi && (lo === 0 || b.price > lo); }
     const sorter = (s) => (a, b) =>
@@ -315,10 +366,10 @@
       relaxed = false;
       let list = bikes.filter((b) => passes(b));
       const q = query();
-      if (!list.length && q.tokens.length > 1) {
-        // مفيش بايك فيه كل الكلمات: نعرض اللي فيه أكتر عدد منها (والميزانية لو اتكتبت)
+      if (!list.length && q.tokens.length) {
+        // مفيش بايك بالكلام ده بالظبط: نعرض أقرب حاجة ليه (والميزانية لو اتكتبت)
         const sc = new Map();
-        bikes.forEach((b) => { if (!passes(b, "q") || (q.max && b.price > q.max)) return; const n = q.tokens.filter((t) => tokHit(b, t)).length; if (n) sc.set(b, n); });
+        bikes.forEach((b) => { if (!passes(b, "q") || (q.max && b.price > q.max)) return; const n = q.tokens.filter((t) => !/^\d{1,2}$/.test(t) && tokHit(b, t, true)).length; if (n) sc.set(b, n); });
         if (sc.size) { relaxed = true; return [...sc.keys()].sort(sorter(state.sort)).sort((a, b) => sc.get(b) - sc.get(a)).sort((a, b) => rank[a.status] - rank[b.status]); }
       }
       return list.sort(sorter(state.sort)).sort((a, b) => rank[a.status] - rank[b.status]);
@@ -381,7 +432,7 @@
       renderFilters();
       const list = filtered(), any = anyFilter();
       const parts = [state.vp && "اختيارات YJ", state.type !== "all" && TYPES[state.type], !state.model && state.brand && BRAND_LABEL(state.brand), state.model, state.budget && budgetLabel(state.budget), state.q && `"${state.q}"`, state.sale && "العروض"].filter(Boolean);
-      $("#count").innerHTML = `<b>${list.length}</b> بايك${parts.length ? ` <span>· ${parts.map(esc).join(" · ")}</span>` : ""}${relaxed ? ` <span class="relaxed">· مفيش بايك فيه كل الكلام ده، دول الأقرب</span>` : ""}`;
+      $("#count").innerHTML = `<b>${list.length}</b> بايك${parts.length ? ` <span>· ${parts.map(esc).join(" · ")}</span>` : ""}${relaxed ? ` <span class="relaxed">· مش لاقيين الكلام ده بالظبط، دول الأقرب</span>` : ""}`;
       document.querySelectorAll("[data-count]").forEach((el) => (el.textContent = list.length)); // السطر اللي تحت العنوان يمشي مع الفلتر
       $("#rbBack").hidden = !any;
       const btn = $("#moreBtn");

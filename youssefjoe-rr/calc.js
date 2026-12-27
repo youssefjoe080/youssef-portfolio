@@ -13,13 +13,26 @@
   const brandOf = (n) => Object.keys(BRAND_AR).find((b) => n.toLowerCase().startsWith(b.toLowerCase() + " ")) || "";
   const aka = (n) => ((DATA && DATA.models[n]) || {}).aka || [];
   // كل الكلام اللي ممكن يتكتب للموديل: بالإنجليزي وبالعربي وبالأسماء التانية
-  const HAY = new Map();
   const hay = (n) => {
-    if (HAY.has(n)) return HAY.get(n);
-    const h = [n, BRAND_AR[brandOf(n)] || "", ...aka(n)].map(squash).join(" ");
-    if (DATA) HAY.set(n, h); // قبل ما الأسعار تحمّل الأسماء التانية بتبقى ناقصة، فمانحفظهاش
-    return h;
+    const ar = BRAND_AR[brandOf(n)] || "", split = n.replace(/-/g, "").replace(/([a-z])(\d)/gi, "$1 $2").replace(/(\d)([a-z])/gi, "$1 $2");
+    return [n, n.replace(/[\s-]/g, ""), n.replace(/^\S+\s/, "").replace(/[\s-]/g, ""), split, ar, ...aka(n)].map(norm).concat(ar ? plain(ar) : []).join(" ");
   };
+  // نفس بحث الموقع (finder في app.js): بيفهم الغلط الإملائي
+  let FIND = null;
+  const search = () => {
+    if (FIND) return FIND;
+    const items = names().map((n) => ({ n, _hay: hay(n) })), F = { items, ...finder(items) };
+    if (DATA) FIND = F; // قبل ما الأسعار تحمّل الأسماء التانية بتبقى ناقصة، فمانحفظهاش
+    return F;
+  };
+  // near = فاضي لو لقينا الكلام نفسه، وtrue لو دول أقرب حاجة ليه
+  function matches(v) {
+    const q = parseQuery(v).tokens, F = search();
+    const list = F.items.filter((x) => q.every((t) => F.hit(x, t)));
+    if (list.length || !q.length) return { list: list.map((x) => x.n), near: false };
+    const sc = F.items.map((x) => [x.n, q.filter((t) => F.hit(x, t, true)).length]), top = Math.max(0, ...sc.map((x) => x[1]));
+    return { list: top ? sc.filter((x) => x[1] === top).map((x) => x[0]) : [], near: true };
+  }
 
   // القايمة: الموديلات اللي ليها سعر الأول، وبعدها باقي موديلات الموقع
   let NAMES = null;
@@ -45,8 +58,14 @@
     return known.find((k) => squash(k) === fam || squash(k.replace(/^\S+\s/, "")) === fam || (/fireblade/.test(fam) && /cbr1000rr/.test(squash(k)))) || "";
   }
 
-  // كتب «هورنت» بس؟ دي ممكن تكون 600 أو 919، فبنطلب منه يختار من القايمة
-  const vague = (v) => { const q = parseQuery(v).tokens; return q.length && !find(v) ? ready().filter((k) => q.every((t) => hay(k).includes(t))) : []; };
+  // كتب «هورنت» بس أو غلط في الاسم؟ بنسأله «قصدك أنهي واحد؟»، ومش بنختار مكانه عشان مايطلعش سعر بايك تاني
+  const vague = (v) => {
+    const q = parseQuery(v).tokens; if (!q.length || find(v) || names().some((n) => squash(n) === squash(v))) return [];
+    const m = matches(v), known = new Set(ready());
+    return m.near ? [] : m.list.filter((n) => known.has(n));
+  };
+  // كل الكلام موجود بالحرف (مش بالشبه)؟ ساعتها لو موديل واحد بس نختاره على طول
+  const sure = (v) => { const F = search(); return parseQuery(v).tokens.every((t) => F.look(t).lit); };
 
   function compute(c) {
     const m = find(c.model), y = Number(c.year);
@@ -72,17 +91,16 @@
     const show = (on) => { box.hidden = !on; input.setAttribute("aria-expanded", String(on)); };
     let cur = -1;
     const draw = () => {
-      const q = parseQuery(input.value).tokens, known = new Set(ready());
-      const list = names().filter((n) => q.every((t) => hay(n).includes(t.replace(/\s/g, "")))).slice(0, 24);
+      const known = new Set(ready()), m = matches(input.value), list = m.list.slice(0, m.near ? 8 : 24);
       cur = -1;
-      box.innerHTML = list.map((n) => `<button type="button" role="option" tabindex="-1" data-m="${esc(n)}"><bdi dir="ltr">${esc(n)}</bdi>${known.has(n) ? "<small>ليه سعر</small>" : ""}</button>`).join("");
+      box.innerHTML = (m.near && list.length ? `<p class="pm-near">مش لاقيين الاسم ده بالظبط، دول الأقرب:</p>` : "") + list.map((n) => `<button type="button" role="option" tabindex="-1" data-m="${esc(n)}"><bdi dir="ltr">${esc(n)}</bdi>${known.has(n) ? "<small>ليه سعر</small>" : ""}</button>`).join("");
       show(list.length > 0 && !(list.length === 1 && list[0] === input.value));
     };
     const choose = (v) => { input.value = v; show(false); input.dispatchEvent(new Event("change", { bubbles: true })); if (onPick) onPick(v); };
     input.addEventListener("focus", () => load().then(() => { if (document.activeElement === input) draw(); }));
     input.addEventListener("input", draw);
     input.addEventListener("keydown", (e) => {
-      const o = [...box.children];
+      const o = [...box.querySelectorAll("button")];
       if (e.key === "Escape") return show(false);
       if (box.hidden || !o.length) return;
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); cur = (cur + (e.key === "ArrowDown" ? 1 : -1) + o.length) % o.length; o.forEach((x, i) => x.classList.toggle("on", i === cur)); o[cur].scrollIntoView({ block: "nearest" }); }
@@ -146,13 +164,23 @@
   const wireGo = (el) => { const g = el.querySelector("[data-go]"); if (g) g.onclick = toForm; };
 
   function showMiss(r, c) { missBox.innerHTML = missHTML(r, c); missBox.hidden = false; wireGo(missBox); out.innerHTML = ""; }
+  // «هوجن» = كذا موديل: نعرضهم زراير يدوس على بتاعه
+  function showPick(v, c) {
+    missBox.innerHTML = `<b class="cp-t">قصدك أنهي واحد؟</b><div class="cp-list">${v.slice(0, 12).map((n) => `<button type="button" data-pick="${esc(n)}"><bdi dir="ltr">${esc(n)}</bdi></button>`).join("")}</div>
+      <p class="cm-tip">مش لاقي موديلك؟ <a target="_blank" rel="noopener" href="${esc(ask(c))}">اسألنا على واتساب</a></p>`;
+    missBox.hidden = false; out.innerHTML = "";
+    missBox.querySelectorAll("[data-pick]").forEach((b) => (b.onclick = () => {
+      form.elements.model.value = b.dataset.pick; missBox.hidden = true;
+      if (form.elements.year.value) show(true); else form.elements.year.focus();
+    }));
+  }
   // أول ما يختار موديل مالوش سعر بنقوله على طول، قبل ما يملا الباقي
-  const early = () => load().then((d) => { const c = read(); if (!d || !c.model || vague(c.model).length) { missBox.hidden = true; return; } if (!find(c.model)) showMiss({ miss: "model" }, c); else missBox.hidden = true; });
+  const early = () => load().then((d) => { const c = read(); if (!d || !c.model) { missBox.hidden = true; return; } const v = vague(c.model); if (v.length) return showPick(v, c); if (!find(c.model)) showMiss({ miss: "model" }, c); else missBox.hidden = true; });
 
   function show(scroll) {
     const c = read(), v = vague(c.model);
-    if (v.length === 1) { form.elements.model.value = c.model = v[0]; }
-    else if (v.length) { missBox.hidden = true; out.innerHTML = ""; fieldError(form.elements.model, "اختار الموديل بالظبط من القايمة"); return; }
+    if (v.length === 1 && sure(c.model)) { form.elements.model.value = c.model = v[0]; }
+    else if (v.length) { showPick(v, c); if (scroll) missBox.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
     const r = compute(c);
     if (r.miss) { showMiss(r, c); if (scroll) missBox.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
     missBox.hidden = true;
@@ -174,7 +202,7 @@
     e.preventDefault();
     const c = read();
     if (!c.model) return fieldError(form.elements.model, "اكتب الموديل");
-    if ((await load()) && !find(c.model) && !vague(c.model).length) return show(true); // منعرفش الموديل؟ مانطلبش منه السنة
+    if ((await load()) && !find(c.model)) { const v = vague(c.model); if (!v.length || v.length > 1 || !sure(c.model)) return show(true); } // منعرفش الموديل أو محتاج يختار؟ مانطلبش منه السنة
     if (!/^(19|20)\d{2}$/.test(c.year)) return fieldError(form.elements.year, "اكتب السنة (4 أرقام)");
     if (document.activeElement) document.activeElement.blur();
     if (!(await load())) { out.innerHTML = `<div class="cres"><p class="cr-why">النت ضعيف والأسعار ما اتحمّلتش. جرّب تاني.</p></div>`; return; }

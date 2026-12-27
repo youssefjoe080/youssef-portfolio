@@ -268,6 +268,12 @@ body.tab-calc .sellh h1.only-post { position: absolute; width: 1px; height: 1px;
 .pm-list { position: absolute; z-index: 30; inset-inline: 0; top: calc(100% + 4px); max-height: 264px; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 14px; background: var(--s2); box-shadow: 0 18px 40px rgba(0, 0, 0, .5); }
 .pm-list button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 0 14px; border: 0; background: none; color: var(--text); font: inherit; font-weight: 500; text-align: start; }
 .pm-list button:hover, .pm-list button.on { background: #30303a; }
+.pm-list .pm-near { padding: 10px 14px 6px; color: var(--muted); font-size: .9rem; }
+.cp-t { display: block; font-size: 1.1rem; }
+.cp-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.cp-list button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--s2); color: var(--text); font: inherit; font-weight: 500; }
+.cp-list button:hover, .cp-list button:focus-visible { border-color: var(--accent-2); }
+.calc-miss .cm-tip a { color: var(--accent-2); text-decoration: underline; }
 .pm-list small { flex: none; color: #4ade80; font-size: .85rem; font-weight: 600; }
 .calc-miss { padding: 18px 16px 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
 .cm-top { display: flex; gap: 14px; align-items: flex-start; }
