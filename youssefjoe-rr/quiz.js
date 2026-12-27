@@ -18,20 +18,20 @@
   const regionOf = (loc) => Object.keys(REGIONS).find((k) => REGIONS[k].words.some((w) => String(loc).includes(w))) || null;
 
   const STEPS = [
-    { key: "budget", type: "range", q: "ميزانيتك قد إيه؟", sub: "اسحب وحدد أقصى مبلغ تقدر تدفعه — الأسعار قابلة للتفاوض",
+    { key: "budget", bg: "budget", type: "range", q: "ميزانيتك قد إيه؟", sub: "اسحب وحدد أقصى مبلغ تقدر تدفعه — الأسعار قابلة للتفاوض",
       min: 50, max: 800, step: 5, def: 250, quick: [150, 200, 250, 300, 400, 600] },
-    { key: "exp", q: "خبرتك في السواقة؟", sub: "بصراحة — دي أهم إجابة علشان أمانك", opts: [
+    { key: "exp", bg: "exp", q: "خبرتك في السواقة؟", sub: "بصراحة — دي أهم إجابة علشان أمانك", opts: [
       { v: "new", t: "أول بايك ليا", d: "لسه هبدأ أو سايق قليل" }, { v: "mid", t: "سايق قبل كده", d: "سنة أو اتنين على بايك" },
       { v: "pro", t: "سواق متمرس", d: "سقت 600 أو أكبر كتير" } ] },
-    { key: "use", q: "هتستخدمه في إيه؟", sub: "اختار كل اللي ينطبق عليك", multi: true, required: true, opts: [
+    { key: "use", bg: "use", q: "هتستخدمه في إيه؟", sub: "اختار كل اللي ينطبق عليك", multi: true, required: true, opts: [
       { v: "city", t: "مشاوير يومية", d: "شغل وجامعة وزحمة" }, { v: "fun", t: "خروجات وتقفيل", d: "آخر الأسبوع مع الصحاب" },
       { v: "travel", t: "سفر ومسافات طويلة", d: "طرق سريعة وراحة" }, { v: "track", t: "سرعة وتراك", d: "أداء عالي" } ] },
-    { key: "cat", q: "شكل البايك اللي بتحبه؟", opts: [
+    { key: "cat", bg: "shape", q: "شكل البايك اللي بتحبه؟", opts: [
       { v: "naked", t: "نيكد", d: "قاعدة مريحة — زي الهورنت" }, { v: "sport", t: "سبورت", d: "فيرنج وشكل سباق — زي 600RR" },
       { v: "scooter", t: "سكوتر", d: "أوتوماتيك ومريح" }, { v: "any", t: "مش فارق معايا", d: "رشحلي انت" } ] },
-    { key: "region", q: "انت منين؟", sub: "علشان أقرّبلك مكان المعاينة", opts: [
+    { key: "region", bg: "region", q: "انت منين؟", sub: "علشان أقرّبلك مكان المعاينة", opts: [
       ...Object.entries(REGIONS).map(([v, r]) => ({ v, t: r.label, d: r.hint })), { v: "any", t: "مش فارق", d: "أروح أعاين في أي مكان" } ] },
-    { key: "needs", q: "إيه اللي لازم يكون في البايك؟", sub: "اختار اللي يهمك — أو كمّل على طول", multi: true, opts: [
+    { key: "needs", bg: "needs", q: "إيه اللي لازم يكون في البايك؟", sub: "اختار اللي يهمك — أو كمّل على طول", multi: true, opts: [
       { v: "license", t: "رخصة سارية" }, { v: "engine", t: "موتور ما اتحلش" }, { v: "noexp", t: "مش محتاج مصاريف" },
       { v: "fabrika", t: "فابريكا / مش راشة" }, { v: "abs", t: "فرامل ABS" }, { v: "lowkm", t: "عداد قليل" } ] },
   ];
@@ -141,6 +141,31 @@
   const bar = root.querySelector(".quiz-bar i");
   let step = 0, ans = { needs: [], use: [] }, lastResults = [], releaseTrap = null;
 
+  // صورة الخلفية: بتتحمّل لما الكويز يتفتح بس، والسؤال الجاي بيجهز بعد ما الحالي يظهر. لو صورة فشلت، الكويز بيكمل عادي.
+  const PIC = "/images/quiz/", BG = {};
+  const bgEl = document.createElement("div");
+  bgEl.className = "quiz-bg"; bgEl.setAttribute("aria-hidden", "true");
+  root.querySelector(".quiz-box").prepend(bgEl);
+  const loadBg = (st) => {
+    if (!st || !st.bg) return null;
+    if (!BG[st.bg]) {
+      const im = BG[st.bg] = new Image();
+      im.alt = ""; im.decoding = "async";
+      im.onload = () => im.classList.add("ready");
+      im.onerror = () => im.remove();
+      im.src = PIC + st.bg + ".webp"; bgEl.append(im);
+    }
+    return BG[st.bg];
+  };
+  function paintBg(st) {
+    const cur = loadBg(st), nx = st && STEPS[STEPS.indexOf(st) + 1];
+    Object.values(BG).forEach((im) => im.classList.toggle("on", im === cur));
+    root.classList.toggle("has-bg", !!cur);
+    if (!nx) return;
+    const next = () => loadBg(nx);
+    if (cur && !cur.complete) { cur.addEventListener("load", next, { once: true }); cur.addEventListener("error", next, { once: true }); } else next();
+  }
+
 
   function open() {
     window.__afterBike = null;
@@ -159,6 +184,7 @@
     const st = STEPS[step];
     bar.style.width = `${(step / STEPS.length) * 100}%`;
     const isLast = step === STEPS.length - 1;
+    paintBg(st);
     const head = `
       <div class="q-count">سؤال ${step + 1} من ${STEPS.length}</div>
       <h3 class="q-title">${st.q}</h3>
@@ -196,7 +222,7 @@
         </div>
         <div class="q-nav">${back}${st.multi ? `<button class="btn btn-primary q-next">${nextLabel()}</button>` : ""}</div>`;
       const next = body.querySelector(".q-next");
-      const refresh = () => { if (!next) return; next.textContent = nextLabel(); next.dataset.block = st.required && !sel.length ? "1" : ""; next.style.opacity = next.dataset.block ? .45 : 1; };
+      const refresh = () => { if (!next) return; next.textContent = nextLabel(); next.dataset.block = st.required && !sel.length ? "1" : ""; };
       refresh();
       body.querySelectorAll(".q-opt").forEach((btn) => btn.onclick = () => {
         const v = btn.dataset.v;
@@ -253,6 +279,7 @@
   }
 
   function showResults() {
+    paintBg(null);
     bar.style.width = "100%";
     const all = bikes.map((b) => score(b, ans)).filter(Boolean).sort((x, y) => y.s - x.s || x.b.price - y.b.price);
     lastResults = all;
