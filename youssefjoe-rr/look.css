@@ -538,7 +538,7 @@ select { -webkit-appearance: none !important; appearance: none !important; backg
 .ch-slots img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 65%; }
 .ch-slots button b { position: absolute; inset: auto 0 0; padding: 22px 6px 6px; background: linear-gradient(transparent, rgba(0, 0, 0, .85)); color: #fff; font-size: .75rem; font-weight: 600; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ch-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; margin-bottom: 12px; }
-.ch-line b { font-size: 1.05rem; font-weight: 700; }
+.ch-line b { font-size: 1.05rem; font-weight: 700; text-wrap: balance; }
 .ch-now { margin: 6px 0 14px; } .ch-now .ch-line { margin-bottom: 4px; } .ch-now h2 { font-size: clamp(1.5rem, 6vw, 2.1rem); font-weight: 700; line-height: 1.4; }
 .ch-match { scroll-margin-top: 76px; } .ch-ms { display: grid; gap: 16px; } .ch-ms + .ch-champ, .ch-box + .ch-champ, .ch-champ + .ch-box { margin-top: 16px; }
 .ch-mn { margin: 0 0 10px; color: var(--muted); font-size: 1rem; font-weight: 600; } .ch-next + .ch-next { margin-top: 34px; }

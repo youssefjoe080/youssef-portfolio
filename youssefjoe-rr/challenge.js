@@ -43,6 +43,9 @@
   const pic = (e, eager) => `<img src="${esc(e.photo)}" alt="${esc(full(e))}"${eager ? "" : ' loading="lazy"'} decoding="async" />`;
   const cardBtn = (e) => `<button type="button" class="ch-link" data-card="${e.id}">كارت البايك للاستوري</button>`;
 
+  // مفيش جديد؟ منرسمش تاني، علشان الصور متترمّش كل نص دقيقة
+  const put = (el, h) => { if (el.chHtml !== h) el.innerHTML = el.chHtml = h; };
+
   // ---------- الأماكن ----------
   // المواعيد الفاضية جاية من السيرفر (S.starts): كل 8 في الطابور تحدي
   const cupOn = () => !!S.week && Date.parse(S.week.matches[6].ends) > now();
@@ -59,7 +62,7 @@
       const got = S.pool.slice(i, i + 8), left = 8 - got.length;
       h += box(cupOf(i), left === 8 ? "الأماكن الـ8 لسه فاضية. احجز مكانك من دلوقتي." : left ? `${leftN(left)}.` : "الـ8 كملوا.", got);
     }
-    sec.innerHTML = h; sec.hidden = !h;
+    put(sec, h); sec.hidden = !h;
   }
 
   // ---------- 1) لسه بنجمع ----------
@@ -67,7 +70,7 @@
     const got = S.pool.slice(0, 8), left = 8 - got.length;
     return `<div class="ch-box">
       <h2>${left ? "لسه بنجمع الـ8 موتوسيكلات" : "الـ8 موتوسيكلات كملوا"}</h2>
-      <p class="ch-lead">${left ? (left === 8 ? "الأماكن الـ8 لسه فاضية. ابعت بايكك وخد مكانك." : `${leftN(left)}.`) : `القرعة بينهم قبل أول ماتش بيوم. التسجيل لسه مفتوح لتحدي ${cupOf(S.pool.length)}.`}</p>
+      <p class="ch-lead">${left ? (left === 8 ? "الأماكن الـ8 لسه فاضية. ابعت بايكك وخد مكانك." : `${leftN(left)}.`) : `القرعة بينهم قبل أول ماتش${Date.parse(S.next_start) - now() > 864e5 ? " بيوم" : ""}. التسجيل لسه مفتوح لتحدي ${cupOf(S.pool.length)}.`}</p>
       <dl class="ch-facts">
         <div><dt>شاركوا لحد دلوقتي</dt><dd>${S.joined ? bikesN(S.joined) : "لسه محدش"}</dd></div>
         <div><dt>التحدي يبدأ</dt><dd>${dayTxt(S.next_start)}<small>الساعة ${hourTxt(S.next_start)}</small></dd></div>
@@ -131,13 +134,13 @@
   function table() {
     const sec = $("#chTableSec"); sec.hidden = !S.week; if (!S.week) return;
     let round = "";
-    $("#chTable").innerHTML = S.week.matches.map((m) => {
+    put($("#chTable"), S.week.matches.map((m) => {
       const a = entry(m.a), b = entry(m.b), on = liveNow().includes(m), done = !!m.winner, p = pct(m), r = ROUND(m.slot), head = r !== round ? `<li class="ch-round">${r}، ${dayTxt(m.starts)}</li>` : "", tag = [m.slot < 7 && `ماتش ${m.slot <= 4 ? m.slot : m.slot - 4}`, on && "شغال دلوقتي"].filter(Boolean).join("، "); round = r;
       const from = { 5: [1, 2], 6: [3, 4], 7: [1, 2] }[m.slot];
       const who = (e, i) => (e ? `<span class="ch-who${m.winner === e.id ? " win" : ""}${done && m.winner !== e.id ? " lost" : ""}">${pic(e)}<b dir="ltr">${esc(short(e))}</b>${done ? `<small>${e.out ? "خرج" : p.t ? p[i ? "b" : "a"] + "%" : "من غير أصوات"}</small>` : ""}</span>`
         : `<span class="ch-who tbd"><i aria-hidden="true"></i><b>كسبان ${m.slot === 7 ? "نص النهائي" : "ماتش"} ${from[i]}</b></span>`);
       return `${head}<li class="ch-row${on ? " on" : ""}">${tag ? `<small>${tag}</small>` : ""}<div>${who(a, 0)}<em>ضد</em>${who(b, 1)}</div></li>`;
-    }).join("");
+    }).join(""));
   }
 
   // يوم كل دور في الشرح: من ميعاد التحدي نفسه
@@ -146,11 +149,9 @@
     document.querySelectorAll("[data-day]").forEach((el) => { el.textContent = cairo(t + el.dataset.day * 864e5, { weekday: "long" }); });
   }
 
-  let shown = "";
   function render() {
     const ms = liveNow(), soon = S.week && Date.parse(S.week.starts) > now(), champ = S.champ ? champion(S.champ) : "";
-    const h = ms.length ? live(ms) + champ : soon ? upcoming() + champ : champ + collecting();
-    if (h !== shown) board.innerHTML = shown = h; // مفيش جديد؟ الصور متترمّش كل نص دقيقة
+    put(board, ms.length ? live(ms) + champ : soon ? upcoming() + champ : champ + collecting());
     $("#chJoinH").textContent = cupOn() || S.pool.length >= 8 ? `دخّل بايكك تحدي ${cupOf(S.pool.length)}` : "دخّل بايكك التحدي";
     days(); table(); nextCups(); tick();
   }

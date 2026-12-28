@@ -107,9 +107,9 @@ async function rows(fresh) {
 }
 
 // المواعيد: تحدي كل جمعة وكل تلات، 9 بالليل بتوقيت القاهرة. التحدي 3 أيام، فالجمعة بيخلص الاتنين والتلات بيخلص الجمعة
-const DAY = 864e5, LAUNCH = Date.parse("2027-01-01T19:00:00Z"), CUP_DAYS = [2, 5];
-function cupStarts(from, n) {
-  const wall = (t) => Date.parse(new Date(t).toLocaleString("sv-SE", { timeZone: "Africa/Cairo" }).replace(" ", "T") + "Z"), t0 = Math.max(from, LAUNCH), out = [];
+const DAY = 864e5, CUP_DAYS = [2, 5];
+function cupStarts(t0, n) {
+  const wall = (t) => Date.parse(new Date(t).toLocaleString("sv-SE", { timeZone: "Africa/Cairo" }).replace(" ", "T") + "Z"), out = [];
   for (let i = 0; out.length < n; i++) {
     const w = new Date(wall(t0) + i * DAY);
     if (!CUP_DAYS.includes(w.getUTCDay())) continue;
