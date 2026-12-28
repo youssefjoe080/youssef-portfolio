@@ -20,7 +20,7 @@
   const full = (e) => `${e.model}${e.year && !e.model.includes(e.year) ? " " + e.year : ""}`;
   // اسم قصير للأماكن الضيقة: من غير الماركة والأقواس
   const short = (e) => e.model.replace(/\s*\([^)]*\)/g, "").replace(/^(honda|yamaha|suzuki|kawasaki|bmw|ktm|benelli|ducati|triumph|harley[- ]davidson|aprilia|sym|bajaj|tvs)\s+(?=\S)/i, "") || e.model;
-  const by = (e) => (e.code ? `<a href="/b/${e.code}">معروض للبيع، شوفه</a>` : `بايك ${esc(e.name)}`);
+  const by = (e) => (e.code ? `<a href="/b/${e.code}">معروض للبيع، شوفه</a>` : `كود <span dir="ltr">#${Number(e.ref)}</span>`);
   const ROUND = (slot) => (slot <= 4 ? "ربع النهائي" : slot <= 6 ? "نص النهائي" : "النهائي");
   const votesN = (n) => (n === 1 ? "صوت واحد" : n === 2 ? "صوتين" : n >= 3 && n <= 10 ? `${n} أصوات` : `${n.toLocaleString("en-US")} صوت`);
   const bikesN = (n) => (n === 1 ? "بايك واحد" : n === 2 ? "بايكين" : n <= 10 ? `${n} بايكات` : `${n} بايك`);
@@ -267,7 +267,7 @@
     // الموديل: بيصغر لحد ما يكفي السطر
     const name = full(e); let fs = 92; g.direction = "ltr"; do { g.font = F(800, fs); fs -= 4; } while (g.measureText(name).width > W - 130 && fs > 40);
     g.fillStyle = "#fff"; g.fillText(name, W / 2, y + h + 128);
-    g.direction = "rtl"; g.fillStyle = "#c9c9d2"; g.font = F(500, 44); if (!e.code) g.fillText(`بايك ${e.name}`, W / 2, y + h + 206);
+    g.direction = "rtl"; g.fillStyle = "#c9c9d2"; g.font = F(500, 44); if (!e.code) g.fillText(`كود ${e.ref}`, W / 2, y + h + 206);
     g.fillStyle = "#fff"; g.font = F(700, 48); g.fillText(champ ? "كسب التحدي بأصواتكم" : "صوّتولي على", W / 2, 1546);
     g.direction = "ltr"; g.fillStyle = "#ff5261"; g.font = F(700, 46); g.fillText("yj-motor.space/challenge", W / 2, 1614);
     return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("blob"))), "image/jpeg", .92));

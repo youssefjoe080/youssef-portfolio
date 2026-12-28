@@ -62,7 +62,7 @@ function validate(b) {
   if (digits(b.year).trim() && !v.year) return { error: "سنة الموديل مش مظبوطة." };
   if (v.name.length < 2) return { error: "اكتب اسمك." };
   if (!v.phone) return { error: "رقم الموبايل مش مظبوط. اكتبه كده: 01012345678" };
-  if ([v.model, v.name, v.about].some((x) => /(^|\D)(\+?20|0)?1[0125]\d{8}(\D|$)/.test(digits(x).replace(/[\s.-]/g, "")))) return { error: "متكتبش رقم موبايل في الموديل أو الاسم أو الوصف. ده بيظهر للناس." };
+  if ([v.model, v.name, v.about].some((x) => /(^|\D)(\+?20|0)?1[0125]\d{8}(\D|$)/.test(digits(x).replace(/[\s.-]/g, "")))) return { error: "متكتبش رقم موبايل في الموديل أو الاسم أو الوصف." };
   if (b.consent !== true) return { error: "وافق على ظهور صورة البايك واسمك الأول في التحدي." };
   v.photo = typeof b.photo === "string" && /^[0-9a-f-]{32,36}$/i.test(b.photo) ? b.photo : "";
   if (!v.photo) return { error: "الصورة ما اترفعتش. جرّب تاني.", code: "photo" };
@@ -125,7 +125,19 @@ const freeStarts = (s) => cupStarts(Math.max(Date.parse(s.now) + 1, s.busy ? Dat
 const turn = (e) => (e.code ? 1e7 : 0) + Number(e.ref);
 const inLine = (s) => { s.pool = (s.pool || []).sort((a, b) => turn(a) - turn(b)); return s; };
 
-const pubEntry = (e) => ({ id: Number(e.id), ref: Number(e.ref), name: e.code ? "" : e.name, model: e.model, year: e.year || null, about: e.about || "", photo: e.photo, code: e.code || null, ...(e.out ? { out: true } : {}) });
+// من غير اسم صاحب البايك ولا رقمه: الرد ده مفتوح لأي حد
+const pubEntry = (e) => ({ id: Number(e.id), ref: Number(e.ref), model: e.model, year: e.year || null, about: e.about || "", photo: e.photo, code: e.code || null, ...(e.out ? { out: true } : {}) });
+// نتيجة آخر نهائي: التحدي الجديد بيبدأ في نفس اللحظة وبياخد مكانه في week. للتقرير اليومي. وقعت؟ الصفحة شغالة عادي من غيرها
+let finalSeen = { id: 0 };
+async function lastFinal(champ) {
+  const [m] = await supa.rest("challenge_matches?select=id,a_id,b_id,winner_id,starts_at,ends_at&slot=eq.7&winner_id=not.is.null&order=ends_at.desc&limit=1");
+  if (!m || Number(m.winner_id) !== Number(champ.id)) return null;
+  if (finalSeen.id === m.id) return finalSeen.v;
+  const [es, vs] = await Promise.all([supa.rest(`challenge_entries?select=id,ref,model,year,photo_url,bike_code&id=in.(${Number(m.a_id)},${Number(m.b_id)})`), supa.rest(`challenge_votes?select=entry_id&match_id=eq.${Number(m.id)}`)]);
+  const n = (id) => vs.filter((v) => Number(v.entry_id) === Number(id)).length;
+  finalSeen = { id: m.id, v: { a: Number(m.a_id), b: Number(m.b_id), va: n(m.a_id), vb: n(m.b_id), winner: Number(m.winner_id), starts: m.starts_at, ends: m.ends_at, entries: es.map((e) => pubEntry({ ...e, photo: e.photo_url, code: e.bike_code })) } };
+  return finalSeen.v;
+}
 // كل حاجة سوا: نوشن (مين اشترك واتوافق عليه) + Supabase (الجدول والأصوات). أي واحد منهم يقع، التاني بيكمّل
 async function state(fresh) {
   let list = null, s = null, ok = true;
@@ -146,13 +158,14 @@ async function state(fresh) {
     try { await supa.rpc("challenge_draw", { p_start: freeStarts(s)[0], p_entries: s.pool.slice(0, 8).map((e) => Number(e.id)) }); console.log("[challenge] AUTO DRAW"); } catch (e) { console.warn("[challenge] auto draw", e.message); } // زائرين في نفس اللحظة: واحد بس بينجح
     s = inLine(await supa.rpc("challenge_state", {}));
   }
+  const last = voting && s.champ && !(s.week && (s.week.matches || []).some((m) => m.slot === 7 && m.winner)) ? await lastFinal(s.champ).catch((e) => { console.warn("[challenge] last final", e.message); return null; }) : null;
   const wait = (list || []).filter((e) => e.site === SITE.review), pend = wait.length, starts = freeStarts({ ...s, joined: (Number(s.joined) || 0) + pend });
   return {
     list: list || [],
     pub: {
       ok: true, configured: true, voting, now: s.now, next_start: starts[0], starts, joined: (Number(s.joined) || 0) + pend,
       pool: s.pool.map(pubEntry), queue: [...s.pool, ...wait.map((e) => ({ ref: e.ref, wait: true }))].sort((a, b) => turn(a) - turn(b)).map((e) => (e.wait ? { wait: true } : pubEntry(e))), // queue: الدور كله، واللي مستني موافقة مكانه محجوز من غير أي بيانات
-      champ: s.champ ? pubEntry(s.champ) : null,
+      champ: s.champ ? pubEntry(s.champ) : null, ...(last ? { last } : {}),
       week: s.week ? { id: Number(s.week.id), starts: s.week.starts, matches: s.week.matches || [], entries: (s.week.entries || []).map(pubEntry) } : null,
       next: (s.next || []).map((w) => ({ id: Number(w.id), starts: w.starts, entries: (w.entries || []).map(pubEntry) })),
     },
