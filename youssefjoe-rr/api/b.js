@@ -202,6 +202,14 @@ h1{margin-top:0;font-size:1.9rem}.cta{margin:18px 0 4px}.near{grid-template-colu
 .wf-how strong{color:#f4f4f6;font-weight:700}
 .wf-x{position:absolute;top:6px;inset-inline-end:10px;background:none;border:0;color:#9d9dab;font-size:1.5rem;cursor:pointer}
 </style>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-L2K180S13Q"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-L2K180S13Q');
+</script>
 </head><body>
 <header class="top"><div>
   <a class="logo" href="/" aria-label="YJ MOTORCYCLES"><b>YJ</b><span>MOTORCYCLES</span></a>

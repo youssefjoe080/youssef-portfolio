@@ -99,6 +99,14 @@ ${noindex ? '<meta name="robots" content="noindex" />' : `<link rel="canonical" 
 <link rel="preload" href="/fonts/alexandria-arabic.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="/styles.css" />
 <link rel="stylesheet" href="/look.css" />
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-L2K180S13Q"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-L2K180S13Q');
+</script>
 </head><body data-page="mechanics">${NAV}${body}${FOOT}${TABBAR}<div class="toast" id="toast" role="status" aria-live="polite"></div><script src="/send-wa.js"></script></body></html>`;
 }
 function profileHtml(m, reviews) {
