@@ -551,7 +551,7 @@ select { -webkit-appearance: none !important; appearance: none !important; backg
 .cw-step { display: grid; gap: 14px; }
 .cw-step[hidden] { display: none; }
 .cw-step h3 { font-size: 1.35rem; font-weight: 700; line-height: 1.45; outline: none; }
-.cw-step h3:focus-visible { outline: none; }
+.cw-step h3:focus-visible, .ch-done:focus-visible { outline: none !important; } /* بيتعمله focus من الكود بس */
 .cw-sub { margin-top: -10px; color: var(--muted); }
 .cw-canvas { display: grid; place-items: center; border-radius: 14px; background: #000; overflow: hidden; }
 .cw-canvas canvas { display: block; max-width: 100%; touch-action: none; cursor: crosshair; }
