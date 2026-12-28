@@ -13,7 +13,8 @@ export function build(s) {
   const now = Date.parse(s.now), W = s.week, all = [...((W && W.entries) || []), ...(s.next || []).flatMap((w) => w.entries), ...s.pool, ...(s.champ ? [s.champ] : []), ...((s.last && s.last.entries) || [])];
   const F = s.last ? { ...s.last, slot: 7 } : null; // نهائي التحدي اللي فات، لو التحدي الجديد خد مكانه
   const get = (id) => all.find((e) => e.id === id), txt = (e) => `${e.model}${e.year && !e.model.includes(String(e.year)) ? " " + e.year : ""} (#${e.ref})`;
-  const link = (e) => { const p = String(e.photo || "").match(/[?&]p=([0-9a-f]{32})/); return p ? `<mention url="https://app.notion.com/p/${p[1]}">${txt(e)}</mention>` : `**${txt(e)}**`; };
+  // منشن نوشن بيعرض اسم الصفحة لوحده، فالكود بيتكتب بعده
+  const link = (e) => { const p = String(e.photo || "").match(/[?&]p=([0-9a-f]{32})/); return p ? `<mention url="https://app.notion.com/p/${p[1]}">${e.model}</mention> (#${e.ref})` : `**${txt(e)}**`; };
   const M = (W && W.matches) || [], at = (slot) => M.find((m) => m.slot === slot), over = (m) => Date.parse(m.ends) <= now, live = (m) => !over(m) && Date.parse(m.starts) <= now;
   // طرف الماتش: البايك لو اتعرف، وإلا «الكسبان من ربع 1»
   const side = (m, k, f) => { const e = get(k ? m.b : m.a); return e ? f(e) : FROM[m.slot] ? `الكسبان من ${LABEL(FROM[m.slot][k])}` : "لسه"; };
