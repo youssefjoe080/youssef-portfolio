@@ -121,6 +121,10 @@ function cupStarts(t0, n) {
 }
 const freeStarts = (s) => cupStarts(Math.max(Date.parse(s.now) + 1, s.busy ? Date.parse(s.busy) : 0), Math.floor(Math.max(s.pool.length, Number(s.joined) || 0) / 8) + 3);
 
+// الدور بترتيب التسجيل (رقم الصف في نوشن)، وبايكات الموقع اللي بيضيفها الأدمن في الآخر
+const turn = (e) => (e.code ? 1e7 : 0) + Number(e.ref);
+const inLine = (s) => { s.pool = (s.pool || []).sort((a, b) => turn(a) - turn(b)); return s; };
+
 const pubEntry = (e) => ({ id: Number(e.id), ref: Number(e.ref), name: e.code ? "" : e.name, model: e.model, year: e.year || null, about: e.about || "", photo: e.photo, code: e.code || null, ...(e.out ? { out: true } : {}) });
 // كل حاجة سوا: نوشن (مين اشترك واتوافق عليه) + Supabase (الجدول والأصوات). أي واحد منهم يقع، التاني بيكمّل
 async function state(fresh) {
@@ -136,17 +140,19 @@ async function state(fresh) {
   if (!s && !list) throw new Error("no source");
   const voting = !!s;
   if (!s) s = { now: new Date().toISOString(), joined: live.length, champ: null, pool: live.map((e) => ({ ...e, id: e.ref })), week: null };
+  inLine(s);
   // القرعة لوحدها: قبل الميعاد بيوم، لأول 8 متوافق عليهم (لو يوسف ما عملهاش بإيده)
   if (voting && s.pool.length >= 8 && Date.parse(freeStarts(s)[0]) - Date.parse(s.now) <= DAY) {
     try { await supa.rpc("challenge_draw", { p_start: freeStarts(s)[0], p_entries: s.pool.slice(0, 8).map((e) => Number(e.id)) }); console.log("[challenge] AUTO DRAW"); } catch (e) { console.warn("[challenge] auto draw", e.message); } // زائرين في نفس اللحظة: واحد بس بينجح
-    s = await supa.rpc("challenge_state", {});
+    s = inLine(await supa.rpc("challenge_state", {}));
   }
-  const pend = (list || []).filter((e) => e.site === SITE.review).length, starts = freeStarts({ ...s, joined: (Number(s.joined) || 0) + pend });
+  const wait = (list || []).filter((e) => e.site === SITE.review), pend = wait.length, starts = freeStarts({ ...s, joined: (Number(s.joined) || 0) + pend });
   return {
     list: list || [],
     pub: {
       ok: true, configured: true, voting, now: s.now, next_start: starts[0], starts, joined: (Number(s.joined) || 0) + pend,
-      pool: (s.pool || []).map(pubEntry), champ: s.champ ? pubEntry(s.champ) : null,
+      pool: s.pool.map(pubEntry), queue: [...s.pool, ...wait.map((e) => ({ ref: e.ref, wait: true }))].sort((a, b) => turn(a) - turn(b)).map((e) => (e.wait ? { wait: true } : pubEntry(e))), // queue: الدور كله، واللي مستني موافقة مكانه محجوز من غير أي بيانات
+      champ: s.champ ? pubEntry(s.champ) : null,
       week: s.week ? { id: Number(s.week.id), starts: s.week.starts, matches: s.week.matches || [], entries: (s.week.entries || []).map(pubEntry) } : null,
       next: (s.next || []).map((w) => ({ id: Number(w.id), starts: w.starts, entries: (w.entries || []).map(pubEntry) })),
     },

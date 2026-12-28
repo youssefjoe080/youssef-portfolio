@@ -535,6 +535,8 @@ select { -webkit-appearance: none !important; appearance: none !important; backg
 .ch-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .ch-slots a, .ch-slots button { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: 0; border: 1px dashed #45454f; border-radius: 12px; background: none; color: var(--muted); font: inherit; font-size: 1.3rem; font-weight: 700; overflow: hidden; cursor: pointer; }
 .ch-slots button { border: 0; background: var(--s2); }
+.ch-slots .held span { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 12px; background: var(--s2); color: var(--muted); font-size: .9rem; font-weight: 600; }
+p + .ch-slots { margin-top: 14px; } .ch-next + .ch-go { margin-top: 14px; } .ch-go + .ch-next { margin-top: 34px; }
 .ch-slots img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 65%; }
 .ch-slots button b { position: absolute; inset: auto 0 0; padding: 22px 6px 6px; background: linear-gradient(transparent, rgba(0, 0, 0, .85)); color: #fff; font-size: .75rem; font-weight: 600; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ch-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; margin-bottom: 12px; }
