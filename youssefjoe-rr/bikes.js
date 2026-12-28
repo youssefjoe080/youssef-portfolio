@@ -53,8 +53,6 @@ const BIKES = [
     features: ["مش راشة قبل كده", "زيت Motul 7100 أصلي", "آلات جر وورق دبرياج جديد", "جادون وحامل نمر تعديل", "تنبورة خلفي جديدة", "محتاجة كتينة"] },
 
 
-  { code: 41, brand: "Honda", model: "Hornet 600", year: 2004, type: "naked", cc: 600, km: "61,500", location: "السويس", license: "سنة ونص — مرور السويس", price: 140, status: "available",
-    features: ["وشين صيانة فقط", "فردتين جداد", "تعديلات خارجية كتير", "شكمان ستوك", "مش محتاجة جنيه مصروف"] },
 
 
   { code: 45, brand: "Honda", model: "Hornet 600 ABS", year: 2008, type: "naked", cc: 600, km: "49,000", location: "المنصورة", license: "سنة و5 شهور — مرور القاهرة", price: 240, status: "available",
