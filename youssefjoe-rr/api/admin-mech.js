@@ -10,6 +10,7 @@
 //     note    {mechanic_id, notes} → ملاحظة خاصة بالأدمن (مش بتظهر للناس)
 const crypto = require("crypto");
 const supa = require("./_lib/supa");
+const challenge = require("./_lib/challenge");
 
 const send = (res, code, body) => { res.statusCode = code; res.setHeader("Content-Type", "application/json; charset=utf-8"); res.setHeader("Cache-Control", "no-store"); res.setHeader("X-Robots-Tag", "noindex"); res.end(JSON.stringify(body)); };
 const fail = (res, code, msg, extra) => send(res, code, { ok: false, error: msg, ...(extra || {}) });
@@ -49,6 +50,7 @@ module.exports = async (req, res) => {
   const ip = ipOf(req);
   if (failCount(ip) >= 10) return fail(res, 429, "محاولات غلط كتير — استنى ربع ساعة.");
   if (!keyOk(req.headers["x-admin-key"])) { addFail(ip); return fail(res, 401, "المفتاح غلط.", { code: "bad_key" }); }
+  if (req.query && req.query.sec === "challenge") return challenge.admin(req, res); // «تحدي YJ»
 
   if (req.method === "GET") {
     let requests, mechanics, reviews;

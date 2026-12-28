@@ -1,0 +1,270 @@
+-- «تحدي YJ» (/challenge): 8 بايكات، 7 ماتشات، كل ماتش 24 ساعة، والناس بتصوّت.
+-- شغّله مرة واحدة من Supabase → SQL Editor → New query → Run (من غير ترجمة الصفحة). آمن يتشغل أكتر من مرة، ومش بيمسح حاجة.
+--
+-- الأمان:
+--   - كل الجداول مقفولة على المتصفح. أرقام الموبايل مابتطلعش غير في /admin/challenge.
+--   - صوت جوجل: لازم حساب جوجل حقيقي، وصوت واحد لكل حساب في كل ماتش، وفي وقت الماتش بس. الحماية هنا مش في الصفحة.
+--   - صوت الواتساب: يوسف بيسجّله من الأدمن، ورقم واحد = صوت واحد في كل ماتش.
+--   - الكسبان بيتحسب من هنا لوحده أول ما الـ24 ساعة تخلص. التعادل: اللي وصل للرقم الأول يكسب.
+
+-- ===== 1) الجداول =====
+create table if not exists public.challenge_entries (
+  id         bigint generated always as identity primary key,
+  name       text not null check (char_length(name) between 2 and 40),      -- الاسم اللي بيظهر
+  phone      text check (phone is null or phone ~ '^01[0125][0-9]{8}$'),    -- خاص (فاضي لو يوسف ضاف البايك بالكود)
+  model      text not null check (char_length(model) between 2 and 60),
+  year       smallint check (year is null or year between 1950 and 2100),
+  about      text check (about is null or char_length(about) <= 120),
+  photo_path text check (photo_path is null or photo_path ~ '^entries/[0-9a-f-]{36}\.jpg$'),
+  photo_url  text check (photo_url is null or char_length(photo_url) <= 300), -- صورة بايك معروض على الموقع
+  bike_code  integer check (bike_code is null or bike_code > 0),
+  may_sell   boolean not null default false,                                 -- «لو جالي عرض كويس أبيع»
+  status     text not null default 'pending' check (status in ('pending', 'approved', 'rejected', 'removed')),
+  created_at timestamptz not null default now(),
+  check (photo_path is not null or photo_url is not null),
+  check (phone is not null or bike_code is not null)
+);
+create index if not exists challenge_entries_status_idx on public.challenge_entries (status, created_at);
+
+create table if not exists public.challenge_weeks (
+  id         bigint generated always as identity primary key,
+  starts_at  timestamptz not null unique,
+  created_at timestamptz not null default now()
+);
+
+-- slot: 1-4 ربع النهائي، 5-6 نص النهائي، 7 النهائي
+create table if not exists public.challenge_matches (
+  id        bigint generated always as identity primary key,
+  week_id   bigint not null references public.challenge_weeks (id) on delete cascade,
+  slot      smallint not null check (slot between 1 and 7),
+  a_id      bigint references public.challenge_entries (id),
+  b_id      bigint references public.challenge_entries (id),
+  starts_at timestamptz not null,
+  ends_at   timestamptz not null check (ends_at > starts_at),
+  winner_id bigint references public.challenge_entries (id),
+  unique (week_id, slot)
+);
+
+create table if not exists public.challenge_votes (
+  id         bigint generated always as identity primary key,
+  match_id   bigint not null references public.challenge_matches (id) on delete cascade,
+  entry_id   bigint not null references public.challenge_entries (id),
+  user_id    uuid references auth.users (id) on delete set null,
+  phone      text check (phone is null or phone ~ '^01[0125][0-9]{8}$'),
+  via        text not null check (via in ('google', 'whatsapp')),
+  created_at timestamptz not null default now(),
+  unique (match_id, user_id),
+  unique (match_id, phone)
+);
+create index if not exists challenge_votes_count_idx on public.challenge_votes (match_id, entry_id, created_at);
+
+alter table public.challenge_entries enable row level security;
+alter table public.challenge_weeks   enable row level security;
+alter table public.challenge_matches enable row level security;
+alter table public.challenge_votes   enable row level security;
+revoke all on public.challenge_entries, public.challenge_weeks, public.challenge_matches, public.challenge_votes from anon, authenticated;
+grant select, insert, update on public.challenge_entries to service_role;
+grant select on public.challenge_weeks, public.challenge_matches, public.challenge_votes to service_role;
+
+-- ===== 2) الكسبان + مين يطلع للدور الجاي =====
+create or replace function public.challenge_winner(p_match bigint)
+returns bigint
+language sql stable security definer set search_path = ''
+as $$
+  select case
+           when ea.status = 'removed' and eb.status <> 'removed' then m.b_id   -- انسحاب
+           when eb.status = 'removed' and ea.status <> 'removed' then m.a_id
+           when va.n > vb.n then m.a_id
+           when vb.n > va.n then m.b_id
+           when va.n > 0 and vb.last_at < va.last_at then m.b_id               -- تعادل: اللي وصل للرقم الأول
+           else m.a_id
+         end
+    from public.challenge_matches m
+    join public.challenge_entries ea on ea.id = m.a_id
+    join public.challenge_entries eb on eb.id = m.b_id
+    cross join lateral (select count(*) n, max(v.created_at) last_at from public.challenge_votes v where v.match_id = m.id and v.entry_id = m.a_id) va
+    cross join lateral (select count(*) n, max(v.created_at) last_at from public.challenge_votes v where v.match_id = m.id and v.entry_id = m.b_id) vb
+   where m.id = p_match;
+$$;
+
+create or replace function public.challenge_advance()
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare m record; w bigint;
+begin
+  if not exists (select 1 from public.challenge_matches where winner_id is null and ends_at <= now() and a_id is not null and b_id is not null) then return; end if;
+  perform pg_advisory_xact_lock(778001);
+  for m in select * from public.challenge_matches
+            where winner_id is null and ends_at <= now() order by ends_at, slot
+  loop
+    select a_id, b_id into m.a_id, m.b_id from public.challenge_matches where id = m.id; -- ممكن يكون اتملى في اللفة دي
+    continue when m.a_id is null or m.b_id is null;
+    w := public.challenge_winner(m.id);
+    update public.challenge_matches set winner_id = w where id = m.id;
+    if m.slot <= 6 then
+      update public.challenge_matches n
+         set a_id = case when m.slot in (1, 3, 5) then w else n.a_id end,
+             b_id = case when m.slot in (2, 4, 6) then w else n.b_id end
+       where n.week_id = m.week_id
+         and n.slot = case when m.slot <= 2 then 5 when m.slot <= 4 then 6 else 7 end;
+    end if;
+  end loop;
+end;
+$$;
+
+-- ===== 3) اللي الصفحة بتعرضه (من غير أي رقم موبايل) =====
+-- أول ماتش: الجمعة الجاية 9 بالليل بتوقيت القاهرة (لحد ما يوسف يعمل القرعة)
+create or replace function public.challenge_next_start()
+returns timestamptz
+language sql stable security definer set search_path = ''
+as $$
+  select min(t) from (
+    select ((d::date + time '21:00') at time zone 'Africa/Cairo') as t
+      from generate_series((now() at time zone 'Africa/Cairo')::date, (now() at time zone 'Africa/Cairo')::date + 8, interval '1 day') d
+     where extract(isodow from d) = 5) x
+   where t > now();
+$$;
+
+create or replace function public.challenge_state()
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare wk public.challenge_weeks%rowtype; ms jsonb; es jsonb; pool jsonb; champ jsonb; joined int;
+begin
+  perform public.challenge_advance();
+  -- الأسبوع الشغال أو الجاي، ولو مفيش: آخر أسبوع خلص (لحد أسبوع بعده، علشان الجدول والكسبان يبانوا)
+  select * into wk from public.challenge_weeks where starts_at + interval '7 days' > now() order by starts_at limit 1;
+  if wk.id is null then
+    select * into wk from public.challenge_weeks where starts_at + interval '14 days' > now() order by starts_at desc limit 1;
+  end if;
+  if wk.id is not null then
+    select jsonb_agg(jsonb_build_object('id', m.id, 'slot', m.slot, 'a', m.a_id, 'b', m.b_id, 'starts', m.starts_at, 'ends', m.ends_at, 'winner', m.winner_id,
+             'va', (select count(*) from public.challenge_votes v where v.match_id = m.id and v.entry_id = m.a_id),
+             'vb', (select count(*) from public.challenge_votes v where v.match_id = m.id and v.entry_id = m.b_id)) order by m.slot)
+      into ms from public.challenge_matches m where m.week_id = wk.id;
+    select jsonb_agg(distinct jsonb_build_object('id', e.id, 'name', split_part(trim(e.name), ' ', 1), 'model', e.model, 'year', e.year, 'about', e.about,
+             'photo_path', e.photo_path, 'photo_url', e.photo_url, 'code', e.bike_code, 'out', e.status = 'removed'))
+      into es from public.challenge_entries e
+      join public.challenge_matches m on m.week_id = wk.id and m.slot <= 4 and e.id in (m.a_id, m.b_id);
+  end if;
+  -- اللي اتقبلوا ولسه مالعبوش (للأسبوع الجاي)
+  select jsonb_agg(jsonb_build_object('id', e.id, 'name', split_part(trim(e.name), ' ', 1), 'model', e.model, 'year', e.year, 'about', e.about,
+           'photo_path', e.photo_path, 'photo_url', e.photo_url, 'code', e.bike_code) order by e.created_at)
+    into pool from public.challenge_entries e
+   where e.status = 'approved' and not exists (select 1 from public.challenge_matches m where e.id in (m.a_id, m.b_id));
+  -- آخر «بايك الأسبوع»
+  select jsonb_build_object('id', e.id, 'name', split_part(trim(e.name), ' ', 1), 'model', e.model, 'year', e.year, 'photo_path', e.photo_path,
+           'photo_url', e.photo_url, 'code', e.bike_code, 'since', m.ends_at)
+    into champ from public.challenge_matches m join public.challenge_entries e on e.id = m.winner_id
+   where m.slot = 7 order by m.ends_at desc limit 1;
+  select count(*) into joined from public.challenge_entries e
+   where e.status in ('pending', 'approved') and not exists (select 1 from public.challenge_matches m where e.id in (m.a_id, m.b_id));
+  return jsonb_build_object('now', now(), 'next_start', public.challenge_next_start(), 'joined', joined, 'champ', champ, 'pool', coalesce(pool, '[]'::jsonb),
+    'week', case when wk.id is null then null else jsonb_build_object('id', wk.id, 'starts', wk.starts_at, 'matches', ms, 'entries', es) end);
+end;
+$$;
+
+-- ===== 4) التصويت بجوجل (المتصفح بينده الفنكشن دي بس) =====
+create or replace function public.challenge_vote(p_match bigint, p_entry bigint)
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare uid uuid := auth.uid(); m public.challenge_matches%rowtype; mine bigint; fresh boolean := false;
+begin
+  if uid is null then raise exception 'login_required'; end if;
+  if not exists (select 1 from auth.identities i where i.user_id = uid and i.provider = 'google') then raise exception 'google_required'; end if;
+  select * into m from public.challenge_matches where id = p_match;
+  if not found or p_entry is null or p_entry not in (coalesce(m.a_id, 0), coalesce(m.b_id, 0)) then raise exception 'bad_match'; end if;
+  select v.entry_id into mine from public.challenge_votes v where v.match_id = p_match and v.user_id = uid;
+  if mine is null then
+    if now() < m.starts_at then raise exception 'not_started'; end if;
+    if now() >= m.ends_at or m.winner_id is not null then raise exception 'match_over'; end if;
+    insert into public.challenge_votes (match_id, entry_id, user_id, via) values (p_match, p_entry, uid, 'google') on conflict do nothing;
+    fresh := found;
+    select v.entry_id into mine from public.challenge_votes v where v.match_id = p_match and v.user_id = uid;
+  end if;
+  return jsonb_build_object('fresh', fresh, 'mine', mine,
+    'va', (select count(*) from public.challenge_votes v where v.match_id = m.id and v.entry_id = m.a_id),
+    'vb', (select count(*) from public.challenge_votes v where v.match_id = m.id and v.entry_id = m.b_id));
+end;
+$$;
+
+-- أصواتي أنا بس: { "رقم الماتش": رقم البايك }
+create or replace function public.challenge_my_votes()
+returns jsonb
+language sql stable security definer set search_path = ''
+as $$
+  select coalesce(jsonb_object_agg(v.match_id, v.entry_id), '{}'::jsonb)
+    from public.challenge_votes v join public.challenge_matches m on m.id = v.match_id
+   where v.user_id = auth.uid() and m.ends_at > now() - interval '14 days';
+$$;
+
+-- ===== 5) الأدمن (السيرفر بس) =====
+-- القرعة: 8 بايكات متوافق عليهم بترتيب عشوائي + جدول الـ7 ماتشات
+create or replace function public.challenge_draw(p_start timestamptz, p_entries bigint[])
+returns bigint
+language plpgsql security definer set search_path = ''
+as $$
+declare wid bigint; ids bigint[]; i int;
+begin
+  perform pg_advisory_xact_lock(778001);
+  if p_start is null or p_start <= now() then raise exception 'start_in_past'; end if;
+  select array_agg(e.id order by random()) into ids from public.challenge_entries e
+   where e.id = any (p_entries) and e.status = 'approved'
+     and not exists (select 1 from public.challenge_matches m where e.id in (m.a_id, m.b_id));
+  if coalesce(cardinality(ids), 0) <> 8 or cardinality(p_entries) <> 8 then raise exception 'need_eight'; end if;
+  if exists (select 1 from public.challenge_weeks w where w.starts_at < p_start + interval '7 days' and p_start < w.starts_at + interval '7 days') then raise exception 'week_overlap'; end if;
+  insert into public.challenge_weeks (starts_at) values (p_start) returning id into wid;
+  for i in 1..7 loop
+    insert into public.challenge_matches (week_id, slot, a_id, b_id, starts_at, ends_at)
+    values (wid, i, case when i <= 4 then ids[2 * i - 1] end, case when i <= 4 then ids[2 * i] end,
+            p_start + (i - 1) * interval '24 hours', p_start + i * interval '24 hours');
+  end loop;
+  return wid;
+end;
+$$;
+
+-- إلغاء القرعة قبل ما الأسبوع يبدأ بس (البايكات بترجع للقايمة)
+create or replace function public.challenge_undraw(p_week bigint)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  delete from public.challenge_weeks where id = p_week and starts_at > now();
+  if not found then raise exception 'week_started'; end if;
+end;
+$$;
+
+-- صوت واتساب: 1 = اتسجّل، 0 = الرقم ده صوّت قبل كده في الماتش ده
+create or replace function public.challenge_wa_vote(p_match bigint, p_entry bigint, p_phone text)
+returns int
+language plpgsql security definer set search_path = ''
+as $$
+declare m public.challenge_matches%rowtype;
+begin
+  select * into m from public.challenge_matches where id = p_match;
+  if not found or p_entry is null or p_entry not in (coalesce(m.a_id, 0), coalesce(m.b_id, 0)) then raise exception 'bad_match'; end if;
+  if now() < m.starts_at then raise exception 'not_started'; end if;
+  if now() >= m.ends_at or m.winner_id is not null then raise exception 'match_over'; end if;
+  insert into public.challenge_votes (match_id, entry_id, phone, via) values (p_match, p_entry, p_phone, 'whatsapp') on conflict do nothing;
+  return case when found then 1 else 0 end;
+end;
+$$;
+
+revoke execute on function public.challenge_winner(bigint), public.challenge_advance(), public.challenge_next_start(), public.challenge_state(),
+  public.challenge_vote(bigint, bigint), public.challenge_my_votes(), public.challenge_draw(timestamptz, bigint[]),
+  public.challenge_undraw(bigint), public.challenge_wa_vote(bigint, bigint, text) from public, anon, authenticated;
+grant execute on function public.challenge_state(), public.challenge_draw(timestamptz, bigint[]), public.challenge_undraw(bigint),
+  public.challenge_wa_vote(bigint, bigint, text) to service_role;
+grant execute on function public.challenge_vote(bigint, bigint), public.challenge_my_votes() to authenticated;
+
+-- ===== 6) صور المشتركين =====
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('challenge-photos', 'challenge-photos', true, 3145728, array['image/jpeg'])
+on conflict (id) do update
+  set public = true, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+-- الفحص: لازم يطلع  challenge | true
+select 'challenge' as tbl, count(*) = 4 as ok from information_schema.tables where table_schema = 'public'
+   and table_name in ('challenge_entries', 'challenge_weeks', 'challenge_matches', 'challenge_votes');

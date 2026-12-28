@@ -9,6 +9,7 @@ const crypto = require("crypto");
 const supa = require("./_lib/supa");
 const { notify } = require("./_lib/telegram");
 const M = require("./_lib/mech");
+const challenge = require("./_lib/challenge");
 
 const SITE = "https://www.yj-motor.space";
 const WA = "201041322971";
@@ -163,6 +164,7 @@ async function pendingFor(phone) {
 module.exports = async (req, res) => {
   const op = String((req.query && req.query.op) || "");
   if (req.method === "OPTIONS") { res.statusCode = 204; return res.end(); }
+  if (op.startsWith("ch-")) return challenge.handle(req, res, op); // «تحدي YJ»
 
   if (req.method === "GET" && op === "list") {
     if (!supa.ready()) return json(res, 200, { ok: true, items: [], configured: false });
