@@ -463,7 +463,7 @@ select { -webkit-appearance: none !important; appearance: none !important; backg
 
 /* ---------- تحدي YJ (/challenge) ---------- */
 .ch { padding-block: 18px 48px; }
-.ch-top h1 { font-size: clamp(2.3rem, 9vw, 4rem); font-weight: 800; line-height: 1.25; }
+.ch-top h1 { font-size: clamp(2.3rem, 9vw, 4rem); font-weight: 800; line-height: 1.4; }
 .ch-top p { max-width: 34em; margin-top: 10px; color: var(--muted); font-size: 1.05rem; }
 .ch-board { margin-top: 18px; display: grid; gap: 16px; }
 .ch-sec { margin-top: 44px; }
@@ -531,28 +531,57 @@ select { -webkit-appearance: none !important; appearance: none !important; backg
 .ch-who.lost { opacity: .55; }
 .ch-who.tbd b { color: var(--muted); font-weight: 500; }
 
-.ch-win { margin: 0; border-top: 1px solid var(--line); }
-.ch-win > div { display: grid; grid-template-columns: 6.2em minmax(0, 1fr); gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
-.ch-win dt { font-weight: 700; }
-.ch-win dd { margin: 0; color: #d6d6de; }
-.ch-win .first dt { color: #f7c65b; }
-.ch-win .first b { color: var(--text); font-weight: 700; }
+.ch-how { display: grid; margin: 18px 0 0; padding: 0; list-style: none; }
+.ch-how li { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 16px; padding-bottom: 26px; }
+.ch-how li:not(:last-child)::before { content: ""; position: absolute; top: 52px; bottom: 0; inset-inline-start: 25px; width: 2px; background: var(--line); }
+.ch-n { display: grid; place-items: center; width: 52px; height: 52px; border: 2px solid #45454f; border-radius: 14px; font-size: 1.6rem; font-weight: 800; line-height: 1; }
+.ch-how h3 { display: inline; font-size: 1.15rem; font-weight: 700; }
+.ch-how small { margin-inline-start: 8px; color: var(--muted); font-size: .92rem; }
+.ch-how p { margin-top: 6px; color: #d6d6de; }
+.ch-gift b { color: var(--text); font-weight: 700; }
+.ch-gold .ch-n { border-color: #f7c65b; background: #f7c65b; color: #1a1203; }
+.ch-gold h3, .ch-gold .ch-gift b { color: #f7c65b; }
 .ch-rules { margin: 0; padding-inline-start: 1.2em; color: #d6d6de; }
 .ch-rules li { margin-bottom: 8px; }
-.ch-form { margin-top: 14px; }
+.ch-form { margin-top: 14px; padding: 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
 .ch-form input[dir="ltr"] { text-align: right; }
-.ch-form .two { align-items: end; }
-.ch-form .dpk { border-color: #45454f; background: none; }
-.ch-form .dpk-ico { color: var(--accent-2); background: var(--s2); }
-.ch-form .dpk-add span { border-color: var(--line); background: var(--s2); color: var(--text); font-weight: 600; }
+.cw-top { display: grid; gap: 8px; color: var(--muted); font-size: .92rem; font-weight: 600; }
+.cw-bar { height: 6px; border-radius: 3px; background: var(--s2); overflow: hidden; }
+.cw-bar i { display: block; height: 100%; width: 20%; border-radius: 3px; background: var(--accent); transition: width .25s ease; }
+.cw-step { display: grid; gap: 14px; }
+.cw-step[hidden] { display: none; }
+.cw-step h3 { font-size: 1.35rem; font-weight: 700; line-height: 1.45; outline: none; }
+.cw-step h3:focus-visible { outline: none; }
+.cw-sub { margin-top: -10px; color: var(--muted); }
+.cw-canvas { display: grid; place-items: center; border-radius: 14px; background: #000; overflow: hidden; }
+.cw-canvas canvas { display: block; max-width: 100%; touch-action: none; cursor: crosshair; }
+.cw-opts { display: grid; gap: 10px; }
+.cw-opts label { position: relative; display: block; }
+.cw-opts input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.cw-opts span { display: block; padding: 14px 16px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--s2); }
+.cw-opts b { display: block; color: var(--text); font-size: 1.05rem; font-weight: 700; }
+.cw-opts small { color: var(--muted); font-size: .92rem; }
+.cw-opts input:checked + span { border-color: var(--accent); background: rgba(225, 29, 46, .16); }
+.cw-opts input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cw-nav { display: flex; gap: 10px; }
+.cw-nav .btn-primary { flex: 1; }
+.cw-nav .btn { min-height: 52px; padding-inline: 14px; white-space: nowrap; }
+.ch-form .ph-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 190px; border: 1.5px dashed #55555f; border-radius: 14px; background: var(--s2); color: var(--text); cursor: pointer; }
+.ch-form .ph-add svg { color: var(--accent-2); }
+.ch-prev .btn { cursor: pointer; }
 .ch-form .ch-check { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: start; padding-block: 4px; color: #d6d6de; font-weight: 500; line-height: 1.65; }
 .ch-check input { width: 22px; height: 22px; min-height: 0; margin: 2px 0 0; accent-color: var(--accent); }
 .ch-check a { color: var(--accent-2); text-decoration: underline; }
 .ch-prev { display: grid; gap: 10px; }
+.ch-prev[hidden] { display: none; }
 .ch-prev img { width: 100%; max-height: 420px; border-radius: 12px; object-fit: contain; background: var(--bg); }
-.ch-done { margin-top: 14px; padding: 20px; border: 1px solid #1f7a42; border-radius: 16px; background: var(--card); outline: none; }
+.ch-done { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; align-items: center; margin-top: 14px; padding: 18px; border: 1px solid #1f7a42; border-radius: 20px; background: var(--card); outline: none; }
+.ch-done[hidden] { display: none; }
+.ch-done img { width: 96px; height: 96px; border-radius: 14px; object-fit: cover; object-position: 50% 65%; }
 .ch-done h3 { font-size: 1.25rem; font-weight: 700; }
-
+.ch-done p { color: var(--muted); }
+.ch-done ol { grid-column: 1 / -1; margin: 0; padding-inline-start: 1.3em; color: #d6d6de; }
+.ch-done li { margin-top: 6px; }
 .ch-dlg { width: min(440px, calc(100vw - 24px)); max-height: calc(100svh - 24px); margin: auto; padding: 20px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); color: var(--text); overflow-y: auto; }
 .ch-dlg::backdrop { background: rgba(0, 0, 0, .72); }
 .ch-dlg h2 { padding-inline-end: 44px; font-size: 1.25rem; font-weight: 700; line-height: 1.5; }

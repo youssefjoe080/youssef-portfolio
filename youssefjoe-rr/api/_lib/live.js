@@ -24,6 +24,7 @@ function toBike(page, phones) {
   const site = pr[P.site] && pr[P.site].select && pr[P.site].select.name;
   if (site !== SITE.live) return null;
   if (pr[P.archived] && pr[P.archived].checkbox) return null;
+  if (pr[P.kind] && pr[P.kind].select && pr[P.kind].select.name === KIND.challenge) return null; // بايك في التحدي، مش معروض للبيع
   const st = pr[P.status] && pr[P.status].select && pr[P.status].select.name;
   if (st && SOLD.has(st)) return null;
   let data = null;
@@ -61,7 +62,7 @@ async function queryPublished(opts, source) {
     }, opts);
     pages.push(...(r.results || []));
     cursor = r.has_more ? r.next_cursor : null;
-  } while (cursor && pages.length < 400);
+  } while (cursor && pages.length < 1000); // بايكات التحدي المنشورة بتتحسب هنا كمان
   return pages;
 }
 async function fetchPublished() {
@@ -127,4 +128,4 @@ async function photoUrl(key, n, v) {
   return (hit && hit.urls[n - 1]) || null;
 }
 
-module.exports = { getLive, invalidate, peek, toBike, pageKey, phoneOf, normPhone, photoUrl };
+module.exports = { getLive, invalidate, peek, toBike, pageKey, photosVer, phoneOf, normPhone, photoUrl };

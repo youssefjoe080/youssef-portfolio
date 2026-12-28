@@ -1,11 +1,11 @@
-// /admin/challenge — موافقة على بايكات التحدي + القرعة + أصوات الواتساب. نفس مفتاح الأدمن.
+// /admin/challenge — القرعة + أصوات الواتساب. الموافقة على البايكات من نوشن. نفس مفتاح الأدمن.
 (function () {
   const KEY_NAME = "yj_admin_key";
   const $ = (s) => document.querySelector(s);
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmt = (iso) => new Date(iso).toLocaleString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
   const ROUND = (s) => (s <= 4 ? `ربع النهائي ${s}` : s <= 6 ? `نص النهائي ${s - 4}` : "النهائي");
-  const STATUS = { pending: ["warn", "مستني"], approved: ["ok", "متوافق عليه"], rejected: ["bad", "مرفوض"], removed: ["bad", "خرج"] };
+  const STATUS = { "مراجعة": ["warn", "مستني"], "منشور": ["ok", "منشور"], "مخفي": ["bad", "مخفي"] };
   const full = (e) => `${e.model}${e.year ? " " + e.year : ""}`;
   // «2027-01-01T21:00» بتوقيت القاهرة ← UTC (وبيحسب الصيفي لوحده)
   const cairoWall = (ms) => new Date(ms).toLocaleString("sv-SE", { timeZone: "Africa/Cairo" }).replace(" ", "T").slice(0, 16);
@@ -24,11 +24,11 @@
   function saveKey(k, remember) { key = k; try { localStorage.removeItem(KEY_NAME); sessionStorage.removeItem(KEY_NAME); if (k) (remember ? localStorage : sessionStorage).setItem(KEY_NAME, k); } catch (e) { /* ignore */ } }
 
   function now() {
-    const w = D.week, t = Date.parse(D.now); if (!w) return `<div class="empty">مفيش أسبوع شغال. اختار 8 بايكات من تحت واعمل القرعة.</div>`;
+    const w = D.week, t = Date.parse(D.now); if (!D.voting) return `<div class="empty">القرعة والتصويت لسه مش متفعّلين. شغّل ملف supabase/challenge.sql في Supabase.</div>`; if (!w) return `<div class="empty">مفيش أسبوع شغال. اختار 8 بايكات من تحت واعمل القرعة.</div>`;
     const E = (id) => w.entries.find((e) => e.id === id), m = w.matches.find((x) => !x.winner && Date.parse(x.starts) <= t && t < Date.parse(x.ends));
     if (Date.parse(w.starts) > t) return `<div class="cbox"><h2>القرعة اتعملت</h2><p>أول ماتش: <b>${esc(fmt(w.starts))}</b></p><ol>${w.matches.slice(0, 4).map((x) => `<li><bdi>${esc(full(E(x.a)))}</bdi> ضد <bdi>${esc(full(E(x.b)))}</bdi></li>`).join("")}</ol><button class="btn btn-no" type="button" data-undraw="${w.id}">الغي القرعة</button></div>`;
     if (!m) return `<div class="empty">الأسبوع خلص${D.champ ? `. الكسبان: <b><bdi>${esc(full(D.champ))}</bdi></b>` : ""}. اعمل قرعة جديدة.</div>`;
-    const side = (id, n) => { const e = E(id); return `<label><input type="radio" name="entry" value="${id}" /><img src="${esc(e.photo)}" alt="" /><b><bdi>${esc(full(e))}</bdi></b><small>بايك رقم ${id} · ${n} صوت</small></label>`; };
+    const side = (id, n) => { const e = E(id); return `<label><input type="radio" name="entry" value="${id}" /><img src="${esc(e.photo)}" alt="" /><b><bdi>${esc(full(e))}</bdi></b><small>كود ${e.ref} · ${n} صوت</small></label>`; };
     return `<form class="form cbox" id="waForm" data-match="${m.id}"><h2>${ROUND(m.slot)} شغال</h2><p>بيقفل ${esc(fmt(m.ends))}. أصوات الواتساب اللي اتسجلت: <b>${D.wa[m.id] || 0}</b></p>
       <div class="cvs">${side(m.a, m.va)}${side(m.b, m.vb)}</div>
       <label>أرقام اللي صوّتوا له على الواتساب (كل رقم في سطر)<textarea name="phones" dir="ltr" inputmode="tel" placeholder="+20 10 1234 5678" required></textarea></label>
@@ -39,15 +39,11 @@
     $("#login").hidden = true; $("#dash").hidden = false;
     $("#lastSync").textContent = `شاركوا للأسبوع الجاي: ${D.joined}`;
     $("#now").innerHTML = now();
-    const P = D.all.filter((e) => e.status === "pending").reverse(), R = D.all.filter((e) => e.waiting).reverse();
+    const P = D.people.filter((e) => e.site === "مراجعة"), R = D.pool, open = (e, t) => (e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${t}</a>` : "");
     $("#pendN").textContent = P.length; $("#readyN").textContent = R.length;
-    $("#pending").innerHTML = P.length ? P.map((e) => `<article class="req" data-id="${e.id}">
-        <a class="req-proof" href="${esc(e.photo)}" target="_blank" rel="noopener"><img src="${esc(e.photo)}" alt="صورة البايك" loading="lazy" /></a>
-        <div class="req-main"><b>${esc(full(e))}</b><div class="req-data"><span>${esc(e.name)} · <a class="ltr" dir="ltr" href="https://wa.me/2${esc(e.phone)}" target="_blank" rel="noopener">${esc(e.phone)}</a></span>${e.about ? `<span>${esc(e.about)}</span>` : ""}</div>
-        <div class="req-meta">${e.may_sell ? `<span class="tag ok">ممكن يبيع لو جاله عرض</span>` : ""}<span>افتح الصورة واتأكد إن النمرة مش باينة</span></div></div>
-        <div class="req-actions"><button class="btn btn-ok" type="button" data-act="approve">وافق</button><button class="btn btn-no" type="button" data-act="reject">ارفض</button></div></article>`).join("") : `<div class="empty">مفيش حد مستني.</div>`;
-    $("#ready").innerHTML = R.map((e) => `<label><input type="checkbox" value="${e.id}" /><img src="${esc(e.photo)}" alt="" loading="lazy" /><b><bdi>${esc(full(e))}</bdi></b><small>${e.code ? `كود ${e.code}` : esc(e.name)}</small></label>`).join("") || `<div class="empty">لسه مفيش بايكات متوافق عليها.</div>`;
-    $("#all").innerHTML = D.all.map((e) => `<tr data-id="${e.id}"><td>${e.id}</td><td class="e">${esc(full(e))}</td><td>${esc(e.name)}</td><td class="e">${esc(e.phone || "—")}</td><td><span class="tag ${STATUS[e.status][0]}">${STATUS[e.status][1]}</span>${e.may_sell ? " · ممكن يبيع" : ""}</td><td>${e.status === "approved" ? `<button class="btn btn-no" type="button" data-act="remove">خرّجه</button>` : ""}</td></tr>`).join("");
+    $("#pending").innerHTML = P.length ? `<div class="empty">غيّر «الموقع» لـ منشور في نوشن: ${P.map((e) => open(e, `<bdi>${esc(e.model)}</bdi>`) || esc(e.model)).join("، ")}</div>` : `<div class="empty">مفيش حد مستني.</div>`;
+    $("#ready").innerHTML = R.map((e) => `<label><input type="checkbox" value="${e.id}" /><img src="${esc(e.photo)}" alt="" loading="lazy" /><b><bdi>${esc(full(e))}</bdi></b><small>${e.code ? `كود ${e.code} <button class="lnk" type="button" data-remove="${e.id}">شيله</button>` : esc(e.name)}</small></label>`).join("") || `<div class="empty">لسه مفيش بايكات متوافق عليها.</div>`;
+    $("#all").innerHTML = D.people.map((e) => { const s = STATUS[e.site] || ["bad", e.site || "—"]; return `<tr><td>${e.ref}</td><td class="e">${esc(e.model)}</td><td>${esc(e.name)}</td><td class="e">${e.phone ? `<a href="https://wa.me/2${esc(e.phone)}" target="_blank" rel="noopener">${esc(e.phone)}</a>` : "—"}</td><td><span class="tag ${s[0]}">${esc(s[1])}</span>${e.may_sell ? " · ممكن يبيع" : ""}</td><td>${open(e, "نوشن")}</td></tr>`; }).join("");
     const f = $("#drawForm"); if (!f.start.value) f.start.value = cairoWall(Date.parse(D.next_start)); pick();
   }
   const picked = () => [...document.querySelectorAll("#ready input:checked")].map((x) => Number(x.value));
@@ -66,12 +62,9 @@
   $("#reload").onclick = load;
   $("#ready").onchange = pick;
   $("#dash").addEventListener("click", (ev) => {
-    const b = ev.target.closest("[data-act], [data-undraw]"); if (!b) return;
+    const b = ev.target.closest("[data-remove], [data-undraw]"); if (!b) return;
     if (b.dataset.undraw) return confirm("تلغي القرعة؟ البايكات هترجع للقايمة.") && act({ action: "undraw", week: Number(b.dataset.undraw) }, "القرعة اتلغت");
-    const id = Number(b.closest("[data-id]").dataset.id), a = b.dataset.act;
-    if (a === "reject" && !confirm("ترفض البايك ده؟ صورته هتتمسح.")) return;
-    if (a === "remove" && !confirm("تخرّج البايك ده؟ لو في ماتش، اللي قصاده يكسب.")) return;
-    act({ action: a, id }, { approve: "اتوافق عليه وظهر في الصفحة", reject: "اترفض", remove: "خرج من التحدي" }[a]);
+    ev.preventDefault(); if (confirm("تشيل البايك ده من التحدي؟")) act({ action: "remove", id: Number(b.dataset.remove) }, "خرج من التحدي");
   });
   $("#dash").addEventListener("submit", async (ev) => {
     ev.preventDefault(); const f = ev.target;

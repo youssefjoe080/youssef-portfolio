@@ -5,7 +5,7 @@
   if (!root) return;
   const board = $("#chBoard"), dlg = $("#chDlg");
   const SB_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js";
-  const MAX_PHOTO = 3 * 1024 * 1024, WA_CLOSE = 3600e3; // صوت الواتساب بيقفل قبل النهاية بساعة
+  const WA_CLOSE = 3600e3; // صوت الواتساب بيقفل قبل النهاية بساعة
   const LINK = "https://www.yj-motor.space/challenge";
   // جوجل بيرفض تسجيل الدخول من المتصفح اللي جوه انستجرام وفيسبوك وتيك توك
   const IN_APP = /Instagram|FBAN|FBAV|FB_IAB|musical_ly|trill_|BytedanceWebview|TikTok/i.test(navigator.userAgent);
@@ -117,6 +117,12 @@
     }).join("");
   }
 
+  // أيام كل دور في الشرح: من ميعاد الأسبوع نفسه
+  function days() {
+    const t = Date.parse(S.week && Date.parse(S.week.starts) + 7 * 864e5 > now() ? S.week.starts : S.next_start), d = (i) => new Date(t + i * 864e5).toLocaleDateString("ar-EG", { timeZone: "Africa/Cairo", weekday: "long" });
+    document.querySelectorAll("[data-days]").forEach((el) => { const [a, b] = el.dataset.days.split("-").map(Number); el.textContent = a === b ? d(a) : b - a === 1 ? `${d(a)} و${d(b)}` : `من ${d(a)} لحد ${d(b)}`; });
+  }
+
   function render() {
     const m = liveMatch(), soon = S.week && Date.parse(S.week.starts) > now(), over = S.week && !m && !soon;
     let h = "";
@@ -125,7 +131,7 @@
     else { if (S.champ && over) h = champion(S.champ); h += collecting(); }
     board.innerHTML = h;
     $("#chJoinH").textContent = S.week && !over ? "دخّل بايكك الأسبوع الجاي" : "دخّل بايكك التحدي";
-    table(); tick();
+    days(); table(); tick();
   }
 
   // العدّ التنازلي. لما يوصل صفر بنجيب الحالة من جديد
@@ -181,7 +187,7 @@
   const open = (h) => { dlg.innerHTML = close + h; if (!dlg.open) dlg.showModal(); };
   function ask(m, id) {
     const e = entry(id), waOpen = Date.parse(m.ends) - now() > WA_CLOSE;
-    const msg = `السلام عليكم، صوتي في تحدي YJ\nالماتش: ${full(entry(m.a))} ضد ${full(entry(m.b))}\nصوتي لـ ${full(e)} (بايك رقم ${e.id})`;
+    const msg = `السلام عليكم، صوتي في تحدي YJ\nالماتش: ${full(entry(m.a))} ضد ${full(entry(m.b))}\nصوتي لـ ${full(e)} (كود ${e.ref})`;
     const wa = waOpen ? `<a class="btn btn-wa" id="chWa" target="_blank" rel="noopener" href="${waLink(msg)}">${WA_SVG}<span>${IN_APP ? "صوّت على الواتساب" : "معنديش جوجل، أصوّت بالواتساب"}</span></a>` : `<p class="ch-note">تصويت الواتساب قفل للماتش ده. ${IN_APP ? "افتح الصفحة في المتصفح وصوّت بجوجل." : "صوّت بجوجل."}</p>`;
     open(`<h2 id="chDlgH">صوتك لـ <bdi dir="ltr">${esc(full(e))}</bdi></h2>
       <p class="ch-lead">صوت واحد ليك في كل ماتش، علشان محدش يغش.</p>
@@ -210,7 +216,7 @@
   }
 
   // ---------- كارت الاستوري (1080×1920) ----------
-  const loadPic = (url) => new Promise((ok, no) => { const i = new Image(), out = /^https?:/.test(url) && !url.startsWith(location.origin); if (out) i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => no(new Error("photo")); i.src = out ? url + "?card=1" : url; });
+  const loadPic = (url) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("photo")); i.src = url; });
   async function drawCard(e, champ) {
     const W = 1080, H = 1920, c = document.createElement("canvas"), g = c.getContext("2d"); c.width = W; c.height = H;
     const F = (w, s) => `${w} ${s}px Alexandria, sans-serif`;
@@ -276,53 +282,114 @@
     if (like) $("#chTableSec").after($("#chSaleSec")); // بعد التصويت: قدامه على طول
   }
 
-  // ---------- الاشتراك ----------
-  const form = $("#chForm"), err = $("#chErr"), add = $("#chPhotoAdd"), list = $("#chPhotoList"), btn = form.querySelector(".sp-send");
-  let photo = null, prev = "", busy = false;
-  const showErr = (t, el) => { err.textContent = t; err.hidden = false; (el || err).scrollIntoView({ block: "center", behavior: "smooth" }); if (el && el.focus) el.focus({ preventScroll: true }); };
-  function drawPhoto() {
-    if (prev) URL.revokeObjectURL(prev); prev = photo ? URL.createObjectURL(photo) : "";
-    list.innerHTML = photo ? `<div class="ch-prev"><img src="${prev}" alt="صورة بايكك" /><button type="button" class="btn btn-ghost">غيّر الصورة</button></div>` : "";
-    add.hidden = !!photo;
-    if (photo) list.querySelector("button").onclick = () => { photo = null; drawPhoto(); add.querySelector("input").click(); };
+  // ---------- الاشتراك: خطوة خطوة زي فورم البيع ----------
+  const form = $("#chForm"), err = $("#chErr"), next = $("#cwNext"), prevB = $("#cwBack"), cv = $("#cwCanvas"), cx = cv.getContext("2d");
+  const steps = [...form.querySelectorAll(".cw-step")], F = form.elements, IDX = (n) => steps.findIndex((x) => x.dataset.step === n);
+  let at = 0, busy = false, pic0 = null, boxes = [], drag = null, shotUrl = "", up = null; // pic0: الصورة على canvas. up: { p: وعد الرفع, at }
+  const showErr = (t, el) => { err.textContent = t; err.hidden = false; if (el && el.focus) el.focus(); err.scrollIntoView({ block: "nearest" }); };
+  function go(i, focus = true) {
+    at = i; err.hidden = true; steps.forEach((x, k) => { x.hidden = k !== i; });
+    $("#cwN").textContent = `خطوة ${i + 1} من ${steps.length}`; $("#cwBar").style.width = `${((i + 1) / steps.length) * 100}%`;
+    prevB.hidden = !i; label();
+    if (steps[i].dataset.step === "plate") paint();
+    if (!focus) return;
+    steps[i].querySelector("h3").focus({ preventScroll: true });
+    const r = form.getBoundingClientRect(); if (r.top < 70 || r.bottom > innerHeight - 70) scrollTo({ top: r.top + scrollY - 78, behavior: "smooth" });
   }
-  add.querySelector("input").onchange = (e) => {
-    const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+  const label = () => { const n = steps[at].dataset.step; next.textContent = n === "you" ? "ابعت بايكي" : n === "plate" ? (boxes.length ? "تمام، كمّل" : "النمرة مش باينة") : "التالي"; };
+
+  // الصورة: بتتصغّر على الموبايل، ومن غير بيانات المكان
+  async function choose(input) {
+    const f = input.files && input.files[0]; input.value = ""; if (!f) return; err.hidden = true;
     if (!/^image\//.test(f.type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)) return showErr("اختار صورة، مش ملف تاني.");
-    if (f.size > 30 * 1024 * 1024) return showErr("الصورة كبيرة أوي. جرّب صورة تانية.");
-    err.hidden = true; photo = f; drawPhoto();
-  };
-  async function toJpeg(file, max, q) {
-    let src; try { src = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (e) { src = await new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(file); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = no; i.src = u; }); }
-    const w = src.width, h = src.height, k = Math.min(1, max / Math.max(w, h)), c = document.createElement("canvas"); c.width = Math.round(w * k); c.height = Math.round(h * k);
-    c.getContext("2d").drawImage(src, 0, 0, c.width, c.height); if (src.close) src.close();
-    return { min: Math.min(w, h), blob: await new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("blob"))), "image/jpeg", q)) };
+    let src; try { src = await createImageBitmap(f, { imageOrientation: "from-image" }); } catch (e) { const u = URL.createObjectURL(f); src = await loadPic(u).catch(() => null); URL.revokeObjectURL(u); }
+    if (!src) return showErr("مقدرناش نقرا الصورة. جرّب صورة تانية.");
+    const w = src.width, h = src.height, k = Math.min(1, 1600 / Math.max(w, h));
+    if (Math.min(w, h) < 500) return showErr("الصورة صغيرة ومش هتبان حلو. ارفع الصورة الأصلية.");
+    pic0 = document.createElement("canvas"); pic0.width = Math.round(w * k); pic0.height = Math.round(h * k);
+    const g = pic0.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, pic0.width, pic0.height); g.drawImage(src, 0, 0, pic0.width, pic0.height); if (src.close) src.close();
+    boxes = []; up = null; await preview(); go(IDX("plate"));
   }
-  const post = async (op, body) => { const r = await fetch("/api/mech?op=" + op, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); try { return await r.json(); } catch (e) { return { ok: false, error: "حصلت مشكلة عندنا. جرّب تاني بعد دقيقة." }; } };
+  const jpg = (c, q) => new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("blob"))), "image/jpeg", q));
+  async function preview() {
+    if (shotUrl) URL.revokeObjectURL(shotUrl);
+    const b = await jpg(covered(), .86); shotUrl = URL.createObjectURL(b);
+    $("#chPrev img").src = shotUrl; $("#chPrev").hidden = false; $("#chPhotoAdd").hidden = true; return b;
+  }
+  form.querySelectorAll('[type="file"]').forEach((x) => { x.onchange = () => choose(x); });
+
+  // طمس النمرة: تصغير جامد وتكبير تاني، فمش بتتقري
+  function smudge(g, b) {
+    const W = g.canvas.width, H = g.canvas.height, pad = Math.min(b.w * W, b.h * H) * .12, x = Math.max(0, b.x * W - pad), y = Math.max(0, b.y * H - pad), w = Math.min(W - x, b.w * W + 2 * pad), h = Math.min(H - y, b.h * H + 2 * pad);
+    const t = document.createElement("canvas"); t.width = Math.max(2, Math.round(w / 22)); t.height = Math.max(2, Math.round(h / 22));
+    t.getContext("2d").drawImage(g.canvas, x, y, w, h, 0, 0, t.width, t.height); g.drawImage(t, 0, 0, t.width, t.height, x, y, w, h);
+  }
+  function covered() { if (!boxes.length) return pic0; const c = document.createElement("canvas"); c.width = pic0.width; c.height = pic0.height; const g = c.getContext("2d"); g.drawImage(pic0, 0, 0); boxes.forEach((b) => smudge(g, b)); return c; }
+  function paint() {
+    if (!pic0) return;
+    const k = Math.min(cv.parentElement.clientWidth / pic0.width, Math.max(190, innerHeight - 470) / pic0.height), r = Math.min(2, devicePixelRatio || 1);
+    cv.width = Math.round(pic0.width * k * r); cv.height = Math.round(pic0.height * k * r); cv.style.width = cv.width / r + "px";
+    cx.drawImage(pic0, 0, 0, cv.width, cv.height); boxes.forEach((b) => smudge(cx, b));
+    cx.strokeStyle = "#fff"; cx.lineWidth = 2 * r;
+    [...boxes, ...(drag && drag.b ? [drag.b] : [])].forEach((b, i) => { cx.setLineDash(i < boxes.length ? [] : [6 * r, 4 * r]); cx.strokeRect(b.x * cv.width, b.y * cv.height, b.w * cv.width, b.h * cv.height); });
+    $("#cwUndo").hidden = !boxes.length; label();
+  }
+  const spot = (e) => { const r = cv.getBoundingClientRect(), z = (v) => Math.min(1, Math.max(0, v)); return { x: z((e.clientX - r.left) / r.width), y: z((e.clientY - r.top) / r.height) }; };
+  cv.onpointerdown = (e) => { e.preventDefault(); cv.setPointerCapture(e.pointerId); drag = { a: spot(e) }; };
+  cv.onpointermove = (e) => { if (!drag) return; const a = drag.a, b = spot(e); drag.b = { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) }; paint(); };
+  cv.onpointerup = cv.onpointercancel = () => { if (!drag) return; const b = drag.b; drag = null; if (b && b.w * cv.clientWidth > 10 && b.h * cv.clientHeight > 6) { boxes.push(b); up = null; } paint(); };
+  $("#cwUndo").onclick = () => { boxes.pop(); up = null; paint(); };
+  addEventListener("resize", () => { if (steps[at].dataset.step === "plate") paint(); });
+
+  // الرفع بيبدأ في الخلفية وهو بيكمّل باقي الخطوات. رفع نوشن بينتهي بعد ساعة
+  const post = async (url, body) => { const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); try { return await r.json(); } catch (e) { return { ok: false, error: "حصلت مشكلة عندنا. جرّب تاني بعد دقيقة." }; } };
+  function upload() {
+    if (up && Date.now() - up.at < 45 * 60e3) return up.p;
+    const job = { at: Date.now() };
+    job.p = (async () => {
+      let b = await preview(); if (b.size > 2.4 * 1024 * 1024) b = await jpg(covered(), .7);
+      const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(b); });
+      const j = await post("/api/sell?step=photo", { data }); if (!j.ok) throw new Error(j.error || "upload"); return j.id;
+    })();
+    job.p.catch(() => { if (up === job) up = null; }); // فشل؟ بيتجرّب تاني عند الإرسال
+    up = job; return job.p;
+  }
+
+  const CHECK = {
+    photo: () => (pic0 ? "" : ["اختار صورة بايكك الأول."]),
+    bike: () => (F.model.value.trim().length < 2 ? ["اكتب موديل البايك.", F.model] : ""),
+    sell: () => (F.may_sell.value ? "" : ["اختار إجابة."]),
+    you: () => (F.name.value.trim().length < 2 ? ["اكتب اسمك.", F.name] : !F.phone.value.trim() ? ["اكتب رقم موبايلك.", F.phone] : !F.consent.checked ? ["علّم على الموافقة الأول.", F.consent] : ""),
+  };
+  prevB.onclick = () => { if (!busy) go(at - 1); };
+  form.addEventListener("input", () => { err.hidden = true; });
+  form.addEventListener("change", (e) => { if (e.target.name === "may_sell") setTimeout(() => { if (steps[at].dataset.step === "sell") go(at + 1); }, 220); });
   form.onsubmit = async (e) => {
     e.preventDefault(); if (busy) return; err.hidden = true;
-    const f = form.elements, d = { model: f.model.value.trim(), year: f.year.value.trim(), name: f.name.value.trim(), phone: f.phone.value.trim(), about: f.about.value.trim(), consent: f.consent.checked, may_sell: f.may_sell.checked, website: f.website.value };
-    if (!photo) return showErr("اختار صورة بايكك الأول.", add);
-    if (d.model.length < 2) return showErr("اكتب موديل البايك.", f.model);
-    if (d.name.length < 2) return showErr("اكتب اسمك.", f.name);
-    if (!d.phone) return showErr("اكتب رقم موبايلك.", f.phone);
-    if (!d.consent) return showErr("علّم على الموافقة الأول.", f.consent);
-    busy = true; btn.disabled = true; const label = btn.textContent;
+    const n = steps[at].dataset.step, bad = CHECK[n] && CHECK[n](); if (bad) return showErr(...bad);
+    if (n === "plate") upload().catch(() => {});
+    if (n !== "you") return go(at + 1);
+    busy = true; next.disabled = true;
+    const v = (k) => F[k].value.trim(), body = { model: v("model"), year: v("year").replace(/[٠-٩۰-۹]/g, (c) => c.charCodeAt(0) & 15), about: v("about"), name: v("name"), phone: v("phone"), may_sell: F.may_sell.value === "yes", consent: true, website: F.website.value };
     try {
-      btn.textContent = "بنجهّز الصورة…";
-      let p; try { p = await toJpeg(photo, 1600, .86); if (p.blob.size > MAX_PHOTO) p = await toJpeg(photo, 1200, .78); } catch (x) { return showErr("مقدرناش نقرا الصورة. جرّب صورة تانية."); }
-      if (p.min < 500) return showErr("الصورة صغيرة ومش هتبان حلو. ارفع الصورة الأصلية.");
-      btn.textContent = "بنرفع الصورة…";
-      const s1 = await post("ch-start", { ...d, photo: { size: p.blob.size } }); if (!s1.ok) return showErr(s1.error);
-      const up = await (await client()).storage.from(s1.bucket).uploadToSignedUrl(s1.path, s1.token, p.blob, { contentType: "image/jpeg" });
-      if (up.error) { console.warn("[challenge] upload", up.error); return showErr("الصورة ما اترفعتش. اتأكد من النت وجرّب تاني."); }
-      const s2 = await post("ch-join", { ...d, photo_path: s1.path }); if (!s2.ok) return showErr(s2.error);
-      form.hidden = true;
-      const done = $("#chDone"); done.innerHTML = `<h3>بايكك وصل</h3><p>هنراجع الصورة، وأول ما نوافق بايكك هيظهر هنا وتقدر تنزّل الكارت بتاعه.</p>`; done.hidden = false; done.scrollIntoView({ block: "center", behavior: "smooth" }); done.focus({ preventScroll: true });
+      let j;
+      for (let i = 0; i < 2; i++) {
+        next.textContent = "بنرفع الصورة…";
+        try { body.photo = await upload(); } catch (x) { if (i) return showErr("الصورة ما اترفعتش. اتأكد من النت وجرّب تاني."); continue; }
+        next.textContent = "بنبعت بايكك…"; j = await post("/api/mech?op=ch-join", body);
+        if (j.code !== "photo") break; up = null; // الصورة محتاجة تترفع تاني
+      }
+      if (!j || !j.ok) return showErr((j && j.error) || "حصلت مشكلة. جرّب تاني.");
+      form.hidden = true; $("#join .ch-lead").hidden = true;
+      const done = $("#chDone"), what = `${body.model}${body.year && !body.model.includes(body.year) ? " " + body.year : ""}`;
+      done.innerHTML = `<img src="${shotUrl}" alt="صورة بايكك" /><div><h3>بايكك وصل يا ${esc(j.name || body.name.split(" ")[0])}</h3><p><bdi dir="ltr">${esc(what)}</bdi>${j.ref ? ` · كود <b dir="ltr">#${Number(j.ref)}</b>` : ""}</p></div>
+        <ol><li>هنراجع الصورة ونوافق على البايك.</li><li>هيظهر في الصفحة دي، وتقدر تنزّل الكارت بتاعه استوري.</li><li>لما الـ8 يكملوا بنعمل القرعة، والماتشات تبدأ.</li></ol>`;
+      done.hidden = false; scrollTo({ top: $("#join").getBoundingClientRect().top + scrollY - 84, behavior: "smooth" }); done.focus({ preventScroll: true });
       if (S) { S.joined++; render(); }
     } catch (x) { console.warn("[challenge] join", x); showErr("حصلت مشكلة. اتأكد من النت وجرّب تاني."); }
-    finally { busy = false; btn.disabled = false; btn.textContent = label; }
+    finally { busy = false; next.disabled = false; label(); }
   };
+  go(0, false);
 
   // ---------- البداية ----------
   (async () => {

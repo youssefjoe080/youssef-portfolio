@@ -1,20 +1,19 @@
-// «تحدي YJ» (/challenge). الجداول والحماية في supabase/challenge.sql.
-// بيتنادى من api/mech.js و api/admin-mech.js (Vercel المجاني بيسمح بـ12 فنكشن بس، وكلهم مستخدمين).
+// «تحدي YJ» (/challenge). بيتنادى من api/mech.js و api/admin-mech.js (Vercel المجاني بيسمح بـ12 فنكشن بس، وكلهم مستخدمين).
 //   GET  /api/mech?op=ch-state → الماتشات والبايكات والعدد (من غير أي رقم موبايل)
-//   POST /api/mech?op=ch-start { بيانات البايك, photo:{size} } → رابط رفع مؤقت للصورة
-//   POST /api/mech?op=ch-join  { نفس البيانات, photo_path }    → اشتراك pending + إشعار تليجرام
-//   GET/POST /api/admin-mech?sec=challenge → الأدمن (المفتاح بيتراجع هناك)
+//   POST /api/mech?op=ch-join { name, phone, model, year, about, may_sell, consent, photo:"<id من /api/sell?step=photo>" }
+//        → صف «مراجعة» في نفس جدول نوشن بتاع البايكات + إشعار ليوسف
+//   GET/POST /api/admin-mech?sec=challenge → القرعة وأصوات الواتساب (المفتاح بيتراجع هناك)
+// الموافقة من نوشن: «الموقع» = منشور ← البايك بيدخل التحدي. مخفي أو مسح ← بيخرج.
+// الجدول والأصوات في Supabase (supabase/challenge.sql). من غيره الصفحة بتجمع البايكات عادي، بس مفيش قرعة ولا تصويت.
 // صوت جوجل مش بيعدّي من هنا: المتصفح بينده challenge_vote في Supabase بحساب صاحبه.
-const crypto = require("crypto");
 const supa = require("./supa");
-const { notify } = require("./telegram");
-const { getLive } = require("./live");
+const { notion, dataSourceId, getUpload, notifyOwner, plain, richText, P, SITE, KIND } = require("./notion");
+const { getLive, pageKey, photosVer } = require("./live");
 const { cleanModel } = require("./listing");
 
-const SITE = "https://www.yj-motor.space";
-const BUCKET = "challenge-photos", MAX_PHOTO = 3 * 1024 * 1024;
+const HOME = "https://www.yj-motor.space";
+const SECTION = "تحدي YJ"; // عمود «القسم»: بيه بنعرف صفوف التحدي
 const PREVIEW_ORIGIN = /^https:\/\/youssefjoe-rr-[a-z0-9-]+-yyjj2054-6316s-projects\.vercel\.app$/;
-const PHOTO_RE = /^entries\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$/;
 
 const send = (res, code, body, cache) => {
   res.statusCode = code;
@@ -31,7 +30,7 @@ function originOk(req) {
   let o = h.origin;
   if (!o && h.referer) { try { o = new URL(h.referer).origin; } catch (e) { o = ""; } }
   if (process.env.SELL_ALLOW_ORIGIN && o === process.env.SELL_ALLOW_ORIGIN) return true; // تجربة محلية بس
-  return !!o && (o === SITE || PREVIEW_ORIGIN.test(o));
+  return !!o && (o === HOME || PREVIEW_ORIGIN.test(o));
 }
 const hits = new Map();
 function throttled(key, limit, windowMs) {
@@ -56,76 +55,143 @@ function phoneOf(s) {
   return /^01[0125]\d{8}$/.test(d) ? d : "";
 }
 const line = (s, max) => String(s == null ? "" : s).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+const yearOf = (y) => { const n = Number(digits(y).trim()); return Number.isInteger(n) && n >= 1950 && n <= new Date().getFullYear() + 1 ? n : null; };
 function validate(b) {
-  const v = { name: line(b.name, 40), phone: phoneOf(b.phone), model: line(b.model, 60), about: line(b.about, 120) || null, may_sell: b.may_sell === true };
-  const y = digits(b.year).trim(), thisYear = new Date().getFullYear();
-  v.year = y ? Number(y) : null;
+  const v = { name: line(b.name, 40), phone: phoneOf(b.phone), model: line(b.model, 60), about: line(b.about, 120), may_sell: b.may_sell === true, year: yearOf(b.year) };
   if (v.model.length < 2) return { error: "اكتب موديل البايك." };
-  if (v.year !== null && !(Number.isInteger(v.year) && v.year >= 1950 && v.year <= thisYear + 1)) return { error: "سنة الموديل مش مظبوطة." };
+  if (digits(b.year).trim() && !v.year) return { error: "سنة الموديل مش مظبوطة." };
   if (v.name.length < 2) return { error: "اكتب اسمك." };
   if (!v.phone) return { error: "رقم الموبايل مش مظبوط. اكتبه كده: 01012345678" };
-  if ([v.model, v.name, v.about || ""].some((x) => /(^|\D)(\+?20|0)?1[0125]\d{8}(\D|$)/.test(digits(x).replace(/[\s.-]/g, "")))) return { error: "متكتبش رقم موبايل في الموديل أو الاسم أو الوصف. ده بيظهر للناس." };
+  if ([v.model, v.name, v.about].some((x) => /(^|\D)(\+?20|0)?1[0125]\d{8}(\D|$)/.test(digits(x).replace(/[\s.-]/g, "")))) return { error: "متكتبش رقم موبايل في الموديل أو الاسم أو الوصف. ده بيظهر للناس." };
   if (b.consent !== true) return { error: "وافق على ظهور صورة البايك واسمك الأول في التحدي." };
+  v.photo = typeof b.photo === "string" && /^[0-9a-f-]{32,36}$/i.test(b.photo) ? b.photo : "";
+  if (!v.photo) return { error: "الصورة ما اترفعتش. جرّب تاني.", code: "photo" };
   return { v };
 }
+const nameYear = (e) => `${e.model}${e.year && !e.model.includes(e.year) ? " " + e.year : ""}`;
 
-const photoUrl = (e) => (e.photo_path ? `${supa.BASE()}/storage/v1/object/public/${BUCKET}/${e.photo_path}` : e.photo_url || "");
-const pubEntry = (e) => ({ id: Number(e.id), name: e.code ? "" : e.name, model: e.model, year: e.year || null, about: e.about || "", photo: photoUrl(e), code: e.code || null, ...(e.out ? { out: true } : {}) });
-const pubState = (s) => ({
-  ok: true, configured: true, now: s.now, next_start: s.next_start, joined: Number(s.joined) || 0,
-  pool: (s.pool || []).map(pubEntry), champ: s.champ ? { ...pubEntry(s.champ), since: s.champ.since } : null,
-  week: s.week ? { id: Number(s.week.id), starts: s.week.starts, matches: s.week.matches || [], entries: (s.week.entries || []).map(pubEntry) } : null,
-});
-
-// الرقم ده عنده بايك مستني أو متوافق عليه ولسه ما لعبش؟
-async function hasOpenEntry(phone) {
-  const rows = await supa.rest(`challenge_entries?select=id,status&phone=eq.${phone}&status=in.(pending,approved)&order=id.desc&limit=1`);
-  const e = rows && rows[0];
-  if (!e) return false;
-  if (e.status === "pending") return true;
-  const m = await supa.rest(`challenge_matches?select=id&or=(a_id.eq.${e.id},b_id.eq.${e.id})&limit=1`);
-  return !(m && m.length);
+// ---------- المشتركين من نوشن ----------
+let cache = { at: 0, rows: null, wait: null };
+function toRow(pg) {
+  const pr = pg.properties || {}, sel = (k) => (pr[k] && pr[k].select && pr[k].select.name) || "";
+  let d = {};
+  try { d = JSON.parse(plain(pr[P.siteData] && pr[P.siteData].rich_text)) || {}; } catch (e) { d = {}; }
+  const files = ((pr[P.photos] && pr[P.photos].files) || []).filter((f) => f && (f.file || f.external)), key = pageKey(pg.id);
+  // الاسم اللي بيظهر = عنوان الصف بعد «تحدي YJ:»، علشان لو الموديل مكتوب غلط يوسف يصلّحه من العنوان
+  const year = yearOf(d.year), title = line(plain(pr[P.title] && pr[P.title].title), 90).replace(/^تحدي YJ\s*:?\s*/, "").replace(new RegExp(`\\s+${year}$`), "");
+  return {
+    key, ref: Number(pr[P.code] && pr[P.code].unique_id && pr[P.code].unique_id.number) || 0, site: sel(P.site), url: pg.url || "",
+    name: line(line(d.name, 40).split(" ")[0], 40), model: line(title || d.model, 60), year, about: line(d.about, 120), may_sell: d.may_sell === true,
+    phone: phoneOf(pr[P.phone] && pr[P.phone].phone_number), photo: files.length ? `/api/photo?p=${key}&n=1&v=${photosVer(files)}` : "",
+  };
 }
+async function rows(fresh) {
+  if (!fresh && cache.rows && Date.now() - cache.at < 15000) return cache.rows;
+  if (!fresh && cache.wait) return cache.wait;
+  const run = (async () => {
+    const ds = await dataSourceId(), out = [];
+    let cursor = null;
+    do {
+      const r = await notion(`/data_sources/${ds}/query`, "POST", {
+        filter: { and: [{ property: P.section, rich_text: { equals: SECTION } }, { property: P.archived, checkbox: { equals: false } }] },
+        sorts: [{ timestamp: "created_time", direction: "ascending" }], page_size: 100, ...(cursor ? { start_cursor: cursor } : {}),
+      }, { timeout: 6000, retries: 1 });
+      out.push(...(r.results || [])); cursor = r.has_more ? r.next_cursor : null;
+    } while (cursor && out.length < 2000);
+    const list = out.map(toRow).filter((e) => e.ref && e.name.length >= 2 && e.model.length >= 2);
+    cache = { at: Date.now(), rows: list, wait: null };
+    return list;
+  })();
+  cache.wait = run.catch((e) => { cache.wait = null; throw e; });
+  return cache.wait;
+}
+
+// أول ماتش: الجمعة الجاية 9 بالليل بتوقيت القاهرة (نفس challenge_next_start في SQL)
+function nextStart(now = Date.now()) {
+  const wall = (t) => Date.parse(new Date(t).toLocaleString("sv-SE", { timeZone: "Africa/Cairo" }).replace(" ", "T") + "Z");
+  for (let i = 0; i < 9; i++) {
+    const w = new Date(wall(now) + i * 864e5);
+    if (w.getUTCDay() !== 5) continue;
+    const want = Date.UTC(w.getUTCFullYear(), w.getUTCMonth(), w.getUTCDate(), 21);
+    let t = want; for (let k = 0; k < 2; k++) t -= wall(t) - want;
+    if (t > now) return new Date(t).toISOString();
+  }
+  return null;
+}
+
+const pubEntry = (e) => ({ id: Number(e.id), ref: Number(e.ref), name: e.code ? "" : e.name, model: e.model, year: e.year || null, about: e.about || "", photo: e.photo, code: e.code || null, ...(e.out ? { out: true } : {}) });
+// كل حاجة سوا: نوشن (مين اشترك واتوافق عليه) + Supabase (الجدول والأصوات). أي واحد منهم يقع، التاني بيكمّل
+async function state(fresh) {
+  let list = null, s = null, ok = true;
+  try { list = await rows(fresh); } catch (e) { console.error("[challenge] notion", e.message); list = cache.rows; ok = false; } // قايمة قديمة: للعرض بس، مانخرّجش بيها حد
+  const live = (list || []).filter((e) => e.site === SITE.live && e.photo);
+  if (supa.ready()) {
+    try {
+      s = ok ? await supa.rpc("challenge_sync", { p_rows: live.map((e) => ({ notion_id: e.key, ref: e.ref, name: e.name, model: e.model, year: e.year, about: e.about || null, photo: e.photo })) })
+        : await supa.rpc("challenge_state", {});
+    } catch (e) { if (!missing(e)) { console.error("[challenge] supabase", e.status, e.message); throw e; } }
+  }
+  if (!s && !list) throw new Error("no source");
+  const voting = !!s;
+  if (!s) s = { now: new Date().toISOString(), next_start: nextStart(), joined: live.length, champ: null, pool: live.map((e) => ({ ...e, id: e.ref })), week: null };
+  return {
+    list: list || [],
+    pub: {
+      ok: true, configured: true, voting, now: s.now, next_start: s.next_start, joined: (Number(s.joined) || 0) + (list || []).filter((e) => e.site === SITE.review).length,
+      pool: (s.pool || []).map(pubEntry), champ: s.champ ? pubEntry(s.champ) : null,
+      week: s.week ? { id: Number(s.week.id), starts: s.week.starts, matches: s.week.matches || [], entries: (s.week.entries || []).map(pubEntry) } : null,
+    },
+  };
+}
+
 const DUP = "بايكك متسجّل عندنا في التحدي الجاي خلاص. لو عايز تغيّر حاجة ابعتلنا على واتساب.";
-const OFF = "الاشتراك لسه بيتفعّل. ابعتلنا صورة بايكك على واتساب وإحنا ندخّله.";
+async function join(req, res) {
+  if (!originOk(req)) return fail(res, 403, "الطلب لازم يتبعت من صفحة التحدي على الموقع.");
+  const b = readBody(req);
+  if (!b) return fail(res, 400, "البيانات مش واضحة. جرّب تاني.");
+  if (b.website) return send(res, 200, { ok: true, ref: 0 }); // فخ للبوتات
+  const { v, error, code } = validate(b);
+  if (error) return fail(res, 400, error, { code });
+  if (throttled("j" + ipOf(req), 20, 60 * 60 * 1000)) return fail(res, 429, "محاولات كتير. استنى شوية وجرّب تاني.");
+  try {
+    // الرقم ده عنده بايك مستني موافقة، أو متوافق عليه ولسه مالعبش؟
+    const st = await state(true).catch(() => null), list = st ? st.list : await rows(), waiting = st && new Set(st.pub.pool.map((e) => e.ref)); // Supabase واقع؟ الاشتراك شغال برضه
+    if (list.some((e) => e.phone === v.phone && (e.site === SITE.review || (e.site === SITE.live && (!waiting || waiting.has(e.ref)))))) return fail(res, 409, DUP, { code: "dup" });
+    const up = await getUpload(v.photo).catch(() => null);
+    if (!up || up.status !== "uploaded" || !/^image\/jpe?g$/.test(String(up.content_type || ""))) return fail(res, 422, "الصورة محتاجة تترفع تاني.", { code: "photo" });
+    const what = nameYear(v), first = v.name.split(" ")[0];
+    const props = {
+      [P.title]: { title: [{ type: "text", text: { content: `${SECTION}: ${what}`.slice(0, 120) } }] },
+      [P.phone]: { phone_number: v.phone },
+      [P.section]: richText(SECTION), [P.source]: richText("صفحة تحدي YJ"),
+      [P.status]: { select: { name: "جديد" } }, [P.site]: { select: { name: SITE.review } }, [P.kind]: { select: { name: KIND.challenge } },
+      [P.siteData]: richText(JSON.stringify({ challenge: true, name: first, model: v.model, year: v.year, about: v.about, may_sell: v.may_sell })),
+      [P.photos]: { files: [{ type: "file_upload", file_upload: { id: v.photo }, name: "photo-1.jpg" }] },
+      [P.notes]: richText([`- الاسم: ${v.name}`, `- البايك: ${what}`, v.about && `- كلمته: ${v.about}`, `- ممكن يبيع لو جاله عرض كويس: ${v.may_sell ? "أيوه" : "لأ"}`, "- مشترك في تحدي YJ (تصويت)، مش معروض للبيع"].filter(Boolean).join("\n")),
+      [P.next]: richText("افتح الصورة واتأكد إن النمرة مش باينة. لو تمام غيّر «الموقع» لـ منشور، والبايك هيظهر في صفحة التحدي. مش عايزه؟ غيّره لـ مخفي."),
+    };
+    const ds = await dataSourceId();
+    const page = await notion("/pages", "POST", { parent: { type: "data_source_id", data_source_id: ds }, properties: props }, { timeout: 15000, retries: 0 }); // من غير إعادة: علشان مفيش صف مكرر
+    const ref = Number(page.properties && page.properties[P.code] && page.properties[P.code].unique_id && page.properties[P.code].unique_id.number) || 0;
+    cache.at = 0;
+    const sent = await notifyOwner(page.id, `🏁 بايك جديد للتحدي #${ref}: ${what}، ${v.name}${v.may_sell ? " (ممكن يبيع لو جاله عرض كويس)" : ""}. افتح الصورة، ولو تمام غيّر «الموقع» لـ منشور. شاركوا لحد دلوقتي: ${(st ? st.pub.joined : list.length) + 1}`);
+    console.log(`[challenge] JOIN ref=${ref} notify=${sent || "none"}`);
+    return send(res, 200, { ok: true, ref, name: first });
+  } catch (e) {
+    console.error("[challenge] join", e.status, e.message, (e.detail && e.detail.message) || "");
+    if (e.detail && /file_upload/i.test(String(e.detail.message || ""))) return fail(res, 422, "الصورة محتاجة تترفع تاني.", { code: "photo" });
+    return fail(res, 502);
+  }
+}
 
 async function handle(req, res, op) {
   if (req.method === "GET" && op === "ch-state") {
-    if (!supa.ready()) return send(res, 200, { ok: true, configured: false });
-    try { return send(res, 200, pubState(await supa.rpc("challenge_state", {})), true); }
-    catch (e) {
-      if (missing(e)) return send(res, 200, { ok: true, configured: false });
-      console.error("[challenge] state", e.status, e.message); return fail(res, 502);
-    }
+    if (!process.env.NOTION_TOKEN) return send(res, 200, { ok: true, configured: false });
+    try { return send(res, 200, (await state()).pub, true); } catch (e) { return fail(res, 502); }
   }
-  if (req.method !== "POST" || (op !== "ch-start" && op !== "ch-join")) return fail(res, 405, "Method not allowed");
-  if (!originOk(req)) return fail(res, 403, "الطلب لازم يتبعت من صفحة التحدي على الموقع.");
-  if (!supa.ready()) return fail(res, 503, OFF, { code: "not_configured" });
-  const b = readBody(req);
-  if (!b) return fail(res, 400, "البيانات مش واضحة. جرّب تاني.");
-  if (b.website) return send(res, 200, { ok: true, id: 0 }); // فخ للبوتات
-  if (throttled(op + ipOf(req), 10, 60 * 60 * 1000)) return fail(res, 429, "محاولات كتير. استنى شوية وجرّب تاني.");
-  const { v, error } = validate(b);
-  if (error) return fail(res, 400, error);
-  try {
-    if (await hasOpenEntry(v.phone)) return fail(res, 409, DUP, { code: "dup" });
-    if (op === "ch-start") {
-      const size = Number(b.photo && b.photo.size);
-      if (!(size > 0) || size > MAX_PHOTO) return fail(res, 400, "الصورة كبيرة. جرّب صورة تانية.");
-      const up = await supa.signedUpload(BUCKET, `entries/${crypto.randomUUID()}.jpg`);
-      return send(res, 200, { ok: true, bucket: BUCKET, path: up.path, token: up.token });
-    }
-    const path = String(b.photo_path || "");
-    if (!PHOTO_RE.test(path) || !(await supa.objectExists(BUCKET, path))) return fail(res, 400, "الصورة ما اترفعتش. جرّب تاني.");
-    const rows = await supa.rest("challenge_entries?select=id", { method: "POST", headers: { Prefer: "return=representation" }, body: { ...v, photo_path: path } });
-    const id = Number(rows && rows[0] && rows[0].id);
-    if (!id) throw new Error("no row");
-    await notify(`🏁 بايك جديد عايز يدخل التحدي #${id}\n${v.model}${v.year ? " " + v.year : ""}\n${v.name} — ${v.phone}${v.may_sell ? "\n💰 ممكن يبيع لو جاله عرض كويس" : ""}\n\nراجع ووافق: ${SITE}/admin/challenge`);
-    return send(res, 200, { ok: true, id });
-  } catch (e) {
-    if (missing(e)) return fail(res, 503, OFF, { code: "not_configured" });
-    console.error("[challenge]", op, e.status, e.message); return fail(res, 502);
-  }
+  if (req.method !== "POST" || op !== "ch-join") return fail(res, 405, "Method not allowed");
+  if (!process.env.NOTION_TOKEN) return fail(res, 503);
+  return join(req, res);
 }
 
 // ---------- الأدمن (المفتاح اتراجع في api/admin-mech.js) ----------
@@ -139,7 +205,7 @@ const posInt = (x) => { const n = Number(x); return Number.isInteger(n) && n > 0
 async function bikeByCode(code) {
   let list = null;
   try { list = require("../../bikes.js").BIKES; } catch (e) { list = null; }
-  if (!list) { const src = await (await fetch(`${SITE}/bikes.js`)).text(); list = new Function(`${src}\n;return BIKES;`)(); }
+  if (!list) { const src = await (await fetch(`${HOME}/bikes.js`)).text(); list = new Function(`${src}\n;return BIKES;`)(); }
   const b = list.find((x) => x.code === code && x.status === "available");
   if (b) return { model: `${b.brand} ${cleanModel(b)}`, year: b.year, photo: `/images/bikes/${code}-1.webp` };
   const l = (await getLive()).find((x) => x.code === code);
@@ -149,33 +215,24 @@ async function bikeByCode(code) {
 async function admin(req, res) {
   try {
     if (req.method === "GET") {
-      const s = pubState(await supa.rpc("challenge_state", {}));
-      const [rows, votes] = await Promise.all([
-        supa.rest("challenge_entries?select=*&order=created_at.desc&limit=300"),
-        s.week ? supa.rest(`challenge_votes?select=match_id,via&match_id=in.(${s.week.matches.map((m) => m.id).join(",")})&via=eq.whatsapp&limit=10000`) : [],
-      ]);
-      const waiting = new Set(s.pool.map((e) => e.id)), wa = {};
-      (votes || []).forEach((v) => { wa[v.match_id] = (wa[v.match_id] || 0) + 1; });
-      return send(res, 200, { ...s, wa, all: (rows || []).map((e) => ({ id: Number(e.id), name: e.name, phone: e.phone || "", model: e.model, year: e.year, about: e.about || "", photo: photoUrl(e), code: e.bike_code, may_sell: e.may_sell, status: e.status, waiting: waiting.has(Number(e.id)), created_at: e.created_at })) });
+      const { list, pub } = await state(true), wa = {};
+      const votes = pub.week ? await supa.rest(`challenge_votes?select=match_id,via&match_id=in.(${pub.week.matches.map((m) => m.id).join(",")})&via=eq.whatsapp&limit=10000`) : [];
+      (votes || []).forEach((x) => { wa[x.match_id] = (wa[x.match_id] || 0) + 1; });
+      return send(res, 200, { ...pub, wa, people: list.map((e) => ({ ref: e.ref, name: e.name, phone: e.phone, model: nameYear(e), may_sell: e.may_sell, site: e.site, url: /^https:\/\/([a-z]+\.)*notion\.(so|com)\//.test(e.url) ? e.url : "" })).reverse() });
     }
     if (req.method !== "POST") return fail(res, 405, "Method not allowed");
-    const b = readBody(req) || {}, id = posInt(b.id);
-    const patch = (q, body) => supa.rest(`challenge_entries?${q}&select=id,photo_path`, { method: "PATCH", headers: { Prefer: "return=representation" }, body });
-    if (b.action === "approve" || b.action === "reject" || b.action === "remove") {
-      if (!id) return fail(res, 400, "رقم البايك غلط.");
-      const from = b.action === "remove" ? "status=eq.approved" : "status=eq.pending", to = { approve: "approved", reject: "rejected", remove: "removed" }[b.action];
-      const rows = await patch(`id=eq.${id}&${from}`, { status: to });
-      if (!rows || !rows.length) return fail(res, 409, "البايك ده اتراجع قبل كده.");
-      // المرفوض: صورته بتتمسح من التخزين
-      if (b.action === "reject" && rows[0].photo_path) { try { await supa.call(`/storage/v1/object/${BUCKET}`, { method: "DELETE", body: { prefixes: [rows[0].photo_path] } }); } catch (e) { console.warn("[challenge] photo remove", e.message); } }
-      return send(res, 200, { ok: true });
+    const b = readBody(req) || {};
+    if (b.action === "remove") { // بايك من الموقع بس. اللي من نوشن بيخرج من نوشن
+      const r = await supa.rest(`challenge_entries?id=eq.${posInt(b.id)}&bike_code=not.is.null&status=eq.approved&select=id`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: { status: "removed" } });
+      return r && r.length ? send(res, 200, { ok: true }) : fail(res, 409, "البايك ده خرج خلاص.");
     }
     if (b.action === "add") {
       const code = posInt(b.code), bike = code ? await bikeByCode(code) : null;
       if (!bike) return fail(res, 404, "مفيش بايك متاح بالكود ده على الموقع.");
-      const s = pubState(await supa.rpc("challenge_state", {}));
-      if (s.pool.some((e) => e.code === code) || (s.week && s.week.entries.some((e) => e.code === code))) return fail(res, 409, "البايك ده موجود في التحدي خلاص.");
-      await supa.rest("challenge_entries", { method: "POST", headers: { Prefer: "return=minimal" }, body: { name: "YJ", model: line(bike.model, 60), year: Number(bike.year) || null, photo_url: bike.photo, bike_code: code, status: "approved" } });
+      const { pub } = await state(true);
+      if (!pub.voting) return fail(res, 503, "شغّل ملف supabase/challenge.sql في Supabase الأول.", { code: "no_tables" });
+      if (pub.pool.some((e) => e.code === code) || (pub.week && pub.week.entries.some((e) => e.code === code))) return fail(res, 409, "البايك ده موجود في التحدي خلاص.");
+      await supa.rest("challenge_entries", { method: "POST", headers: { Prefer: "return=minimal" }, body: { ref: code, bike_code: code, name: "YJ", model: line(bike.model, 60), year: Number(bike.year) || null, photo_url: bike.photo } });
       return send(res, 200, { ok: true, model: bike.model });
     }
     if (b.action === "draw") {
@@ -206,4 +263,4 @@ async function admin(req, res) {
   }
 }
 
-module.exports = { handle, admin, phoneOf, validate };
+module.exports = { handle, admin, phoneOf, validate, nextStart };

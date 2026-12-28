@@ -1,8 +1,11 @@
 -- «تحدي YJ» (/challenge): 8 بايكات، 7 ماتشات، كل ماتش 24 ساعة، والناس بتصوّت.
 -- شغّله مرة واحدة من Supabase → SQL Editor → New query → Run (من غير ترجمة الصفحة). آمن يتشغل أكتر من مرة، ومش بيمسح حاجة.
 --
+-- بيانات المشتركين (الاسم والرقم والصورة) في نوشن. هنا بس اللي بيظهر للناس، والجدول، والأصوات.
+-- لما «الموقع» في نوشن يبقى «منشور»، البايك بينزل هنا لوحده (challenge_sync).
+--
 -- الأمان:
---   - كل الجداول مقفولة على المتصفح. أرقام الموبايل مابتطلعش غير في /admin/challenge.
+--   - كل الجداول مقفولة على المتصفح.
 --   - صوت جوجل: لازم حساب جوجل حقيقي، وصوت واحد لكل حساب في كل ماتش، وفي وقت الماتش بس. الحماية هنا مش في الصفحة.
 --   - صوت الواتساب: يوسف بيسجّله من الأدمن، ورقم واحد = صوت واحد في كل ماتش.
 --   - الكسبان بيتحسب من هنا لوحده أول ما الـ24 ساعة تخلص. التعادل: اللي وصل للرقم الأول يكسب.
@@ -10,19 +13,17 @@
 -- ===== 1) الجداول =====
 create table if not exists public.challenge_entries (
   id         bigint generated always as identity primary key,
-  name       text not null check (char_length(name) between 2 and 40),      -- الاسم اللي بيظهر
-  phone      text check (phone is null or phone ~ '^01[0125][0-9]{8}$'),    -- خاص (فاضي لو يوسف ضاف البايك بالكود)
+  notion_id  text unique check (notion_id is null or notion_id ~ '^[0-9a-f]{32}$'), -- صف المشترك في نوشن
+  ref        integer not null check (ref > 0),                               -- كود البايك (في نوشن أو على الموقع)
+  bike_code  integer check (bike_code is null or bike_code > 0),              -- بايك معروض للبيع، يوسف ضافه من الأدمن
+  name       text not null check (char_length(name) between 2 and 40),      -- الاسم الأول بس
   model      text not null check (char_length(model) between 2 and 60),
   year       smallint check (year is null or year between 1950 and 2100),
   about      text check (about is null or char_length(about) <= 120),
-  photo_path text check (photo_path is null or photo_path ~ '^entries/[0-9a-f-]{36}\.jpg$'),
-  photo_url  text check (photo_url is null or char_length(photo_url) <= 300), -- صورة بايك معروض على الموقع
-  bike_code  integer check (bike_code is null or bike_code > 0),
-  may_sell   boolean not null default false,                                 -- «لو جالي عرض كويس أبيع»
-  status     text not null default 'pending' check (status in ('pending', 'approved', 'rejected', 'removed')),
+  photo_url  text not null check (char_length(photo_url) <= 300),
+  status     text not null default 'approved' check (status in ('approved', 'removed')),
   created_at timestamptz not null default now(),
-  check (photo_path is not null or photo_url is not null),
-  check (phone is not null or bike_code is not null)
+  check (notion_id is not null or bike_code is not null)
 );
 create index if not exists challenge_entries_status_idx on public.challenge_entries (status, created_at);
 
@@ -143,25 +144,50 @@ begin
              'va', (select count(*) from public.challenge_votes v where v.match_id = m.id and v.entry_id = m.a_id),
              'vb', (select count(*) from public.challenge_votes v where v.match_id = m.id and v.entry_id = m.b_id)) order by m.slot)
       into ms from public.challenge_matches m where m.week_id = wk.id;
-    select jsonb_agg(distinct jsonb_build_object('id', e.id, 'name', split_part(trim(e.name), ' ', 1), 'model', e.model, 'year', e.year, 'about', e.about,
-             'photo_path', e.photo_path, 'photo_url', e.photo_url, 'code', e.bike_code, 'out', e.status = 'removed'))
+    select jsonb_agg(distinct jsonb_build_object('id', e.id, 'name', e.name, 'model', e.model, 'year', e.year, 'about', e.about,
+             'ref', e.ref, 'photo', e.photo_url, 'code', e.bike_code, 'out', e.status = 'removed'))
       into es from public.challenge_entries e
       join public.challenge_matches m on m.week_id = wk.id and m.slot <= 4 and e.id in (m.a_id, m.b_id);
   end if;
   -- اللي اتقبلوا ولسه مالعبوش (للأسبوع الجاي)
-  select jsonb_agg(jsonb_build_object('id', e.id, 'name', split_part(trim(e.name), ' ', 1), 'model', e.model, 'year', e.year, 'about', e.about,
-           'photo_path', e.photo_path, 'photo_url', e.photo_url, 'code', e.bike_code) order by e.created_at)
+  select jsonb_agg(jsonb_build_object('id', e.id, 'name', e.name, 'model', e.model, 'year', e.year, 'about', e.about,
+           'ref', e.ref, 'photo', e.photo_url, 'code', e.bike_code) order by e.created_at)
     into pool from public.challenge_entries e
    where e.status = 'approved' and not exists (select 1 from public.challenge_matches m where e.id in (m.a_id, m.b_id));
   -- آخر «بايك الأسبوع»
-  select jsonb_build_object('id', e.id, 'name', split_part(trim(e.name), ' ', 1), 'model', e.model, 'year', e.year, 'photo_path', e.photo_path,
-           'photo_url', e.photo_url, 'code', e.bike_code, 'since', m.ends_at)
+  select jsonb_build_object('id', e.id, 'name', e.name, 'model', e.model, 'year', e.year, 'ref', e.ref,
+           'photo', e.photo_url, 'code', e.bike_code, 'since', m.ends_at)
     into champ from public.challenge_matches m join public.challenge_entries e on e.id = m.winner_id
-   where m.slot = 7 order by m.ends_at desc limit 1;
+   where m.slot = 7 and e.status = 'approved' order by m.ends_at desc limit 1;
   select count(*) into joined from public.challenge_entries e
-   where e.status in ('pending', 'approved') and not exists (select 1 from public.challenge_matches m where e.id in (m.a_id, m.b_id));
+   where e.status = 'approved' and not exists (select 1 from public.challenge_matches m where e.id in (m.a_id, m.b_id));
   return jsonb_build_object('now', now(), 'next_start', public.challenge_next_start(), 'joined', joined, 'champ', champ, 'pool', coalesce(pool, '[]'::jsonb),
     'week', case when wk.id is null then null else jsonb_build_object('id', wk.id, 'starts', wk.starts_at, 'matches', ms, 'entries', es) end);
+end;
+$$;
+
+-- نوشن ← هنا: القايمة دي كل بايكات التحدي «المنشورة» دلوقتي. الجديد بيدخل، واللي اتعدّل بيتعدّل، واللي اتشال من نوشن بيخرج
+create or replace function public.challenge_sync(p_rows jsonb)
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if jsonb_typeof(p_rows) is distinct from 'array' then raise exception 'bad_rows'; end if;
+  insert into public.challenge_entries (notion_id, ref, name, model, year, about, photo_url)
+  select r.notion_id, r.ref, r.name, r.model, r.year, r.about, r.photo
+    from jsonb_to_recordset(p_rows) as r (notion_id text, ref int, name text, model text, year smallint, about text, photo text)
+   where not exists (select 1 from public.challenge_entries e where e.notion_id = r.notion_id)
+   order by r.ref
+  on conflict do nothing;
+  update public.challenge_entries e
+     set name = r.name, model = r.model, year = r.year, about = r.about, photo_url = r.photo, status = 'approved'
+    from jsonb_to_recordset(p_rows) as r (notion_id text, ref int, name text, model text, year smallint, about text, photo text)
+   where e.notion_id = r.notion_id
+     and (e.name, e.model, e.year, e.about, e.photo_url, e.status) is distinct from (r.name, r.model, r.year, r.about, r.photo, 'approved');
+  update public.challenge_entries e set status = 'removed'
+   where e.notion_id is not null and e.status = 'approved'
+     and not exists (select 1 from jsonb_array_elements(p_rows) x where x ->> 'notion_id' = e.notion_id);
+  return public.challenge_state();
 end;
 $$;
 
@@ -252,18 +278,12 @@ begin
 end;
 $$;
 
-revoke execute on function public.challenge_winner(bigint), public.challenge_advance(), public.challenge_next_start(), public.challenge_state(),
+revoke execute on function public.challenge_winner(bigint), public.challenge_advance(), public.challenge_next_start(), public.challenge_state(), public.challenge_sync(jsonb),
   public.challenge_vote(bigint, bigint), public.challenge_my_votes(), public.challenge_draw(timestamptz, bigint[]),
   public.challenge_undraw(bigint), public.challenge_wa_vote(bigint, bigint, text) from public, anon, authenticated;
-grant execute on function public.challenge_state(), public.challenge_draw(timestamptz, bigint[]), public.challenge_undraw(bigint),
+grant execute on function public.challenge_state(), public.challenge_sync(jsonb), public.challenge_draw(timestamptz, bigint[]), public.challenge_undraw(bigint),
   public.challenge_wa_vote(bigint, bigint, text) to service_role;
 grant execute on function public.challenge_vote(bigint, bigint), public.challenge_my_votes() to authenticated;
-
--- ===== 6) صور المشتركين =====
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('challenge-photos', 'challenge-photos', true, 3145728, array['image/jpeg'])
-on conflict (id) do update
-  set public = true, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
 -- الفحص: لازم يطلع  challenge | true
 select 'challenge' as tbl, count(*) = 4 as ok from information_schema.tables where table_schema = 'public'

@@ -60,6 +60,7 @@
     <section class="container ch-top">
       <h1>تحدي YJ</h1>
       <p>8 موتوسيكلات من بايكات الناس، ماتش كل يوم، وصوتك بيقرر مين يكمّل.</p>
+      <a class="ch-link" href="#how">إيه هو التحدي؟ وبتكسب إيه؟</a>
     </section>
 
     <section class="container ch-board" id="chBoard" aria-live="polite"><div class="ch-wait">بنجهّز التحدي…</div></section>
@@ -69,38 +70,71 @@
       <ol class="ch-table" id="chTable"></ol>
     </section>
 
-    <section class="container ch-sec">
-      <div class="sec-h"><h2>بتكسب إيه؟</h2></div>
-      <dl class="ch-win">
-        <div class="first"><dt>الأول</dt><dd><b>لقب «بايك الأسبوع»</b> وفيديو لوحده على تيك توك YJ، وإعلان بايكك متثبّت فوق في الموقع شهر</dd></div>
-        <div><dt>التاني</dt><dd>إعلان بايكك متثبّت فوق في الموقع أسبوع</dd></div>
-        <div><dt>نص النهائي</dt><dd>إعلان بيع مجاني على الموقع وقت ما تحب تبيع</dd></div>
-        <div><dt>كل الـ8</dt><dd>كارت احترافي لبايكك تنزّله استوري، وبادج «مشارك في تحدي YJ»</dd></div>
-      </dl>
+    <section class="container ch-sec" id="how">
+      <div class="sec-h"><h2>إيه هو تحدي YJ؟</h2></div>
+      <p class="ch-lead">بطولة بين موتوسيكلات الناس. كل أسبوع 8 بايكات، وكل يوم اتنين قصاد بعض والناس بتصوّت للأحسن. اللي أصواته أكتر يكمّل، لحد ما يفضل بايك واحد.</p>
+      <ol class="ch-how">
+        <li><span class="ch-n" aria-hidden="true">8</span><div><h3>ربع النهائي</h3><small data-days="0-3">أول 4 أيام</small>
+          <p>8 بايكات في 4 ماتشات. اللي أصواته أكتر في كل ماتش يطلع نص النهائي.</p>
+          <p class="ch-gift"><b>كل الـ8 بياخدوا</b> كارت احترافي للبايك ينزل استوري، وبادج «مشارك في تحدي YJ».</p></div></li>
+        <li><span class="ch-n" aria-hidden="true">4</span><div><h3>نص النهائي</h3><small data-days="4-5">يوم 5 و6</small>
+          <p>4 بايكات في ماتشين. كسبان كل ماتش يطلع النهائي.</p>
+          <p class="ch-gift"><b>الـ4 بياخدوا</b> إعلان بيع مجاني على الموقع، وقت ما صاحب البايك يحب يبيع.</p></div></li>
+        <li><span class="ch-n" aria-hidden="true">2</span><div><h3>النهائي</h3><small data-days="6-6">يوم 7</small>
+          <p>آخر بايكين، ماتش واحد.</p>
+          <p class="ch-gift"><b>التاني بياخد</b> إعلان بايكه متثبّت فوق في الموقع أسبوع.</p></div></li>
+        <li class="ch-gold"><span class="ch-n" aria-hidden="true">1</span><div><h3>بايك الأسبوع</h3><small>الكسبان في النهائي</small>
+          <p class="ch-gift"><b>الأول بياخد</b> لقب «بايك الأسبوع»، وفيديو لوحده على تيك توك YJ، وإعلان بايكه متثبّت فوق في الموقع شهر.</p></div></li>
+      </ol>
     </section>
 
     <div class="container ch-pair">
     <section class="ch-sec" id="join">
       <div class="sec-h"><h2 id="chJoinH">دخّل بايكك التحدي</h2></div>
       <p class="ch-lead">مش لازم يكون معروض للبيع. الاشتراك مجاني.</p>
-      <form class="form sp-form ch-form" id="chForm" novalidate>
-        <div class="dpk">
-          <div class="dpk-head"><span class="dpk-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><div><b>صورة البايك</b><small>صوّره كله بالنهار، وغطّي النمرة.</small></div></div>
-          <div class="dpk-list" id="chPhotoList"></div>
-          <label class="dpk-add" id="chPhotoAdd"><input type="file" accept="image/*" /><span>اختار صورة</span></label>
-        </div>
-        <div class="two">
-          <label>الموديل<input name="model" required maxlength="60" autocomplete="off" placeholder="CBR 600RR" /></label>
+      <form class="form ch-form" id="chForm" novalidate>
+        <div class="cw-top"><span id="cwN">خطوة 1 من 5</span><div class="cw-bar" aria-hidden="true"><i id="cwBar"></i></div></div>
+
+        <section class="cw-step" data-step="photo">
+          <h3 tabindex="-1">صورة بايكك</h3>
+          <p class="cw-sub">صورة واحدة بالنهار، والبايك كله باين من الجنب.</p>
+          <label class="ph-add" id="chPhotoAdd"><input type="file" accept="image/*" class="vh" aria-describedby="chErr" /><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><b>اختار صورة</b><small>من غير ناس أو وشوش في الصورة</small></label>
+          <div class="ch-prev" id="chPrev" hidden><img alt="صورة بايكك" /><label class="btn btn-ghost">غيّر الصورة<input type="file" accept="image/*" class="vh" /></label></div>
+        </section>
+
+        <section class="cw-step" data-step="plate" hidden>
+          <h3 tabindex="-1">النمرة باينة في الصورة؟</h3>
+          <p class="cw-sub">اسحب بصباعك على مكانها وهتتطمس قبل ما الصورة تترفع.</p>
+          <div class="cw-canvas"><canvas id="cwCanvas" aria-label="الصورة. اسحب على مكان النمرة"></canvas></div>
+          <button type="button" class="ch-link" id="cwUndo" hidden>رجّع آخر مربع</button>
+        </section>
+
+        <section class="cw-step" data-step="bike" hidden>
+          <h3 tabindex="-1">بايكك إيه؟</h3>
+          <label>الموديل<input name="model" maxlength="60" autocomplete="off" placeholder="CBR 600RR" /></label>
           <label>السنة <small>(اختياري)</small><input name="year" inputmode="numeric" maxlength="4" dir="ltr" placeholder="2006" /></label>
-        </div>
-        <label>اسمك <small>(الاسم الأول بس هيظهر)</small><input name="name" required maxlength="40" autocomplete="name" /></label>
-        <label>رقم الموبايل <small>(مش هيظهر لحد)</small><input name="phone" required inputmode="tel" maxlength="20" dir="ltr" autocomplete="tel" placeholder="01012345678" /></label>
-        <label>كلمة عن بايكك <small>(اختياري)</small><input name="about" maxlength="120" autocomplete="off" placeholder="مثال: معايا من 5 سنين" /></label>
-        <label class="ch-check"><input type="checkbox" name="consent" /><span>البايك بتاعي، وموافق إن صورته واسمي الأول يظهروا في التحدي وعلى صفحات YJ. <a href="/privacy" target="_blank" rel="noopener">الخصوصية</a></span></label>
-        <label class="ch-check"><input type="checkbox" name="may_sell" /><span>لو جالي عرض كويس ممكن أبيع، كلموني. <small>(اختياري)</small></span></label>
+          <label>كلمة عن بايكك <small>(اختياري)</small><input name="about" maxlength="120" autocomplete="off" placeholder="مثال: معايا من 5 سنين" /></label>
+        </section>
+
+        <section class="cw-step" data-step="sell" hidden>
+          <h3 tabindex="-1">لو جالك عرض كويس، تبيعه؟</h3>
+          <p class="cw-sub">إجابتك لينا بس، مش هتظهر في الصفحة.</p>
+          <div class="cw-opts">
+            <label><input type="radio" name="may_sell" value="yes" /><span><b>أيوه، كلموني</b><small>لو جه مشتري بسعر كويس</small></span></label>
+            <label><input type="radio" name="may_sell" value="no" /><span><b>لأ</b><small>مشترك للتحدي بس</small></span></label>
+          </div>
+        </section>
+
+        <section class="cw-step" data-step="you" hidden>
+          <h3 tabindex="-1">نكلمك إزاي؟</h3>
+          <label>اسمك <small>(الاسم الأول بس هيظهر)</small><input name="name" maxlength="40" autocomplete="name" /></label>
+          <label>رقم الموبايل <small>(مش هيظهر لحد)</small><input name="phone" type="tel" inputmode="tel" maxlength="20" dir="ltr" autocomplete="tel" placeholder="01012345678" /></label>
+          <label class="ch-check"><input type="checkbox" name="consent" /><span>البايك بتاعي، وموافق إن صورته واسمي الأول يظهروا في التحدي وعلى صفحات YJ. <a href="/privacy" target="_blank" rel="noopener">الخصوصية</a></span></label>
+        </section>
+
         <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp" />
         <p class="form-err" id="chErr" role="alert" hidden></p>
-        <button class="btn btn-primary sp-send" type="submit">ابعت بايكي</button>
+        <div class="cw-nav"><button class="btn btn-ghost" type="button" id="cwBack" hidden>رجوع</button><button class="btn btn-primary sp-send" type="submit" id="cwNext">التالي</button></div>
       </form>
       <div class="ch-done" id="chDone" tabindex="-1" hidden></div>
     </section>

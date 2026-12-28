@@ -34,7 +34,7 @@ const P = {
   recorded: "اتسجل في المبيعات",
 };
 const SITE = { live: "منشور", review: "مراجعة", hidden: "مخفي" };
-const KIND = { ad: "إعلان 200", commission: "عمولة" };
+const KIND = { ad: "إعلان 200", commission: "عمولة", challenge: "تحدي YJ" }; // التحدي: صور للتصويت، مش للبيع
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
