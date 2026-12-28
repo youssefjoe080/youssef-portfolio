@@ -144,6 +144,12 @@ async function state(fresh) {
   };
 }
 
+// البايك رقم n في الطابور (من صفر) هيلعب أنهي أسبوع؟ كل 8 أسبوع، ولو فيه أسبوع شغال أو قرعته اتعملت يبقى اللي بعده. (نفس الحسبة في challenge.js و ch-banner.js)
+function weekOf(pub, n) {
+  const D7 = 7 * 864e5, w = pub.week ? Date.parse(pub.week.starts) + D7 : 0;
+  return new Date((w > Date.parse(pub.now) ? w : Date.parse(pub.next_start)) + Math.floor(n / 8) * D7).toISOString();
+}
+
 const DUP = "بايكك متسجّل عندنا في التحدي الجاي خلاص. لو عايز تغيّر حاجة ابعتلنا على واتساب.";
 async function join(req, res) {
   if (!originOk(req)) return fail(res, 403, "الطلب لازم يتبعت من صفحة التحدي على الموقع.");
@@ -160,6 +166,7 @@ async function join(req, res) {
     const up = await getUpload(v.photo).catch(() => null);
     if (!up || up.status !== "uploaded" || !/^image\/jpe?g$/.test(String(up.content_type || ""))) return fail(res, 422, "الصورة محتاجة تترفع تاني.", { code: "photo" });
     const what = nameYear(v), first = v.name.split(" ")[0];
+    const starts = st ? weekOf(st.pub, st.pub.joined) : null, later = !!st && (!!st.pub.week || st.pub.joined >= 8);
     const props = {
       [P.title]: { title: [{ type: "text", text: { content: `${SECTION}: ${what}`.slice(0, 120) } }] },
       [P.phone]: { phone_number: v.phone },
@@ -174,9 +181,9 @@ async function join(req, res) {
     const page = await notion("/pages", "POST", { parent: { type: "data_source_id", data_source_id: ds }, properties: props }, { timeout: 15000, retries: 0 }); // من غير إعادة: علشان مفيش صف مكرر
     const ref = Number(page.properties && page.properties[P.code] && page.properties[P.code].unique_id && page.properties[P.code].unique_id.number) || 0;
     cache.at = 0;
-    const sent = await notifyOwner(page.id, `🏁 بايك جديد للتحدي #${ref}: ${what}، ${v.name}${v.may_sell ? " (ممكن يبيع لو جاله عرض كويس)" : ""}. افتح الصورة، ولو تمام غيّر «الموقع» لـ منشور. شاركوا لحد دلوقتي: ${(st ? st.pub.joined : list.length) + 1}`);
+    const sent = await notifyOwner(page.id, `🏁 بايك جديد للتحدي #${ref}: ${what}، ${v.name}${v.may_sell ? " (ممكن يبيع لو جاله عرض كويس)" : ""}. افتح الصورة، ولو تمام غيّر «الموقع» لـ منشور. ${later ? `مكانه في أسبوع ${new Date(starts).toLocaleDateString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", weekday: "long", day: "numeric", month: "long" }).replace("،", "")}. ` : ""}شاركوا لحد دلوقتي: ${(st ? st.pub.joined : list.length) + 1}`);
     console.log(`[challenge] JOIN ref=${ref} notify=${sent || "none"}`);
-    return send(res, 200, { ok: true, ref, name: first });
+    return send(res, 200, { ok: true, ref, name: first, ...(later ? { starts } : {}) });
   } catch (e) {
     console.error("[challenge] join", e.status, e.message, (e.detail && e.detail.message) || "");
     if (e.detail && /file_upload/i.test(String(e.detail.message || ""))) return fail(res, 422, "الصورة محتاجة تترفع تاني.", { code: "photo" });

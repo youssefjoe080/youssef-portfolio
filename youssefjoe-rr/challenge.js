@@ -42,21 +42,37 @@
   const pic = (e, eager) => `<img src="${esc(e.photo)}" alt="${esc(full(e))}"${eager ? "" : ' loading="lazy"'} decoding="async" />`;
   const cardBtn = (e) => `<button type="button" class="ch-link" data-card="${e.id}">كارت البايك للاستوري</button>`;
 
+  // ---------- الأماكن ----------
+  // البايك رقم n في الطابور هيلعب أنهي أسبوع؟ كل 8 أسبوع (نفس الحسبة في api/_lib/challenge.js)
+  const weekOn = () => !!S.week && Date.parse(S.week.starts) + 7 * 864e5 > now();
+  const weekOf = (n) => new Date((weekOn() ? Date.parse(S.week.starts) + 7 * 864e5 : Date.parse(S.next_start)) + Math.floor(n / 8) * 7 * 864e5).toISOString();
+  const leftN = (n) => `فاضل ${n === 1 ? "مكان واحد" : n === 2 ? "مكانين" : n + " أماكن"}`;
+  const slots = (got) => `<ol class="ch-slots">${Array.from({ length: 8 }, (_, i) => got[i]
+      ? `<li class="on"><button type="button" data-card="${got[i].id}" aria-label="كارت ${esc(full(got[i]))}">${pic(got[i], true)}<b dir="ltr">${esc(short(got[i]))}</b></button></li>`
+      : `<li><a href="#join" aria-label="مكان ${i + 1} فاضي، دخّل بايكك"><span aria-hidden="true">${i + 1}</span></a></li>`).join("")}</ol>`;
+  // الأسابيع اللي بعد اللي على الشاشة: اللي كمل، واللي لسه بيتجمع
+  function nextWeeks() {
+    const sec = $("#chNextSec"), from = weekOn() ? 0 : 8; sec.hidden = !weekOn() && S.pool.length < 8; if (sec.hidden) return (sec.innerHTML = "");
+    let h = "";
+    for (let i = from; i <= S.pool.length; i += 8) {
+      const got = S.pool.slice(i, i + 8), left = 8 - got.length;
+      h += `<div class="ch-next"><div class="sec-h"><h2>أسبوع ${dayTxt(weekOf(i))}</h2></div><p class="ch-lead">${left === 8 ? "الأماكن الـ8 لسه فاضية. احجز مكانك من دلوقتي." : left ? `${leftN(left)}.` : "الـ8 كملوا."}</p>${slots(got)}</div>`;
+    }
+    sec.innerHTML = h;
+  }
+
   // ---------- 1) لسه بنجمع ----------
   function collecting() {
     const got = S.pool.slice(0, 8), left = 8 - got.length;
-    const slots = Array.from({ length: 8 }, (_, i) => got[i]
-      ? `<li class="on"><button type="button" data-card="${got[i].id}" aria-label="كارت ${esc(full(got[i]))}">${pic(got[i], true)}<b dir="ltr">${esc(short(got[i]))}</b></button></li>`
-      : `<li><a href="#join" aria-label="مكان ${i + 1} فاضي، دخّل بايكك"><span aria-hidden="true">${i + 1}</span></a></li>`).join("");
     return `<div class="ch-box">
       <h2>${left ? "لسه بنجمع الـ8 موتوسيكلات" : "الـ8 موتوسيكلات كملوا"}</h2>
-      <p class="ch-lead">${left ? (left === 8 ? "الأماكن الـ8 لسه فاضية. ابعت بايكك وخد مكانك." : `فاضل ${left === 1 ? "مكان واحد" : left === 2 ? "مكانين" : left + " أماكن"}.`) : "بنجهّز القرعة. لسه تقدر تشترك، وبايكك يدخل الأسبوع اللي بعده."}</p>
+      <p class="ch-lead">${left ? (left === 8 ? "الأماكن الـ8 لسه فاضية. ابعت بايكك وخد مكانك." : `${leftN(left)}.`) : `بنجهّز القرعة بينهم. التسجيل لسه مفتوح لأسبوع ${dayTxt(weekOf(S.pool.length))}.`}</p>
       <dl class="ch-facts">
         <div><dt>شاركوا لحد دلوقتي</dt><dd>${S.joined ? bikesN(S.joined) : "لسه محدش"}</dd></div>
         <div><dt>أول ماتش</dt><dd>${dayTxt(S.next_start)}<small>الساعة ${hourTxt(S.next_start)}</small></dd></div>
       </dl>
-      <ol class="ch-slots">${slots}</ol>
-      <a class="btn btn-primary ch-go" href="#join">دخّل بايكك التحدي</a>
+      ${slots(got)}
+      <a class="btn btn-primary ch-go" href="#join">${left ? "دخّل بايكك التحدي" : `احجز مكانك في أسبوع ${dayTxt(weekOf(S.pool.length))}`}</a>
     </div>`;
   }
 
@@ -130,8 +146,8 @@
     else if (soon) h = upcoming();
     else { if (S.champ && over) h = champion(S.champ); h += collecting(); }
     board.innerHTML = h;
-    $("#chJoinH").textContent = S.week && !over ? "دخّل بايكك الأسبوع الجاي" : "دخّل بايكك التحدي";
-    days(); table(); tick();
+    $("#chJoinH").textContent = weekOn() || S.pool.length >= 8 ? `دخّل بايكك أسبوع ${dayTxt(weekOf(S.pool.length))}` : "دخّل بايكك التحدي";
+    days(); table(); nextWeeks(); tick();
   }
 
   // العدّ التنازلي. لما يوصل صفر بنجيب الحالة من جديد
@@ -383,7 +399,7 @@
       form.hidden = true; $("#join .ch-lead").hidden = true;
       const done = $("#chDone"), what = `${body.model}${body.year && !body.model.includes(body.year) ? " " + body.year : ""}`;
       done.innerHTML = `<img src="${shotUrl}" alt="صورة بايكك" /><div><h3>بايكك وصل يا ${esc(j.name || body.name.split(" ")[0])}</h3><p><bdi dir="ltr">${esc(what)}</bdi>${j.ref ? ` · كود <b dir="ltr">#${Number(j.ref)}</b>` : ""}</p></div>
-        <ol><li>هنراجع الصورة ونوافق على البايك.</li><li>هيظهر في الصفحة دي، وتقدر تنزّل الكارت بتاعه استوري.</li><li>لما الـ8 يكملوا بنعمل القرعة، والماتشات تبدأ.</li></ol>`;
+        <ol><li>هنراجع الصورة ونوافق على البايك.</li><li>هيظهر في الصفحة دي، وتقدر تنزّل الكارت بتاعه استوري.</li><li>${j.starts ? `مكانك في أسبوع ${dayTxt(j.starts)}، والقرعة قبله.` : "لما الـ8 يكملوا بنعمل القرعة، والماتشات تبدأ."}</li></ol>`;
       done.hidden = false; scrollTo({ top: $("#join").getBoundingClientRect().top + scrollY - 84, behavior: "smooth" }); done.focus({ preventScroll: true });
       if (S) { S.joined++; render(); }
     } catch (x) { console.warn("[challenge] join", x); showErr("حصلت مشكلة. اتأكد من النت وجرّب تاني."); }
