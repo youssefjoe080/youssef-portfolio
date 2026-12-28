@@ -119,7 +119,12 @@ function cupStarts(t0, n) {
   }
   return out;
 }
-const freeStarts = (s) => cupStarts(Math.max(Date.parse(s.now) + 1, s.busy ? Date.parse(s.busy) : 0), Math.floor(Math.max(s.pool.length, Number(s.joined) || 0) / 8) + 3);
+const freeFrom = (s) => Math.max(Date.parse(s.now) + 1, s.busy ? Date.parse(s.busy) : 0);
+// التسجيل مفتوح لحد التحدي ده بس. لما الـ8 بتوعه يكملوا بيقفل لوحده، ولو حد خرج مكانه بيفتح. فاضي "" = مفتوح على طول
+const LAST_CUP = "CH_LAST_CUP" in process.env ? process.env.CH_LAST_CUP : "2027-01-08";
+const roomFor = (s, n) => Math.max(0, cupStarts(freeFrom(s), 12).filter((t) => t.slice(0, 10) <= LAST_CUP).length * 8 - n); // فاضل كام مكان قبل ما يقفل
+let shut = false; // آخر حالة عرفناها، لو Supabase وقع
+const freeStarts = (s) => cupStarts(freeFrom(s), Math.floor(Math.max(s.pool.length, Number(s.joined) || 0) / 8) + 3);
 
 // الدور بترتيب التسجيل (رقم الصف في نوشن)، وبايكات الموقع اللي بيضيفها الأدمن في الآخر
 const turn = (e) => (e.code ? 1e7 : 0) + Number(e.ref);
@@ -160,10 +165,11 @@ async function state(fresh) {
   }
   const last = voting && s.champ && !(s.week && (s.week.matches || []).some((m) => m.slot === 7 && m.winner)) ? await lastFinal(s.champ).catch((e) => { console.warn("[challenge] last final", e.message); return null; }) : null;
   const wait = (list || []).filter((e) => e.site === SITE.review), pend = wait.length, starts = freeStarts({ ...s, joined: (Number(s.joined) || 0) + pend });
+  const room = LAST_CUP ? roomFor(s, s.pool.length + pend) : null; shut = room === 0;
   return {
     list: list || [],
     pub: {
-      ok: true, configured: true, voting, now: s.now, next_start: starts[0], starts, joined: (Number(s.joined) || 0) + pend,
+      ok: true, configured: true, voting, now: s.now, next_start: starts[0], starts, joined: (Number(s.joined) || 0) + pend, ...(room === null ? {} : { room }),
       pool: s.pool.map(pubEntry), queue: [...s.pool, ...wait.map((e) => ({ ref: e.ref, wait: true }))].sort((a, b) => turn(a) - turn(b)).map((e) => (e.wait ? { wait: true } : pubEntry(e))), // queue: الدور كله، واللي مستني موافقة مكانه محجوز من غير أي بيانات
       champ: s.champ ? pubEntry(s.champ) : null, ...(last ? { last } : {}),
       week: s.week ? { id: Number(s.week.id), starts: s.week.starts, matches: s.week.matches || [], entries: (s.week.entries || []).map(pubEntry) } : null,
@@ -173,6 +179,7 @@ async function state(fresh) {
 }
 
 const DUP = "بايكك متسجّل عندنا في التحدي الجاي خلاص. لو عايز تغيّر حاجة ابعتلنا على واتساب.";
+const SHUT = "التسجيل وقف دلوقتي، الأماكن كلها اتملت. تابعنا على تيك توك علشان تعرف أول ما نفتح تاني.";
 async function join(req, res) {
   if (!originOk(req)) return fail(res, 403, "الطلب لازم يتبعت من صفحة التحدي على الموقع.");
   const b = readBody(req);
@@ -185,6 +192,7 @@ async function join(req, res) {
     // الرقم ده عنده بايك مستني موافقة، أو متوافق عليه ولسه مالعبش؟
     const st = await state(true).catch(() => null), list = st ? st.list : await rows(), waiting = st && new Set(st.pub.pool.map((e) => e.ref)); // Supabase واقع؟ الاشتراك شغال برضه
     if (list.some((e) => e.phone === v.phone && (e.site === SITE.review || (e.site === SITE.live && (!waiting || waiting.has(e.ref)))))) return fail(res, 409, DUP, { code: "dup" });
+    const room = st ? st.pub.room : shut ? 0 : undefined; if (room === 0) return fail(res, 409, SHUT, { code: "shut" });
     const up = await getUpload(v.photo).catch(() => null);
     if (!up || up.status !== "uploaded" || !/^image\/jpe?g$/.test(String(up.content_type || ""))) return fail(res, 422, "الصورة محتاجة تترفع تاني.", { code: "photo" });
     const what = nameYear(v), first = v.name.split(" ")[0];
@@ -203,9 +211,9 @@ async function join(req, res) {
     const page = await notion("/pages", "POST", { parent: { type: "data_source_id", data_source_id: ds }, properties: props }, { timeout: 15000, retries: 0 }); // من غير إعادة: علشان مفيش صف مكرر
     const ref = Number(page.properties && page.properties[P.code] && page.properties[P.code].unique_id && page.properties[P.code].unique_id.number) || 0;
     cache.at = 0;
-    const sent = await notifyOwner(page.id, `🏁 بايك جديد للتحدي #${ref}: ${what}، ${v.name}${v.may_sell ? " (ممكن يبيع لو جاله عرض كويس)" : ""}. افتح الصورة، ولو تمام غيّر «الموقع» لـ منشور. ${later ? `مكانه في تحدي ${new Date(starts).toLocaleDateString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", weekday: "long", day: "numeric", month: "long" }).replace("،", "")}. ` : ""}شاركوا لحد دلوقتي: ${(st ? st.pub.joined : list.length) + 1}`);
+    const sent = await notifyOwner(page.id, `🏁 بايك جديد للتحدي #${ref}: ${what}، ${v.name}${v.may_sell ? " (ممكن يبيع لو جاله عرض كويس)" : ""}. افتح الصورة، ولو تمام غيّر «الموقع» لـ منشور. ${later ? `مكانه في تحدي ${new Date(starts).toLocaleDateString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", weekday: "long", day: "numeric", month: "long" }).replace("،", "")}. ` : ""}شاركوا لحد دلوقتي: ${(st ? st.pub.joined : list.length) + 1}${room === 1 ? ". 🔒 ده كان آخر مكان، والتسجيل قفل لوحده" : ""}`);
     console.log(`[challenge] JOIN ref=${ref} notify=${sent || "none"}`);
-    return send(res, 200, { ok: true, ref, name: first, ...(later ? { starts } : {}) });
+    return send(res, 200, { ok: true, ref, name: first, ...(later ? { starts } : {}), ...(room === undefined ? {} : { room: room - 1 }) });
   } catch (e) {
     console.error("[challenge] join", e.status, e.message, (e.detail && e.detail.message) || "");
     if (e.detail && /file_upload/i.test(String(e.detail.message || ""))) return fail(res, 422, "الصورة محتاجة تترفع تاني.", { code: "photo" });

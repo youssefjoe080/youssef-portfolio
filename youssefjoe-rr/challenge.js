@@ -52,9 +52,11 @@
   const cupOn = () => !!S.week && Date.parse(S.week.matches[6].ends) > now();
   const cupOf = (n) => dayTxt((S.starts || [])[Math.floor(n / 8)] || S.next_start);
   const leftN = (n) => `فاضل ${n === 1 ? "مكان واحد" : n === 2 ? "مكانين" : n + " أماكن"}`;
+  // التسجيل بيقفل لوحده لما آخر تحدي مفتوح يتملي (S.room من السيرفر: فاضل كام مكان. مش موجود = مفتوح على طول)
+  const shut = () => S.room === 0, lastRoom = () => S.room > 0 && S.room <= 8;
   const slots = (got) => `<ol class="ch-slots">${Array.from({ length: 8 }, (_, i) => got[i] && got[i].wait ? `<li class="held"><span>محجوز</span></li>` : got[i]
       ? `<li class="on"><button type="button" data-card="${got[i].id}" aria-label="كارت ${esc(full(got[i]))}">${pic(got[i], true)}<b dir="ltr">${esc(short(got[i]))}</b></button></li>`
-      : `<li><a href="#join" aria-label="مكان ${i + 1} فاضي، دخّل بايكك"><span aria-hidden="true">${i + 1}</span></a></li>`).join("")}</ol>`;
+      : shut() ? `<li class="off"><span aria-hidden="true">${i + 1}</span></li>` : `<li><a href="#join" aria-label="مكان ${i + 1} فاضي، دخّل بايكك"><span aria-hidden="true">${i + 1}</span></a></li>`).join("")}</ol>`;
   // التحديات اللي بعد اللي على الشاشة: اللي قرعته اتعملت، واللي كمل، واللي لسه بيتجمع
   function nextCups() {
     const sec = $("#chNextSec"), box = (day, note, got) => `<div class="ch-next"><div class="sec-h"><h2>تحدي ${day}</h2></div><p class="ch-lead">${note}</p>${slots(got)}</div>`;
@@ -62,7 +64,8 @@
     const q = line(), n = q.length;
     if (cupOn() || n >= 8) for (let i = cupOn() ? 0 : 8; i <= n; i += 8) {
       const got = q.slice(i, i + 8), left = 8 - got.length;
-      h += box(cupOf(i), left === 8 ? "الأماكن الـ8 لسه فاضية. احجز مكانك من دلوقتي." : left ? `${leftN(left)}.` : `اتملى. اللي يسجّل دلوقتي يلعب ${cupOf(n)}.`, got)
+      if (shut()) { if (got.length) h += box(cupOf(i), left ? "مكانهم محفوظ. الباقي بيدخل لما التسجيل يفتح تاني." : "اتملى.", got); continue; }
+      h += box(cupOf(i), left === 8 ? "الأماكن الـ8 لسه فاضية. احجز مكانك من دلوقتي." : left ? `${leftN(left)}${left === S.room ? "، وبعدهم التسجيل بيقف" : ""}.` : `اتملى. اللي يسجّل دلوقتي يلعب ${cupOf(n)}.`, got)
         + (left && cupOn() ? `<a class="btn btn-primary ch-go" href="#join">احجز مكانك في تحدي ${cupOf(i)}</a>` : ""); // قبل القرعة الزرار موجود فوق
     }
     put(sec, h); sec.hidden = !h;
@@ -70,16 +73,17 @@
 
   // ---------- 1) لسه بنجمع ----------
   function collecting() {
+    if (shut() && line().length < 8) return `<div class="ch-box"><h2>التسجيل وقف دلوقتي</h2><p class="ch-lead">التحدي الجاي هيتعلن هنا وعلى تيك توك YJ.</p>${line().length ? slots(line()) : ""}</div>`;
     const n = line().length, got = line().slice(0, 8), left = 8 - got.length, held = got.some((e) => e.wait);
     return `<div class="ch-box">
       <h2>${left ? "لسه بنجمع الـ8 موتوسيكلات" : held ? "الأماكن الـ8 اتحجزت" : "الـ8 موتوسيكلات كملوا"}</h2>
-      <p class="ch-lead">${left ? (left === 8 ? "الأماكن الـ8 لسه فاضية. ابعت بايكك وخد مكانك." : `${leftN(left)}.`) : `القرعة بينهم قبل أول ماتش${Date.parse(S.next_start) - now() > 864e5 ? " بيوم" : ""}. التسجيل لسه مفتوح لتحدي ${cupOf(n)}.`}</p>
+      <p class="ch-lead">${left ? (left === 8 ? "الأماكن الـ8 لسه فاضية. ابعت بايكك وخد مكانك." : `${leftN(left)}${left === S.room ? "، وبعدهم التسجيل بيقف" : ""}.`) : `القرعة بينهم قبل أول ماتش${Date.parse(S.next_start) - now() > 864e5 ? " بيوم" : ""}. ${shut() ? "التسجيل وقف، والأماكن كلها اتملت." : lastRoom() ? `${leftN(S.room)} في تحدي ${cupOf(n)}، وبعدهم التسجيل بيقف.` : `التسجيل لسه مفتوح لتحدي ${cupOf(n)}.`}`}</p>
       <dl class="ch-facts">
         <div><dt>شاركوا لحد دلوقتي</dt><dd>${S.joined ? bikesN(S.joined) : "لسه محدش"}</dd></div>
         <div><dt>التحدي يبدأ</dt><dd>${dayTxt(S.next_start)}<small>الساعة ${hourTxt(S.next_start)}</small></dd></div>
       </dl>
       ${slots(got)}
-      <a class="btn btn-primary ch-go" href="#join">${left ? "دخّل بايكك التحدي" : `احجز مكانك في تحدي ${cupOf(n)}`}</a>
+      ${shut() ? "" : `<a class="btn btn-primary ch-go" href="#join">${left ? "دخّل بايكك التحدي" : `احجز مكانك في تحدي ${cupOf(n)}`}</a>`}
     </div>`;
   }
 
@@ -155,7 +159,8 @@
   function render() {
     const ms = liveNow(), soon = S.week && Date.parse(S.week.starts) > now(), champ = S.champ ? champion(S.champ) : "";
     put(board, ms.length ? live(ms) + champ : soon ? upcoming() + champ : champ + collecting());
-    $("#chJoinH").textContent = cupOn() || line().length >= 8 ? `دخّل بايكك تحدي ${cupOf(line().length)}` : "دخّل بايكك التحدي";
+    const off = shut() && !sent; $("#chShut").hidden = !off; if (!sent) form.hidden = $("#join > .ch-lead").hidden = off;
+    $("#chJoinH").textContent = off ? "التسجيل وقف دلوقتي" : sent ? "بايكك في التحدي" : cupOn() || line().length >= 8 ? `دخّل بايكك تحدي ${cupOf(line().length)}` : "دخّل بايكك التحدي";
     days(); table(); nextCups(); tick();
   }
 
@@ -312,7 +317,7 @@
   // ---------- الاشتراك: خطوة خطوة زي فورم البيع ----------
   const form = $("#chForm"), err = $("#chErr"), next = $("#cwNext"), prevB = $("#cwBack"), cv = $("#cwCanvas"), cx = cv.getContext("2d");
   const steps = [...form.querySelectorAll(".cw-step")], F = form.elements, IDX = (n) => steps.findIndex((x) => x.dataset.step === n);
-  let at = 0, busy = false, pic0 = null, boxes = [], drag = null, shotUrl = "", up = null; // pic0: الصورة على canvas. up: { p: وعد الرفع, at }
+  let at = 0, busy = false, sent = false, pic0 = null, boxes = [], drag = null, shotUrl = "", up = null; // pic0: الصورة على canvas. up: { p: وعد الرفع, at }
   const showErr = (t, el) => { err.textContent = t; err.hidden = false; if (el && el.focus) el.focus(); err.scrollIntoView({ block: "nearest" }); };
   function go(i, focus = true) {
     at = i; err.hidden = true; steps.forEach((x, k) => { x.hidden = k !== i; });
@@ -406,13 +411,14 @@
         next.textContent = "بنبعت بايكك…"; j = await post("/api/mech?op=ch-join", body);
         if (j.code !== "photo") break; up = null; // الصورة محتاجة تترفع تاني
       }
+      if (j && j.code === "shut" && S) { S.room = 0; render(); return $("#join").scrollIntoView({ block: "center" }); }
       if (!j || !j.ok) return showErr((j && j.error) || "حصلت مشكلة. جرّب تاني.");
-      form.hidden = true; $("#join .ch-lead").hidden = true;
+      sent = true; form.hidden = true; $("#join > .ch-lead").hidden = true;
       const done = $("#chDone"), what = `${body.model}${body.year && !body.model.includes(body.year) ? " " + body.year : ""}`;
       done.innerHTML = `<img src="${shotUrl}" alt="صورة بايكك" /><div><h3>بايكك وصل يا ${esc(j.name || body.name.split(" ")[0])}</h3><p><bdi dir="ltr">${esc(what)}</bdi>${j.ref ? ` · كود <b dir="ltr">#${Number(j.ref)}</b>` : ""}</p></div>
         <ol><li>هنراجع الصورة ونوافق على البايك.</li><li>هيظهر في الصفحة دي، وتقدر تنزّل الكارت بتاعه استوري.</li><li>${j.starts ? `مكانك في تحدي ${dayTxt(j.starts)}، والقرعة قبله بيوم.` : "لما الـ8 يكملوا بنعمل القرعة، والماتشات تبدأ."}</li></ol>`;
       done.hidden = false; scrollTo({ top: $("#join").getBoundingClientRect().top + scrollY - 84, behavior: "smooth" }); done.focus({ preventScroll: true });
-      if (S) { S.joined++; if (S.queue) S.queue.push({ wait: true }); render(); }
+      if (S) { S.joined++; if (S.queue) S.queue.push({ wait: true }); if (j.room >= 0) S.room = j.room; render(); }
     } catch (x) { console.warn("[challenge] join", x); showErr("حصلت مشكلة. اتأكد من النت وجرّب تاني."); }
     finally { busy = false; next.disabled = false; label(); }
   };

@@ -11,11 +11,12 @@
     var name = function (id) { return (w.entries.find(function (e) { return e.id === id; }) || {}).model.replace(/\s*\([^)]*\)/g, "").replace(/^(honda|yamaha|suzuki|kawasaki|bmw|ktm|benelli|ducati|triumph|harley[- ]davidson|aprilia|sym|bajaj|tvs)\s+(?=\S)/i, ""); };
     var day = new Date(w && Date.parse(w.starts) > now ? w.starts : s.next_start).toLocaleDateString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", weekday: "long", day: "numeric", month: "long" }).replace("،", "");
     var soon = w && Date.parse(w.starts) > now;
-    var n = (s.queue || s.pool).length, full = !m && (soon || n >= 8); // اتملى؟ التسجيل للتحدي اللي بعده (الدور والمواعيد من السيرفر)
+    var n = (s.queue || s.pool).length, full = !m && (soon || n >= 8), shut = s.room === 0; // اتملى؟ التسجيل للتحدي اللي بعده (الدور والمواعيد من السيرفر)
     var next = function (o) { o.timeZone = "Africa/Cairo"; return new Date((s.starts || [])[Math.floor(n / 8)] || s.next_start).toLocaleDateString("ar-EG-u-nu-latn", o).replace("،", ""); };
     if (P) return poster(s, m, soon, name);
     var b = document.createElement("b"), t = document.createElement("small"), a = document.createElement("a"), txt = document.createElement("span");
     if (m) { b.innerHTML = "<bdi></bdi> ضد <bdi></bdi>"; b.children[0].textContent = name(m.a); b.children[1].textContent = name(m.b); t.textContent = "تحدي النهارده. صوّت للأحسن"; }
+    else if (shut) { b.textContent = full ? "تحدي YJ يبدأ " + day : "تحدي YJ"; t.textContent = full ? "8 بايكات، واحد بس يكسب. شوف مين هيلعب" : "شوف الماتشات والبطل"; }
     else if (soon) { b.textContent = "تحدي YJ يبدأ " + day; t.textContent = "التسجيل مفتوح لتحدي " + next({ weekday: "long", day: "numeric", month: "long" }); }
     else if (full) { b.textContent = "احجز مكانك في تحدي YJ"; t.textContent = "التسجيل مفتوح لتحدي " + next({ weekday: "long", day: "numeric", month: "long" }); }
     else { b.textContent = "دخّل بايكك تحدي YJ"; t.textContent = "لسه بنجمع الـ8. أول ماتش " + day; }
@@ -37,6 +38,7 @@
       var at0 = soon ? w.starts : s.next_start, left = 8 - n;
       when.textContent = "أول ماتش " + day;
       var h = hour(at0).trim() + ". ";
+      if (shut) { if (!full) when.textContent = "التسجيل وقف دلوقتي"; sub.textContent = full ? h + "شوف مين هيلعب" : "التحدي الجاي قريب"; return cta("شوف التحدي", "/challenge"); }
       if (full) { sub.textContent = "اتملى. احجز لـ" + next({ day: "numeric", month: "long" }); return cta("احجز مكانك", "/challenge#join"); }
       sub.textContent = h + (left === 1 ? "فاضل مكان واحد" : left === 2 ? "فاضل مكانين" : "فاضل " + left + " أماكن");
     }

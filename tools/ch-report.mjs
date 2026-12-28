@@ -40,6 +40,7 @@ export function build(s) {
   // الطابور: كل 8 تحدي
   const q = s.queue || s.pool, Q = [];
   for (let i = 0; i < q.length; i += 8) { const g = q.slice(i, i + 8), wait = g.filter((e) => e.wait).length, L = (f) => `تحدي ${d((s.starts || [])[i / 8] || s.next_start)}، ${g.length} من 8${wait ? ` (${wait} مستني موافقتك)` : ""}: ${g.filter((e) => !e.wait).map(f).join("، ") || "لسه محدش اتوافق عليه"}`; Q.push([L(link), L(txt)]); }
+  if ("room" in s) { const t = s.room ? `التسجيل مفتوح، فاضل ${s.room === 1 ? "مكان واحد" : s.room === 2 ? "مكانين" : s.room < 11 ? `${s.room} أماكن` : `${s.room} مكان`} ويقفل لوحده` : "التسجيل قفل، الأماكن كلها اتملت"; Q.push([t, t]); }
   add("الدور", Q.map((x) => x[0]), Q.map((x) => x[1]));
   const todo = [];
   if (on.length) todo.push(`دخّل أصوات الواتساب قبل ${d(on[0].ends)} الساعة 9 بالليل من صفحة إدارة التحدي`);
