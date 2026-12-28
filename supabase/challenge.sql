@@ -1,4 +1,6 @@
--- «تحدي YJ» (/challenge): 8 بايكات، 7 ماتشات، كل ماتش 24 ساعة، والناس بتصوّت.
+-- «تحدي YJ» (/challenge): 8 بايكات في 3 أيام، والناس بتصوّت.
+--   يوم 1: ربع النهائي (4 ماتشات مع بعض). يوم 2: نص النهائي (ماتشين مع بعض). يوم 3: النهائي. كل ماتش 24 ساعة.
+--   المواعيد (كل جمعة وكل تلات 9 بالليل) والقرعة اللي بتتعمل لوحدها: في السيرفر (api/_lib/challenge.js).
 -- شغّله مرة واحدة من Supabase → SQL Editor → New query → Run (من غير ترجمة الصفحة). آمن يتشغل أكتر من مرة، ومش بيمسح حاجة.
 --
 -- بيانات المشتركين (الاسم والرقم والصورة) في نوشن. هنا بس اللي بيظهر للناس، والجدول، والأصوات.
@@ -27,6 +29,7 @@ create table if not exists public.challenge_entries (
 );
 create index if not exists challenge_entries_status_idx on public.challenge_entries (status, created_at);
 
+-- كل صف = تحدي واحد (3 أيام)
 create table if not exists public.challenge_weeks (
   id         bigint generated always as identity primary key,
   starts_at  timestamptz not null unique,
@@ -115,29 +118,19 @@ end;
 $$;
 
 -- ===== 3) اللي الصفحة بتعرضه (من غير أي رقم موبايل) =====
--- أول ماتش: الجمعة الجاية 9 بالليل بتوقيت القاهرة (لحد ما يوسف يعمل القرعة)
-create or replace function public.challenge_next_start()
-returns timestamptz
-language sql stable security definer set search_path = ''
-as $$
-  select min(t) from (
-    select ((d::date + time '21:00') at time zone 'Africa/Cairo') as t
-      from generate_series((now() at time zone 'Africa/Cairo')::date, (now() at time zone 'Africa/Cairo')::date + 8, interval '1 day') d
-     where extract(isodow from d) = 5) x
-   where t > now();
-$$;
-
 create or replace function public.challenge_state()
 returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
-declare wk public.challenge_weeks%rowtype; ms jsonb; es jsonb; pool jsonb; champ jsonb; joined int;
+declare wk public.challenge_weeks%rowtype; ms jsonb; es jsonb; pool jsonb; champ jsonb; nxt jsonb; joined int;
 begin
   perform public.challenge_advance();
-  -- الأسبوع الشغال أو الجاي، ولو مفيش: آخر أسبوع خلص (لحد أسبوع بعده، علشان الجدول والكسبان يبانوا)
-  select * into wk from public.challenge_weeks where starts_at + interval '7 days' > now() order by starts_at limit 1;
+  -- التحدي الشغال أو الجاي، ولو مفيش: آخر تحدي خلص (لحد أسبوع بعده، علشان الجدول والكسبان يبانوا)
+  select w.* into wk from public.challenge_weeks w join public.challenge_matches f on f.week_id = w.id and f.slot = 7
+   where f.ends_at > now() order by w.starts_at limit 1;
   if wk.id is null then
-    select * into wk from public.challenge_weeks where starts_at + interval '14 days' > now() order by starts_at desc limit 1;
+    select w.* into wk from public.challenge_weeks w join public.challenge_matches f on f.week_id = w.id and f.slot = 7
+     where f.ends_at > now() - interval '7 days' order by w.starts_at desc limit 1;
   end if;
   if wk.id is not null then
     select jsonb_agg(jsonb_build_object('id', m.id, 'slot', m.slot, 'a', m.a_id, 'b', m.b_id, 'starts', m.starts_at, 'ends', m.ends_at, 'winner', m.winner_id,
@@ -149,19 +142,26 @@ begin
       into es from public.challenge_entries e
       join public.challenge_matches m on m.week_id = wk.id and m.slot <= 4 and e.id in (m.a_id, m.b_id);
   end if;
-  -- اللي اتقبلوا ولسه مالعبوش (للأسبوع الجاي)
+  -- التحديات اللي بعده وقرعتها اتعملت
+  select jsonb_agg(jsonb_build_object('id', w.id, 'starts', w.starts_at, 'entries',
+           (select jsonb_agg(jsonb_build_object('id', e.id, 'name', e.name, 'model', e.model, 'year', e.year, 'about', e.about,
+                     'ref', e.ref, 'photo', e.photo_url, 'code', e.bike_code, 'out', e.status = 'removed') order by m.slot, e.id <> m.a_id)
+              from public.challenge_matches m join public.challenge_entries e on e.id in (m.a_id, m.b_id) where m.week_id = w.id and m.slot <= 4)) order by w.starts_at)
+    into nxt from public.challenge_weeks w where w.starts_at > now() and w.id <> wk.id;
+  -- اللي اتقبلوا ولسه مالعبوش (للتحدي الجاي)، بترتيب دخولهم
   select jsonb_agg(jsonb_build_object('id', e.id, 'name', e.name, 'model', e.model, 'year', e.year, 'about', e.about,
-           'ref', e.ref, 'photo', e.photo_url, 'code', e.bike_code) order by e.created_at)
+           'ref', e.ref, 'photo', e.photo_url, 'code', e.bike_code) order by e.created_at, e.id)
     into pool from public.challenge_entries e
    where e.status = 'approved' and not exists (select 1 from public.challenge_matches m where e.id in (m.a_id, m.b_id));
-  -- آخر «بايك الأسبوع»
+  -- آخر بطل
   select jsonb_build_object('id', e.id, 'name', e.name, 'model', e.model, 'year', e.year, 'ref', e.ref,
            'photo', e.photo_url, 'code', e.bike_code, 'since', m.ends_at)
     into champ from public.challenge_matches m join public.challenge_entries e on e.id = m.winner_id
    where m.slot = 7 and e.status = 'approved' order by m.ends_at desc limit 1;
   select count(*) into joined from public.challenge_entries e
    where e.status = 'approved' and not exists (select 1 from public.challenge_matches m where e.id in (m.a_id, m.b_id));
-  return jsonb_build_object('now', now(), 'next_start', public.challenge_next_start(), 'joined', joined, 'champ', champ, 'pool', coalesce(pool, '[]'::jsonb),
+  return jsonb_build_object('now', now(), 'joined', joined, 'champ', champ, 'pool', coalesce(pool, '[]'::jsonb), 'next', coalesce(nxt, '[]'::jsonb),
+    'busy', (select max(ends_at) from public.challenge_matches), -- المواعيد الفاضية بتبدأ من هنا
     'week', case when wk.id is null then null else jsonb_build_object('id', wk.id, 'starts', wk.starts_at, 'matches', ms, 'entries', es) end);
 end;
 $$;
@@ -227,12 +227,12 @@ as $$
 $$;
 
 -- ===== 5) الأدمن (السيرفر بس) =====
--- القرعة: 8 بايكات متوافق عليهم بترتيب عشوائي + جدول الـ7 ماتشات
+-- القرعة: 8 بايكات متوافق عليهم بترتيب عشوائي + جدول الـ7 ماتشات في 3 أيام (بتوقيت القاهرة، علشان التوقيت الصيفي)
 create or replace function public.challenge_draw(p_start timestamptz, p_entries bigint[])
 returns bigint
 language plpgsql security definer set search_path = ''
 as $$
-declare wid bigint; ids bigint[]; i int;
+declare wid bigint; ids bigint[]; i int; d int; days timestamptz[];
 begin
   perform pg_advisory_xact_lock(778001);
   if p_start is null or p_start <= now() then raise exception 'start_in_past'; end if;
@@ -240,18 +240,21 @@ begin
    where e.id = any (p_entries) and e.status = 'approved'
      and not exists (select 1 from public.challenge_matches m where e.id in (m.a_id, m.b_id));
   if coalesce(cardinality(ids), 0) <> 8 or cardinality(p_entries) <> 8 then raise exception 'need_eight'; end if;
-  if exists (select 1 from public.challenge_weeks w where w.starts_at < p_start + interval '7 days' and p_start < w.starts_at + interval '7 days') then raise exception 'week_overlap'; end if;
+  select array_agg(((p_start at time zone 'Africa/Cairo') + n * interval '1 day') at time zone 'Africa/Cairo' order by n) into days from generate_series(0, 3) n;
+  if exists (select 1 from public.challenge_weeks w join public.challenge_matches f on f.week_id = w.id and f.slot = 7
+              where w.starts_at < days[4] and p_start < f.ends_at) then raise exception 'week_overlap'; end if;
   insert into public.challenge_weeks (starts_at) values (p_start) returning id into wid;
   for i in 1..7 loop
+    d := case when i <= 4 then 1 when i <= 6 then 2 else 3 end;
     insert into public.challenge_matches (week_id, slot, a_id, b_id, starts_at, ends_at)
     values (wid, i, case when i <= 4 then ids[2 * i - 1] end, case when i <= 4 then ids[2 * i] end,
-            p_start + (i - 1) * interval '24 hours', p_start + i * interval '24 hours');
+            days[d], days[d + 1]);
   end loop;
   return wid;
 end;
 $$;
 
--- إلغاء القرعة قبل ما الأسبوع يبدأ بس (البايكات بترجع للقايمة)
+-- إلغاء القرعة قبل ما التحدي يبدأ بس (البايكات بترجع للقايمة)
 create or replace function public.challenge_undraw(p_week bigint)
 returns void
 language plpgsql security definer set search_path = ''
@@ -278,7 +281,7 @@ begin
 end;
 $$;
 
-revoke execute on function public.challenge_winner(bigint), public.challenge_advance(), public.challenge_next_start(), public.challenge_state(), public.challenge_sync(jsonb),
+revoke execute on function public.challenge_winner(bigint), public.challenge_advance(), public.challenge_state(), public.challenge_sync(jsonb),
   public.challenge_vote(bigint, bigint), public.challenge_my_votes(), public.challenge_draw(timestamptz, bigint[]),
   public.challenge_undraw(bigint), public.challenge_wa_vote(bigint, bigint, text) from public, anon, authenticated;
 grant execute on function public.challenge_state(), public.challenge_sync(jsonb), public.challenge_draw(timestamptz, bigint[]), public.challenge_undraw(bigint),

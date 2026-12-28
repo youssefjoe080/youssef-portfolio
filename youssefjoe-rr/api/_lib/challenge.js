@@ -106,18 +106,20 @@ async function rows(fresh) {
   return cache.wait;
 }
 
-// أول ماتش: الجمعة الجاية 9 بالليل بتوقيت القاهرة (نفس challenge_next_start في SQL)
-function nextStart(now = Date.now()) {
-  const wall = (t) => Date.parse(new Date(t).toLocaleString("sv-SE", { timeZone: "Africa/Cairo" }).replace(" ", "T") + "Z");
-  for (let i = 0; i < 9; i++) {
-    const w = new Date(wall(now) + i * 864e5);
-    if (w.getUTCDay() !== 5) continue;
+// المواعيد: تحدي كل جمعة وكل تلات، 9 بالليل بتوقيت القاهرة. التحدي 3 أيام، فالجمعة بيخلص الاتنين والتلات بيخلص الجمعة
+const DAY = 864e5, LAUNCH = Date.parse("2027-01-01T19:00:00Z"), CUP_DAYS = [2, 5];
+function cupStarts(from, n) {
+  const wall = (t) => Date.parse(new Date(t).toLocaleString("sv-SE", { timeZone: "Africa/Cairo" }).replace(" ", "T") + "Z"), t0 = Math.max(from, LAUNCH), out = [];
+  for (let i = 0; out.length < n; i++) {
+    const w = new Date(wall(t0) + i * DAY);
+    if (!CUP_DAYS.includes(w.getUTCDay())) continue;
     const want = Date.UTC(w.getUTCFullYear(), w.getUTCMonth(), w.getUTCDate(), 21);
     let t = want; for (let k = 0; k < 2; k++) t -= wall(t) - want;
-    if (t > now) return new Date(t).toISOString();
+    if (t >= t0) out.push(new Date(t).toISOString());
   }
-  return null;
+  return out;
 }
+const freeStarts = (s) => cupStarts(Math.max(Date.parse(s.now) + 1, s.busy ? Date.parse(s.busy) : 0), Math.floor(Math.max(s.pool.length, Number(s.joined) || 0) / 8) + 3);
 
 const pubEntry = (e) => ({ id: Number(e.id), ref: Number(e.ref), name: e.code ? "" : e.name, model: e.model, year: e.year || null, about: e.about || "", photo: e.photo, code: e.code || null, ...(e.out ? { out: true } : {}) });
 // كل حاجة سوا: نوشن (مين اشترك واتوافق عليه) + Supabase (الجدول والأصوات). أي واحد منهم يقع، التاني بيكمّل
@@ -133,21 +135,22 @@ async function state(fresh) {
   }
   if (!s && !list) throw new Error("no source");
   const voting = !!s;
-  if (!s) s = { now: new Date().toISOString(), next_start: nextStart(), joined: live.length, champ: null, pool: live.map((e) => ({ ...e, id: e.ref })), week: null };
+  if (!s) s = { now: new Date().toISOString(), joined: live.length, champ: null, pool: live.map((e) => ({ ...e, id: e.ref })), week: null };
+  // القرعة لوحدها: قبل الميعاد بيوم، لأول 8 متوافق عليهم (لو يوسف ما عملهاش بإيده)
+  if (voting && s.pool.length >= 8 && Date.parse(freeStarts(s)[0]) - Date.parse(s.now) <= DAY) {
+    try { await supa.rpc("challenge_draw", { p_start: freeStarts(s)[0], p_entries: s.pool.slice(0, 8).map((e) => Number(e.id)) }); console.log("[challenge] AUTO DRAW"); } catch (e) { console.warn("[challenge] auto draw", e.message); } // زائرين في نفس اللحظة: واحد بس بينجح
+    s = await supa.rpc("challenge_state", {});
+  }
+  const pend = (list || []).filter((e) => e.site === SITE.review).length, starts = freeStarts({ ...s, joined: (Number(s.joined) || 0) + pend });
   return {
     list: list || [],
     pub: {
-      ok: true, configured: true, voting, now: s.now, next_start: s.next_start, joined: (Number(s.joined) || 0) + (list || []).filter((e) => e.site === SITE.review).length,
+      ok: true, configured: true, voting, now: s.now, next_start: starts[0], starts, joined: (Number(s.joined) || 0) + pend,
       pool: (s.pool || []).map(pubEntry), champ: s.champ ? pubEntry(s.champ) : null,
       week: s.week ? { id: Number(s.week.id), starts: s.week.starts, matches: s.week.matches || [], entries: (s.week.entries || []).map(pubEntry) } : null,
+      next: (s.next || []).map((w) => ({ id: Number(w.id), starts: w.starts, entries: (w.entries || []).map(pubEntry) })),
     },
   };
-}
-
-// البايك رقم n في الطابور (من صفر) هيلعب أنهي أسبوع؟ كل 8 أسبوع، ولو فيه أسبوع شغال أو قرعته اتعملت يبقى اللي بعده. (نفس الحسبة في challenge.js و ch-banner.js)
-function weekOf(pub, n) {
-  const D7 = 7 * 864e5, w = pub.week ? Date.parse(pub.week.starts) + D7 : 0;
-  return new Date((w > Date.parse(pub.now) ? w : Date.parse(pub.next_start)) + Math.floor(n / 8) * D7).toISOString();
 }
 
 const DUP = "بايكك متسجّل عندنا في التحدي الجاي خلاص. لو عايز تغيّر حاجة ابعتلنا على واتساب.";
@@ -166,7 +169,7 @@ async function join(req, res) {
     const up = await getUpload(v.photo).catch(() => null);
     if (!up || up.status !== "uploaded" || !/^image\/jpe?g$/.test(String(up.content_type || ""))) return fail(res, 422, "الصورة محتاجة تترفع تاني.", { code: "photo" });
     const what = nameYear(v), first = v.name.split(" ")[0];
-    const starts = st ? weekOf(st.pub, st.pub.joined) : null, later = !!st && (!!st.pub.week || st.pub.joined >= 8);
+    const n = st ? st.pub.joined : 0, w = st && st.pub.week, starts = st && st.pub.starts[Math.floor(n / 8)], later = !!st && (n >= 8 || !!(w && Date.parse(w.matches[6].ends) > Date.parse(st.pub.now))); // مكانه مش في أول تحدي جاي؟ بنقوله الميعاد
     const props = {
       [P.title]: { title: [{ type: "text", text: { content: `${SECTION}: ${what}`.slice(0, 120) } }] },
       [P.phone]: { phone_number: v.phone },
@@ -181,7 +184,7 @@ async function join(req, res) {
     const page = await notion("/pages", "POST", { parent: { type: "data_source_id", data_source_id: ds }, properties: props }, { timeout: 15000, retries: 0 }); // من غير إعادة: علشان مفيش صف مكرر
     const ref = Number(page.properties && page.properties[P.code] && page.properties[P.code].unique_id && page.properties[P.code].unique_id.number) || 0;
     cache.at = 0;
-    const sent = await notifyOwner(page.id, `🏁 بايك جديد للتحدي #${ref}: ${what}، ${v.name}${v.may_sell ? " (ممكن يبيع لو جاله عرض كويس)" : ""}. افتح الصورة، ولو تمام غيّر «الموقع» لـ منشور. ${later ? `مكانه في أسبوع ${new Date(starts).toLocaleDateString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", weekday: "long", day: "numeric", month: "long" }).replace("،", "")}. ` : ""}شاركوا لحد دلوقتي: ${(st ? st.pub.joined : list.length) + 1}`);
+    const sent = await notifyOwner(page.id, `🏁 بايك جديد للتحدي #${ref}: ${what}، ${v.name}${v.may_sell ? " (ممكن يبيع لو جاله عرض كويس)" : ""}. افتح الصورة، ولو تمام غيّر «الموقع» لـ منشور. ${later ? `مكانه في تحدي ${new Date(starts).toLocaleDateString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", weekday: "long", day: "numeric", month: "long" }).replace("،", "")}. ` : ""}شاركوا لحد دلوقتي: ${(st ? st.pub.joined : list.length) + 1}`);
     console.log(`[challenge] JOIN ref=${ref} notify=${sent || "none"}`);
     return send(res, 200, { ok: true, ref, name: first, ...(later ? { starts } : {}) });
   } catch (e) {
@@ -204,7 +207,7 @@ async function handle(req, res, op) {
 // ---------- الأدمن (المفتاح اتراجع في api/admin-mech.js) ----------
 const ERR = {
   need_eight: "لازم 8 بايكات متوافق عليهم ولسه مالعبوش.", start_in_past: "الميعاد ده فات. اختار ميعاد جاي.",
-  week_overlap: "فيه أسبوع تاني في نفس الأيام.", week_started: "الأسبوع بدأ خلاص، مينفعش يتلغي.",
+  week_overlap: "فيه تحدي تاني في نفس الأيام.", week_started: "التحدي بدأ خلاص، مينفعش يتلغي.",
   bad_match: "البايك ده مش في الماتش ده.", not_started: "الماتش لسه ما بدأش.", match_over: "الماتش خلص.",
 };
 const posInt = (x) => { const n = Number(x); return Number.isInteger(n) && n > 0 ? n : 0; };
@@ -270,4 +273,4 @@ async function admin(req, res) {
   }
 }
 
-module.exports = { handle, admin, phoneOf, validate, nextStart };
+module.exports = { handle, admin, phoneOf, validate, cupStarts };

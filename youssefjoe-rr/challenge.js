@@ -33,7 +33,8 @@
     return d;
   }
   const entry = (id) => (S.week && S.week.entries.find((e) => e.id === id)) || null;
-  const liveMatch = () => (S.week ? S.week.matches.find((m) => !m.winner && Date.parse(m.starts) <= now() && now() < Date.parse(m.ends)) : null);
+  const liveNow = () => (S.week ? S.week.matches.filter((m) => !m.winner && Date.parse(m.starts) <= now() && now() < Date.parse(m.ends)) : []); // ربع النهائي: 4 ماتشات مع بعض
+  const seen = (m) => !!mine[m.id] || !!waSent(m.id);
   // الكاش متأخر ثواني عن صوتي؟ منعرضش صفر لحد لسه مصوّت
   const counts = (m) => { const r = results[m.id]; if (r && r.va + r.vb > m.va + m.vb) return r; return mine[m.id] && !(mine[m.id] === m.a ? m.va : m.vb) ? { va: m.va + (mine[m.id] === m.a), vb: m.vb + (mine[m.id] === m.b) } : m; };
   const pct = (m) => { const c = counts(m), t = c.va + c.vb; const a = t ? Math.round((c.va / t) * 100) : 50; return { a, b: 100 - a, va: c.va, vb: c.vb, t }; };
@@ -43,22 +44,22 @@
   const cardBtn = (e) => `<button type="button" class="ch-link" data-card="${e.id}">كارت البايك للاستوري</button>`;
 
   // ---------- الأماكن ----------
-  // البايك رقم n في الطابور هيلعب أنهي أسبوع؟ كل 8 أسبوع (نفس الحسبة في api/_lib/challenge.js)
-  const weekOn = () => !!S.week && Date.parse(S.week.starts) + 7 * 864e5 > now();
-  const weekOf = (n) => new Date((weekOn() ? Date.parse(S.week.starts) + 7 * 864e5 : Date.parse(S.next_start)) + Math.floor(n / 8) * 7 * 864e5).toISOString();
+  // المواعيد الفاضية جاية من السيرفر (S.starts): كل 8 في الطابور تحدي
+  const cupOn = () => !!S.week && Date.parse(S.week.matches[6].ends) > now();
+  const cupOf = (n) => dayTxt((S.starts || [])[Math.floor(n / 8)] || S.next_start);
   const leftN = (n) => `فاضل ${n === 1 ? "مكان واحد" : n === 2 ? "مكانين" : n + " أماكن"}`;
   const slots = (got) => `<ol class="ch-slots">${Array.from({ length: 8 }, (_, i) => got[i]
       ? `<li class="on"><button type="button" data-card="${got[i].id}" aria-label="كارت ${esc(full(got[i]))}">${pic(got[i], true)}<b dir="ltr">${esc(short(got[i]))}</b></button></li>`
       : `<li><a href="#join" aria-label="مكان ${i + 1} فاضي، دخّل بايكك"><span aria-hidden="true">${i + 1}</span></a></li>`).join("")}</ol>`;
-  // الأسابيع اللي بعد اللي على الشاشة: اللي كمل، واللي لسه بيتجمع
-  function nextWeeks() {
-    const sec = $("#chNextSec"), from = weekOn() ? 0 : 8; sec.hidden = !weekOn() && S.pool.length < 8; if (sec.hidden) return (sec.innerHTML = "");
-    let h = "";
-    for (let i = from; i <= S.pool.length; i += 8) {
+  // التحديات اللي بعد اللي على الشاشة: اللي قرعته اتعملت، واللي كمل، واللي لسه بيتجمع
+  function nextCups() {
+    const sec = $("#chNextSec"), box = (day, note, got) => `<div class="ch-next"><div class="sec-h"><h2>تحدي ${day}</h2></div><p class="ch-lead">${note}</p>${slots(got)}</div>`;
+    let h = (S.next || []).map((w) => box(dayTxt(w.starts), "الـ8 كملوا، والقرعة اتعملت.", w.entries)).join("");
+    if (cupOn() || S.pool.length >= 8) for (let i = cupOn() ? 0 : 8; i <= S.pool.length; i += 8) {
       const got = S.pool.slice(i, i + 8), left = 8 - got.length;
-      h += `<div class="ch-next"><div class="sec-h"><h2>أسبوع ${dayTxt(weekOf(i))}</h2></div><p class="ch-lead">${left === 8 ? "الأماكن الـ8 لسه فاضية. احجز مكانك من دلوقتي." : left ? `${leftN(left)}.` : "الـ8 كملوا."}</p>${slots(got)}</div>`;
+      h += box(cupOf(i), left === 8 ? "الأماكن الـ8 لسه فاضية. احجز مكانك من دلوقتي." : left ? `${leftN(left)}.` : "الـ8 كملوا.", got);
     }
-    sec.innerHTML = h;
+    sec.innerHTML = h; sec.hidden = !h;
   }
 
   // ---------- 1) لسه بنجمع ----------
@@ -66,31 +67,32 @@
     const got = S.pool.slice(0, 8), left = 8 - got.length;
     return `<div class="ch-box">
       <h2>${left ? "لسه بنجمع الـ8 موتوسيكلات" : "الـ8 موتوسيكلات كملوا"}</h2>
-      <p class="ch-lead">${left ? (left === 8 ? "الأماكن الـ8 لسه فاضية. ابعت بايكك وخد مكانك." : `${leftN(left)}.`) : `بنجهّز القرعة بينهم. التسجيل لسه مفتوح لأسبوع ${dayTxt(weekOf(S.pool.length))}.`}</p>
+      <p class="ch-lead">${left ? (left === 8 ? "الأماكن الـ8 لسه فاضية. ابعت بايكك وخد مكانك." : `${leftN(left)}.`) : `القرعة بينهم قبل أول ماتش بيوم. التسجيل لسه مفتوح لتحدي ${cupOf(S.pool.length)}.`}</p>
       <dl class="ch-facts">
         <div><dt>شاركوا لحد دلوقتي</dt><dd>${S.joined ? bikesN(S.joined) : "لسه محدش"}</dd></div>
-        <div><dt>أول ماتش</dt><dd>${dayTxt(S.next_start)}<small>الساعة ${hourTxt(S.next_start)}</small></dd></div>
+        <div><dt>التحدي يبدأ</dt><dd>${dayTxt(S.next_start)}<small>الساعة ${hourTxt(S.next_start)}</small></dd></div>
       </dl>
       ${slots(got)}
-      <a class="btn btn-primary ch-go" href="#join">${left ? "دخّل بايكك التحدي" : `احجز مكانك في أسبوع ${dayTxt(weekOf(S.pool.length))}`}</a>
+      <a class="btn btn-primary ch-go" href="#join">${left ? "دخّل بايكك التحدي" : `احجز مكانك في تحدي ${cupOf(S.pool.length)}`}</a>
     </div>`;
   }
 
   // ---------- 2) القرعة اتعملت ولسه ما بدأش ----------
   function upcoming() {
-    const m = S.week.matches[0];
+    const es = S.week.matches.slice(0, 4).flatMap((m) => [entry(m.a), entry(m.b)]).filter(Boolean);
     return `<div class="ch-box">
-      <div class="ch-line"><b>أول ماتش ${dayTxt(m.starts)}، الساعة ${hourTxt(m.starts)}</b><span class="ch-clock">يبدأ بعد <bdi dir="ltr" data-to="${m.starts}"></bdi></span></div>
-      ${versus(m, false)}
+      <div class="ch-line"><b>التحدي يبدأ ${dayTxt(S.week.starts)}، الساعة ${hourTxt(S.week.starts)}</b><span class="ch-clock">فاضل <bdi dir="ltr" data-to="${S.week.starts}"></bdi></span></div>
+      <p class="ch-lead">بايكك هنا؟ دوس عليه ونزّل الكارت بتاعه استوري، علشان صحابك يجهزوا يصوّتوا له.</p>
+      ${slots(es)}
     </div>`;
   }
 
-  // ---------- 3) الماتش الشغال ----------
+  // ---------- 3) الماتشات الشغالة ----------
   function side(m, e, k, mode) {
     if (!e) return `<div class="ch-side"></div>`;
     const p = pct(m), voted = mine[m.id] === e.id, wa = waSent(m.id) === e.id;
     return `<div class="ch-side${voted || wa ? " mine" : ""}">
-      <div class="ch-pic">${pic(e, true)}${voted ? `<span class="ch-tag">صوتك</span>` : ""}</div>
+      <div class="ch-pic">${pic(e, [1, 5, 7].includes(m.slot))}${voted ? `<span class="ch-tag">صوتك</span>` : ""}</div>
       <b class="ch-name" dir="ltr">${esc(full(e))}</b>
       <small class="ch-by">${by(e)}</small>
       ${mode === "vote" ? `<button type="button" class="btn btn-primary" data-vote="${e.id}">صوّت له</button>` : ""}
@@ -98,56 +100,59 @@
       ${cardBtn(e)}
     </div>`;
   }
-  function versus(m, live) {
-    const a = entry(m.a), b = entry(m.b), seen = !!mine[m.id] || !!waSent(m.id), mode = !live ? "" : seen ? "res" : "vote", p = pct(m);
+  function versus(m) {
+    const a = entry(m.a), b = entry(m.b), mode = seen(m) ? "res" : "vote", p = pct(m);
     return `<div class="ch-vs">${side(m, a, "a", mode)}<span class="ch-x" aria-hidden="true">ضد</span>${side(m, b, "b", mode)}</div>
       ${mode === "res" ? `<div class="ch-bar" role="img" aria-label="${esc(full(a))} ${p.a}%، ${esc(full(b))} ${p.b}%"><i style="width:${p.a}%"></i></div>` : ""}`;
   }
-  function live(m) {
-    const seen = !!mine[m.id] || !!waSent(m.id), p = pct(m);
+  function match(m, many) {
+    const p = pct(m);
     const note = mine[m.id] ? "صوتك اتسجّل. ابعت الماتش لصحابك قبل ما الوقت يخلص."
       : waSent(m.id) ? "صوتك بيتحسب أول ما نستلم رسالتك على الواتساب." : p.t ? `${votesN(p.t)} لحد دلوقتي. صوّت وشوف مين سابق.` : "لسه محدش صوّت. ابدأ إنت.";
-    return `<div class="ch-box">
-      <div class="ch-line"><b>${ROUND(m.slot)}${m.slot < 7 ? ` · ماتش ${m.slot <= 4 ? m.slot : m.slot - 4}` : ""}</b><span class="ch-clock">باقي <bdi dir="ltr" data-to="${m.ends}"></bdi></span></div>
-      ${versus(m, true)}
+    return `<div class="ch-box ch-match" data-m="${m.id}">
+      ${many ? `<h3 class="ch-mn">ماتش ${m.slot <= 4 ? m.slot : m.slot - 4}</h3>` : ""}
+      ${versus(m)}
       <p class="ch-note">${note}${!mine[m.id] && waSent(m.id) ? ` <button type="button" class="ch-link" data-again="${m.id}">ما بعتش الرسالة؟ صوّت تاني</button>` : ""}</p>
-      <button type="button" class="btn ${seen ? "btn-light" : "btn-ghost"} ch-go" id="chShare">ابعت الماتش لصحابك</button>
+      <button type="button" class="btn ${seen(m) ? "btn-light" : "btn-ghost"} ch-go" data-share="${m.id}">ابعت الماتش لصحابك</button>
     </div>`;
   }
+  function live(ms) {
+    const n = ms.length, done = ms.filter(seen).length;
+    const lead = n === 1 ? "آخر ماتش. اللي يكسب هو بطل التحدي." : done === n ? `صوّتت في الـ${n} ماتشات. ${ms[0].slot <= 4 ? "نص النهائي" : "النهائي"} يبدأ أول ما الوقت يخلص.` : done ? `صوّتت في ${done} من ${n}. كمّل الباقي.` : `${n === 2 ? "ماتشين" : n + " ماتشات"} مع بعض، وليك صوت في كل ماتش.`;
+    return `<div class="ch-now"><div class="ch-line"><h2>${ROUND(ms[0].slot)}</h2><span class="ch-clock">باقي <bdi dir="ltr" data-to="${ms[0].ends}"></bdi></span></div><p class="ch-lead">${lead}</p></div><div class="ch-ms${n > 1 ? " many" : ""}">${ms.map((m) => match(m, n > 1)).join("")}</div>`;
+  }
 
-  // ---------- 4) الأسبوع خلص ----------
+  // ---------- 4) البطل ----------
   function champion(e) {
     return `<div class="ch-box ch-champ"><div class="ch-pic">${pic(e, true)}</div>
-      <div><span class="ch-tag">بايك الأسبوع</span><h2 dir="ltr">${esc(full(e))}</h2><p class="ch-by">${by(e)}</p>${cardBtn(e)}</div></div>`;
+      <div><span class="ch-tag">${cupOn() ? "بطل التحدي اللي فات" : "بطل التحدي"}</span><h2 dir="ltr">${esc(full(e))}</h2><p class="ch-by">${by(e)}</p>${cardBtn(e)}</div></div>`;
   }
 
   function table() {
     const sec = $("#chTableSec"); sec.hidden = !S.week; if (!S.week) return;
     let round = "";
     $("#chTable").innerHTML = S.week.matches.map((m) => {
-      const a = entry(m.a), b = entry(m.b), on = liveMatch() === m, done = !!m.winner, p = pct(m), r = ROUND(m.slot), head = r !== round ? `<li class="ch-round">${r}</li>` : ""; round = r;
+      const a = entry(m.a), b = entry(m.b), on = liveNow().includes(m), done = !!m.winner, p = pct(m), r = ROUND(m.slot), head = r !== round ? `<li class="ch-round">${r}، ${dayTxt(m.starts)}</li>` : "", tag = [m.slot < 7 && `ماتش ${m.slot <= 4 ? m.slot : m.slot - 4}`, on && "شغال دلوقتي"].filter(Boolean).join("، "); round = r;
       const from = { 5: [1, 2], 6: [3, 4], 7: [1, 2] }[m.slot];
       const who = (e, i) => (e ? `<span class="ch-who${m.winner === e.id ? " win" : ""}${done && m.winner !== e.id ? " lost" : ""}">${pic(e)}<b dir="ltr">${esc(short(e))}</b>${done ? `<small>${e.out ? "خرج" : p.t ? p[i ? "b" : "a"] + "%" : "من غير أصوات"}</small>` : ""}</span>`
         : `<span class="ch-who tbd"><i aria-hidden="true"></i><b>كسبان ${m.slot === 7 ? "نص النهائي" : "ماتش"} ${from[i]}</b></span>`);
-      return `${head}<li class="ch-row${on ? " on" : ""}"><small>${dayTxt(m.starts)}${on ? " · شغال دلوقتي" : ""}</small><div>${who(a, 0)}<em>ضد</em>${who(b, 1)}</div></li>`;
+      return `${head}<li class="ch-row${on ? " on" : ""}">${tag ? `<small>${tag}</small>` : ""}<div>${who(a, 0)}<em>ضد</em>${who(b, 1)}</div></li>`;
     }).join("");
   }
 
-  // أيام كل دور في الشرح: من ميعاد الأسبوع نفسه
+  // يوم كل دور في الشرح: من ميعاد التحدي نفسه
   function days() {
-    const t = Date.parse(S.week && Date.parse(S.week.starts) + 7 * 864e5 > now() ? S.week.starts : S.next_start), d = (i) => new Date(t + i * 864e5).toLocaleDateString("ar-EG", { timeZone: "Africa/Cairo", weekday: "long" });
-    document.querySelectorAll("[data-days]").forEach((el) => { const [a, b] = el.dataset.days.split("-").map(Number); el.textContent = a === b ? d(a) : b - a === 1 ? `${d(a)} و${d(b)}` : `من ${d(a)} لحد ${d(b)}`; });
+    const t = Date.parse(cupOn() ? S.week.starts : S.next_start);
+    document.querySelectorAll("[data-day]").forEach((el) => { el.textContent = cairo(t + el.dataset.day * 864e5, { weekday: "long" }); });
   }
 
+  let shown = "";
   function render() {
-    const m = liveMatch(), soon = S.week && Date.parse(S.week.starts) > now(), over = S.week && !m && !soon;
-    let h = "";
-    if (m) h = live(m);
-    else if (soon) h = upcoming();
-    else { if (S.champ && over) h = champion(S.champ); h += collecting(); }
-    board.innerHTML = h;
-    $("#chJoinH").textContent = weekOn() || S.pool.length >= 8 ? `دخّل بايكك أسبوع ${dayTxt(weekOf(S.pool.length))}` : "دخّل بايكك التحدي";
-    days(); table(); nextWeeks(); tick();
+    const ms = liveNow(), soon = S.week && Date.parse(S.week.starts) > now(), champ = S.champ ? champion(S.champ) : "";
+    const h = ms.length ? live(ms) + champ : soon ? upcoming() + champ : champ + collecting();
+    if (h !== shown) board.innerHTML = shown = h; // مفيش جديد؟ الصور متترمّش كل نص دقيقة
+    $("#chJoinH").textContent = cupOn() || S.pool.length >= 8 ? `دخّل بايكك تحدي ${cupOf(S.pool.length)}` : "دخّل بايكك التحدي";
+    days(); table(); nextCups(); tick();
   }
 
   // العدّ التنازلي. لما يوصل صفر بنجيب الحالة من جديد
@@ -163,7 +168,7 @@
   }
   setInterval(tick, 1000);
   const refresh = () => load().then((d) => { if (d.configured && !dlg.open) render(); }).catch(() => {});
-  setInterval(() => { if (!document.hidden && S && liveMatch()) refresh(); }, 30000);
+  setInterval(() => { if (!document.hidden && S && liveNow().length) refresh(); }, 30000);
 
   // ---------- التصويت ----------
   let sb = null;
@@ -175,7 +180,7 @@
     return (sb = window.supabase.createClient(cfg.url, cfg.anonKey));
   }
   const hasSession = () => { try { return Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k)); } catch (e) { return false; } };
-  const VERR = { not_started: "الماتش لسه ما بدأش.", match_over: "الماتش ده خلص. صوّت في اللي بعده.", google_required: "لازم تدخل بحساب جوجل علشان تصوّت.", bad_match: "الماتش اتغيّر. حدّثنا الصفحة، جرّب تاني." };
+  const VERR = { not_started: "الماتش لسه ما بدأش.", match_over: "الماتش ده خلص.", google_required: "لازم تدخل بحساب جوجل علشان تصوّت.", bad_match: "الماتش اتغيّر. حدّثنا الصفحة، جرّب تاني." };
 
   async function cast(match, id) {
     const c = await client(), { data: { session } } = await c.auth.getSession();
@@ -190,11 +195,13 @@
     mine[match] = Number(data.mine); results[match] = { va: Number(data.va), vb: Number(data.vb) };
     if (dlg.open) dlg.close();
     render(); sale(entry(mine[match]));
-    say(data.fresh ? "صوتك اتسجّل" : "إنت مصوّت في الماتش ده قبل كده");
+    const next = board.querySelector("[data-vote]");
+    say(!data.fresh ? "إنت مصوّت في الماتش ده قبل كده" : next ? "صوتك اتسجّل. فيه ماتش تاني مستنيك" : "صوتك اتسجّل");
+    if (next) setTimeout(() => { const m = !dlg.open && board.querySelector("[data-vote]"); if (m) m.closest(".ch-match").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); }, 1600); // يشوف نتيجته، وبعدها الماتش اللي لسه
     return true;
   }
   async function vote(id) {
-    const m = liveMatch(); if (!m) return refresh();
+    const m = liveNow().find((x) => x.a === id || x.b === id); if (!m) return refresh();
     if (hasSession()) { try { if (await cast(m.id, id)) return; } catch (e) { console.warn("[challenge] vote", e); say("النت ضعيف. جرّب تاني."); return; } }
     ask(m, id);
   }
@@ -224,8 +231,8 @@
   const G = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.6z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9a7 7 0 0 1-10.4-3.7H1.7v3A11.5 11.5 0 0 0 12 23.5z"/><path fill="#FBBC05" d="M5.5 14.1a6.9 6.9 0 0 1 0-4.4v-3H1.7a11.5 11.5 0 0 0 0 10.4z"/><path fill="#EA4335" d="M12 5.1c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.7 6.7l3.8 3A6.9 6.9 0 0 1 12 5.1z"/></svg>`;
   async function copy(t, b) { try { await navigator.clipboard.writeText(t); b.textContent = "اتنسخ"; } catch (e) { prompt("انسخ اللينك:", t); } }
 
-  function share() {
-    const m = liveMatch(); if (!m) return;
+  function share(id) {
+    const m = liveNow().find((x) => x.id === id); if (!m) return;
     const t = `${full(entry(m.a))} ضد ${full(entry(m.b))} في تحدي YJ. صوّت للأحسن:`;
     if (navigator.share) navigator.share({ text: t, url: LINK }).catch(() => {});
     else location.href = `https://wa.me/?text=${encodeURIComponent(t + "\n" + LINK)}`;
@@ -251,7 +258,7 @@
     const x = 60, w = W - 120, h = Math.round(Math.min(900, Math.max(690, (w * im.height) / im.width))), y = 346 + Math.round((900 - h) / 2);
     g.save(); rr(x, y, w, h, 44); g.clip(); cover(x, y, w, h, .5); g.restore();
     // البادج فوق حرف الصورة
-    g.direction = "rtl"; g.font = F(700, 42); const tag = champ ? "بايك الأسبوع" : "مشارك في تحدي YJ", tw = g.measureText(tag).width + 76;
+    g.direction = "rtl"; g.font = F(700, 42); const tag = champ ? "بطل تحدي YJ" : "مشارك في تحدي YJ", tw = g.measureText(tag).width + 76;
     g.fillStyle = champ ? "#f7c65b" : "#e11d2e"; rr(W / 2 - tw / 2, y + h - 44, tw, 88, 44); g.fill(); g.fillStyle = champ ? "#1a1203" : "#fff"; g.fillText(tag, W / 2, y + h + 2);
     // الموديل: بيصغر لحد ما يكفي السطر
     const name = full(e); let fs = 92; g.direction = "ltr"; do { g.font = F(800, fs); fs -= 4; } while (g.measureText(name).width > W - 130 && fs > 40);
@@ -263,7 +270,7 @@
   }
   let cardUrl = "";
   async function showCard(id) {
-    const e = [...((S.week && S.week.entries) || []), ...S.pool, ...(S.champ ? [S.champ] : [])].find((x) => x.id === id); if (!e) return;
+    const e = [...((S.week && S.week.entries) || []), ...(S.next || []).flatMap((w) => w.entries), ...S.pool, ...(S.champ ? [S.champ] : [])].find((x) => x.id === id); if (!e) return;
     open(`<h2 id="chDlgH">كارت <bdi dir="ltr">${esc(full(e))}</bdi></h2><div class="ch-card"><p>بنجهّز الكارت…</p></div>`);
     try {
       const champ = !!S.champ && S.champ.id === id, file = new File([await drawCard(e, champ)], `yj-challenge-${id}.jpg`, { type: "image/jpeg" });
@@ -276,11 +283,11 @@
   }
 
   document.addEventListener("click", (ev) => {
-    const t = ev.target.closest("[data-vote], [data-card], [data-close], [data-again], #chShare"); if (!t) return;
+    const t = ev.target.closest("[data-vote], [data-card], [data-close], [data-again], [data-share]"); if (!t) return;
     if (t.dataset.vote) vote(Number(t.dataset.vote));
     else if (t.dataset.card) showCard(Number(t.dataset.card));
     else if (t.dataset.again) { const s = store.get("ch_wa") || {}; delete s[t.dataset.again]; store.set("ch_wa", s); render(); }
-    else if (t.id === "chShare") share();
+    else if (t.dataset.share) share(Number(t.dataset.share));
     else dlg.close();
   });
   dlg.addEventListener("click", (ev) => { if (ev.target === dlg) dlg.close(); });
@@ -399,7 +406,7 @@
       form.hidden = true; $("#join .ch-lead").hidden = true;
       const done = $("#chDone"), what = `${body.model}${body.year && !body.model.includes(body.year) ? " " + body.year : ""}`;
       done.innerHTML = `<img src="${shotUrl}" alt="صورة بايكك" /><div><h3>بايكك وصل يا ${esc(j.name || body.name.split(" ")[0])}</h3><p><bdi dir="ltr">${esc(what)}</bdi>${j.ref ? ` · كود <b dir="ltr">#${Number(j.ref)}</b>` : ""}</p></div>
-        <ol><li>هنراجع الصورة ونوافق على البايك.</li><li>هيظهر في الصفحة دي، وتقدر تنزّل الكارت بتاعه استوري.</li><li>${j.starts ? `مكانك في أسبوع ${dayTxt(j.starts)}، والقرعة قبله.` : "لما الـ8 يكملوا بنعمل القرعة، والماتشات تبدأ."}</li></ol>`;
+        <ol><li>هنراجع الصورة ونوافق على البايك.</li><li>هيظهر في الصفحة دي، وتقدر تنزّل الكارت بتاعه استوري.</li><li>${j.starts ? `مكانك في تحدي ${dayTxt(j.starts)}، والقرعة قبله بيوم.` : "لما الـ8 يكملوا بنعمل القرعة، والماتشات تبدأ."}</li></ol>`;
       done.hidden = false; scrollTo({ top: $("#join").getBoundingClientRect().top + scrollY - 84, behavior: "smooth" }); done.focus({ preventScroll: true });
       if (S) { S.joined++; render(); }
     } catch (x) { console.warn("[challenge] join", x); showErr("حصلت مشكلة. اتأكد من النت وجرّب تاني."); }
@@ -420,9 +427,9 @@
       const want = store.get("ch_vote"); store.set("ch_vote", null);
       if (!session) { if (back) say("الدخول ما كملش. جرّب تاني."); return; }
       const { data } = await c.rpc("challenge_my_votes"); if (data) Object.keys(data).forEach((k) => { mine[k] = Number(data[k]); });
-      const m = liveMatch();
-      if (want && m && want.m === m.id && Date.now() - want.at < 15 * 60e3 && !mine[m.id]) await cast(want.m, want.e); // رجع من جوجل: صوته بيتسجّل لوحده
-      else { render(); if (m && mine[m.id]) sale(entry(mine[m.id])); }
+      const ms = liveNow(), voted = ms.find((m) => mine[m.id]);
+      if (want && ms.some((m) => m.id === want.m) && Date.now() - want.at < 15 * 60e3 && !mine[want.m]) await cast(want.m, want.e); // رجع من جوجل: صوته بيتسجّل لوحده
+      else { render(); if (voted) sale(entry(mine[voted.id])); }
     } catch (e) { console.warn("[challenge]", e); if (!S) board.innerHTML = `<div class="ch-box"><h2>التحدي مش راضي يفتح</h2><p class="ch-lead">اتأكد من النت وحدّث الصفحة.</p></div>`; }
   })();
 })();

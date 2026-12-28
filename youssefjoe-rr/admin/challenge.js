@@ -24,20 +24,20 @@
   function saveKey(k, remember) { key = k; try { localStorage.removeItem(KEY_NAME); sessionStorage.removeItem(KEY_NAME); if (k) (remember ? localStorage : sessionStorage).setItem(KEY_NAME, k); } catch (e) { /* ignore */ } }
 
   function now() {
-    const w = D.week, t = Date.parse(D.now); if (!D.voting) return `<div class="empty">القرعة والتصويت لسه مش متفعّلين. شغّل ملف supabase/challenge.sql في Supabase.</div>`; if (!w) return `<div class="empty">مفيش أسبوع شغال. اختار 8 بايكات من تحت واعمل القرعة.</div>`;
-    const E = (id) => w.entries.find((e) => e.id === id), m = w.matches.find((x) => !x.winner && Date.parse(x.starts) <= t && t < Date.parse(x.ends));
-    if (Date.parse(w.starts) > t) return `<div class="cbox"><h2>القرعة اتعملت</h2><p>أول ماتش: <b>${esc(fmt(w.starts))}</b></p><ol>${w.matches.slice(0, 4).map((x) => `<li><bdi>${esc(full(E(x.a)))}</bdi> ضد <bdi>${esc(full(E(x.b)))}</bdi></li>`).join("")}</ol><button class="btn btn-no" type="button" data-undraw="${w.id}">الغي القرعة</button></div>`;
-    if (!m) return `<div class="empty">الأسبوع خلص${D.champ ? `. الكسبان: <b><bdi>${esc(full(D.champ))}</bdi></b>` : ""}. اعمل قرعة جديدة.</div>`;
+    const w = D.week, t = Date.parse(D.now); if (!D.voting) return `<div class="empty">القرعة والتصويت لسه مش متفعّلين. شغّل ملف supabase/challenge.sql في Supabase.</div>`; if (!w) return `<div class="empty">مفيش تحدي شغال. القرعة بتتعمل لوحدها قبل الميعاد بيوم، لأول 8 متوافق عليهم. عايز تختارهم بنفسك؟ اعملها من تحت قبلها.</div>`;
+    const E = (id) => w.entries.find((e) => e.id === id), ms = w.matches.filter((x) => !x.winner && Date.parse(x.starts) <= t && t < Date.parse(x.ends));
+    if (Date.parse(w.starts) > t) return `<div class="cbox"><h2>القرعة اتعملت</h2><p>أول ماتش: <b>${esc(fmt(w.starts))}</b></p><ol>${w.matches.slice(0, 4).map((x) => `<li><bdi>${esc(full(E(x.a)))}</bdi> ضد <bdi>${esc(full(E(x.b)))}</bdi></li>`).join("")}</ol><button class="btn btn-no" type="button" data-undraw="${w.id}">${Date.parse(w.starts) - t <= 864e5 ? "اعمل القرعة تاني" : "الغي القرعة"}</button></div>`;
+    if (!ms.length) return `<div class="empty">التحدي خلص${D.champ ? `. الكسبان: <b><bdi>${esc(full(D.champ))}</bdi></b>` : ""}.</div>`;
     const side = (id, n) => { const e = E(id); return `<label><input type="radio" name="entry" value="${id}" /><img src="${esc(e.photo)}" alt="" /><b><bdi>${esc(full(e))}</bdi></b><small>كود ${e.ref} · ${n} صوت</small></label>`; };
-    return `<form class="form cbox" id="waForm" data-match="${m.id}"><h2>${ROUND(m.slot)} شغال</h2><p>بيقفل ${esc(fmt(m.ends))}. أصوات الواتساب اللي اتسجلت: <b>${D.wa[m.id] || 0}</b></p>
+    return ms.map((m) => `<form class="form cbox waForm" data-match="${m.id}"><h2>${ROUND(m.slot)} شغال</h2><p>بيقفل ${esc(fmt(m.ends))}. أصوات الواتساب اللي اتسجلت: <b>${D.wa[m.id] || 0}</b></p>
       <div class="cvs">${side(m.a, m.va)}${side(m.b, m.vb)}</div>
       <label>أرقام اللي صوّتوا له على الواتساب (كل رقم في سطر)<textarea name="phones" dir="ltr" inputmode="tel" placeholder="+20 10 1234 5678" required></textarea></label>
-      <button class="btn btn-primary" type="submit">سجّل الأصوات</button></form>`;
+      <button class="btn btn-primary" type="submit">سجّل الأصوات</button></form>`).join("");
   }
 
   function render() {
     $("#login").hidden = true; $("#dash").hidden = false;
-    $("#lastSync").textContent = `شاركوا للأسبوع الجاي: ${D.joined}`;
+    $("#lastSync").textContent = `شاركوا للتحديات الجاية: ${D.joined}`;
     $("#now").innerHTML = now();
     const P = D.people.filter((e) => e.site === "مراجعة"), R = D.pool, open = (e, t) => (e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${t}</a>` : "");
     $("#pendN").textContent = P.length; $("#readyN").textContent = R.length;
@@ -63,14 +63,14 @@
   $("#ready").onchange = pick;
   $("#dash").addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-remove], [data-undraw]"); if (!b) return;
-    if (b.dataset.undraw) return confirm("تلغي القرعة؟ البايكات هترجع للقايمة.") && act({ action: "undraw", week: Number(b.dataset.undraw) }, "القرعة اتلغت");
+    if (b.dataset.undraw) return confirm("تلغي القرعة دي؟ لو فاضل على الميعاد أقل من يوم، هتتعمل قرعة جديدة لوحدها.") && act({ action: "undraw", week: Number(b.dataset.undraw) }, "القرعة اتلغت");
     ev.preventDefault(); if (confirm("تشيل البايك ده من التحدي؟")) act({ action: "remove", id: Number(b.dataset.remove) }, "خرج من التحدي");
   });
   $("#dash").addEventListener("submit", async (ev) => {
     ev.preventDefault(); const f = ev.target;
     if (f.id === "drawForm") act({ action: "draw", ids: picked(), start: cairoToIso(f.start.value) }, "القرعة اتعملت");
     if (f.id === "addForm") { if (await act({ action: "add", code: Number(f.code.value) }, (d) => `${d.model} دخل القايمة`)) f.code.value = ""; }
-    if (f.id === "waForm") {
+    if (f.classList.contains("waForm")) {
       if (!f.entry.value) return msg("اختار البايك الأول.", true);
       act({ action: "wa", match: Number(f.dataset.match), entry: Number(f.entry.value), phones: f.phones.value }, (d) => `اتسجّل ${d.added}${d.dup ? `، و${d.dup} مصوّت قبل كده` : ""}${d.bad.length ? `، و${d.bad.length} رقم غلط: ${d.bad.join("، ")}` : ""}`);
     }
