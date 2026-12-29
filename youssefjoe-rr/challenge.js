@@ -36,13 +36,18 @@
   const seen = (m) => !!mine[m.id];
   // الكاش متأخر ثواني عن صوتي؟ منعرضش صفر لحد لسه مصوّت
   const counts = (m) => { const r = results[m.id]; if (r && r.va + r.vb > m.va + m.vb) return r; return mine[m.id] && !(mine[m.id] === m.a ? m.va : m.vb) ? { va: m.va + (mine[m.id] === m.a), vb: m.vb + (mine[m.id] === m.b) } : m; };
-  const pct = (m) => { const c = counts(m), t = c.va + c.vb; const a = t ? Math.round((c.va / t) * 100) : 50; return { a, b: 100 - a, va: c.va, vb: c.vb, t }; };
+  const pct = (m) => { const c = counts(m), t = c.va + c.vb; const a = t ? Math.round((c.va / t) * 100) : 50; return { a, b: 100 - a, va: c.va, vb: c.vb, t, d: Math.abs(c.va - c.vb), top: c.va > c.vb ? "a" : c.vb > c.va ? "b" : "" }; };
 
   const pic = (e, eager) => `<img src="${esc(e.photo)}" alt="${esc(full(e))}"${eager ? "" : ' loading="lazy"'} decoding="async" />`;
   const cardBtn = (e) => `<button type="button" class="ch-link" data-card="${e.id}">كارت البايك للاستوري</button>`;
 
-  // مفيش جديد؟ منرسمش تاني، علشان الصور متترمّش كل نص دقيقة
-  const put = (el, h) => { if (el.chHtml !== h) el.innerHTML = el.chHtml = h; };
+  // مفيش جديد؟ منرسمش تاني. النتيجة اتغيرت؟ الصور اللي اتحمّلت بترجع مكانها، علشان متترمّش مع كل صوت
+  const put = (el, h) => {
+    if (el.chHtml === h) return;
+    const old = {}; el.querySelectorAll("img").forEach((i) => { (old[i.src] = old[i.src] || []).push(i); });
+    el.innerHTML = el.chHtml = h;
+    el.querySelectorAll("img").forEach((i) => { const o = (old[i.src] || []).pop(); if (o) { o.alt = i.alt; i.replaceWith(o); } });
+  };
 
   // ---------- الأماكن ----------
   // الدور كله من السيرفر (اللي اتوافق عليه واللي مكانه محجوز لحد الموافقة)، والمواعيد الفاضية (S.starts): كل 8 تحدي
@@ -100,23 +105,28 @@
     if (!e) return `<div class="ch-side"></div>`;
     const p = pct(m), voted = mine[m.id] === e.id;
     return `<div class="ch-side${voted ? " mine" : ""}">
-      <div class="ch-pic">${pic(e, [1, 5, 7].includes(m.slot))}${voted ? `<span class="ch-tag">صوتك</span>` : ""}</div>
+      <div class="ch-pic">${pic(e, [1, 5, 7].includes(m.slot))}${mode && p.top === k ? `<span class="ch-tag ch-win">كسبان دلوقتي</span>` : ""}${voted ? `<span class="ch-tag">صوتك</span>` : ""}</div>
       <b class="ch-name" dir="ltr">${esc(full(e))}</b>
       <small class="ch-by">${by(e)}</small>
       ${mode === "vote" ? `<button type="button" class="btn btn-primary" data-vote="${e.id}">صوّت له</button>` : ""}
-      ${mode === "res" ? `<span class="ch-num"><b>${p[k]}%</b> <small>${votesN(p["v" + k])}</small></span>` : ""}
       ${cardBtn(e)}
     </div>`;
   }
+  // النتيجة قدام الكل، صوّت أو لسه: عدد أصوات كل بايك فوق صورته، والفرق في النص
+  const size = (p) => { const n = Math.max(p.va, p.vb); return n > 999 ? " n4" : n > 99 ? " n3" : ""; };
+  function score(m) {
+    const p = pct(m), cell = (k) => `<div class="${p.top === k ? "top" : ""}"><b>${p["v" + k].toLocaleString("en-US")}</b><small>${p.t ? p[k] : 0}%</small></div>`;
+    return `<div class="ch-score${size(p)}" role="group" aria-label="النتيجة دلوقتي">${cell("a")}<span>${p.d ? `فرق ${votesN(p.d)}` : p.t ? "تعادل" : "النتيجة"}</span>${cell("b")}</div>
+      <div class="ch-bar" aria-hidden="true">${p.t ? `<i class="${p.top === "a" ? "top" : ""}" style="width:${p.a}%"></i><i class="${p.top === "b" ? "top" : ""}" style="width:${p.b}%"></i>` : ""}</div>`;
+  }
   function versus(m) {
-    const a = entry(m.a), b = entry(m.b), mode = seen(m) ? "res" : "vote", p = pct(m);
-    return `<div class="ch-vs">${side(m, a, "a", mode)}<span class="ch-x" aria-hidden="true">ضد</span>${side(m, b, "b", mode)}</div>
-      ${mode === "res" ? `<div class="ch-bar" role="img" aria-label="${esc(full(a))} ${p.a}%، ${esc(full(b))} ${p.b}%"><i style="width:${p.a}%"></i></div>` : ""}`;
+    const a = entry(m.a), b = entry(m.b), mode = seen(m) ? "res" : "vote";
+    return `${score(m)}<div class="ch-vs">${side(m, a, "a", mode)}<span class="ch-x" aria-hidden="true">ضد</span>${side(m, b, "b", mode)}</div>`;
   }
   function match(m, many) {
     const p = pct(m);
     const note = mine[m.id] ? "صوتك اتسجّل. ابعت الماتش لصحابك قبل ما الوقت يخلص."
-      : p.t ? `${votesN(p.t)} لحد دلوقتي. صوّت وشوف مين سابق.` : "لسه محدش صوّت. ابدأ إنت.";
+      : p.t ? p.d ? "لسه ممكن تتقلب. صوّت قبل ما الوقت يخلص." : "تعادل. صوتك هو اللي هيفرق." : "لسه محدش صوّت. ابدأ إنت.";
     return `<div class="ch-box ch-match" data-m="${m.id}">
       ${many ? `<h3 class="ch-mn">ماتش ${m.slot <= 4 ? m.slot : m.slot - 4}</h3>` : ""}
       ${versus(m)}
@@ -142,9 +152,9 @@
     put($("#chTable"), S.week.matches.map((m) => {
       const a = entry(m.a), b = entry(m.b), on = liveNow().includes(m), done = !!m.winner, p = pct(m), r = ROUND(m.slot), head = r !== round ? `<li class="ch-round">${r}، ${dayTxt(m.starts)}</li>` : "", tag = [m.slot < 7 && `ماتش ${m.slot <= 4 ? m.slot : m.slot - 4}`, on && "شغال دلوقتي"].filter(Boolean).join("، "); round = r;
       const from = { 5: [1, 2], 6: [3, 4], 7: [1, 2] }[m.slot];
-      const who = (e, i) => (e ? `<span class="ch-who${m.winner === e.id ? " win" : ""}${done && m.winner !== e.id ? " lost" : ""}">${pic(e)}<b dir="ltr">${esc(short(e))}</b>${done ? `<small>${e.out ? "خرج" : p.t ? p[i ? "b" : "a"] + "%" : "من غير أصوات"}</small>` : ""}</span>`
+      const who = (e, i) => (e ? `<span class="ch-who${m.winner === e.id ? " win" : ""}${done && m.winner !== e.id ? " lost" : ""}">${pic(e)}<b dir="ltr">${esc(short(e))}</b>${on && p.top === (i ? "b" : "a") ? `<small class="lead">كسبان</small>` : done ? `<small>${e.out ? "خرج" : p.t ? p[i ? "b" : "a"] + "%" : "من غير أصوات"}</small>` : ""}</span>`
         : `<span class="ch-who tbd"><i aria-hidden="true"></i><b>كسبان ${m.slot === 7 ? "نص النهائي" : "ماتش"} ${from[i]}</b></span>`);
-      return `${head}<li class="ch-row${on ? " on" : ""}">${tag ? `<small>${tag}</small>` : ""}<div>${who(a, 0)}<em>ضد</em>${who(b, 1)}</div></li>`;
+      return `${head}<li class="ch-row${on ? " on" : ""}">${tag ? `<small>${tag}</small>` : ""}<div>${who(a, 0)}${(on || done) && p.t ? `<em class="ch-res${size(p)}"><b>${p.va}</b><i>-</i><b>${p.vb}</b></em>` : "<em>ضد</em>"}${who(b, 1)}</div></li>`;
     }).join(""));
   }
 
