@@ -63,7 +63,7 @@ MODELS = {
     "Zontes E368": (368, ["زنتس", "368e"]),
 }
 # موديلات الناس بتسأل عليها ومفيش إعلانات كفاية: بتظهر في القايمة، والموقع بيقول «منعرفش»
-FEW = ["Bajaj Pulsar 150", "Bajaj Pulsar 180", "Benelli 180", "Benelli TNT 250", "BMW R1200GS", "Dayun TX250", "Honda CB650F", "Honda CBR650R", "Honda CBR1000RR-R",
+FEW = ["Bajaj Pulsar 150", "Bajaj Pulsar 180", "Benelli 180", "Benelli TNT 250", "BMW R1200GS", "Dayun TX250", "Jieda 300", "Vigorey VR 200", "Honda CB650F", "Honda CBR650R", "Honda CBR1000RR-R",
        "Kawasaki Z650", "Kawasaki ZX-6R", "QJ Motor RKO 150", "TVS Apache 160", "TVS Apache 200", "Yamaha R6", "Zontes G1", "Zontes X150"]
 
 

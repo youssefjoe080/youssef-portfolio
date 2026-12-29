@@ -133,7 +133,9 @@
   // بيانات الحاسبة بتتنقل للفورم الحقيقي
   function toForm() {
     const c = read(), b = bikes.find((x) => squash(`${x.brand} ${x.model}`) === squash(c.model)) || bikes.find((x) => squash(`${x.brand} ${x.fam}`) === squash(c.model)) || bikes.find((x) => c.model && squash(x.model) === squash(c.model));
-    const m = find(c.model) || c.model, known = DATA && DATA.models[m], brand = b ? b.brand : known || few().includes(m) ? brandOf(m) : "";
+    // كتب «جيدا 300» وما اختارش من القايمة؟ لو موديل واحد بس بنفس الرقم، الماركة بتتملى لوحدها
+    const hit = matches(c.model), one = !hit.near && hit.list.length === 1 && brandOf(hit.list[0]) && digits(c.model) && digits(hit.list[0]) === digits(c.model) ? hit.list[0] : "";
+    const m = find(c.model) || one || c.model, known = DATA && DATA.models[m], brand = b ? b.brand : known || few().includes(m) ? brandOf(m) : "";
     const d = {};
     if (c.model) { if (brand) { const opts = [...document.getElementById("f-brand").options].map((o) => o.value); if (opts.includes(brand)) d.brand = brand; else { d.brand = "other"; d.brand_other = brand; } } d.model = brand && m.toLowerCase().startsWith(brand.toLowerCase() + " ") ? m.slice(brand.length + 1) : m; }
     if (b) { d.type = b.type; if (b.cc) d.cc = String(b.cc); } else if (known && known.cc) d.cc = String(known.cc);

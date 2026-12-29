@@ -4,9 +4,9 @@
     const EXTS = ["jpg", "jpeg", "png", "webp"];
 
     const TYPES = { all: "الكل", sport: "سبورت", naked: "نيكد", scooter: "سكوتر", cruiser: "كروزر", touring: "تورينج" };
-    const BRAND_AR = { "Honda": "هوندا", "Kawasaki": "كاواساكي", "Suzuki": "سوزوكي", "BMW": "بي إم دبليو", "Yamaha": "ياماها", "KTM": "كي تي إم", "Ducati": "دوكاتي", "Triumph": "ترايمف", "Harley-Davidson": "هارلي", "Aprilia": "أبريليا", "Vespa": "فيسبا", "Piaggio": "بياجيو", "Hojan": "هوجن", "Haojue": "هاوجي", "Dayun": "دايون", "Halawa": "حلاوة", "Benelli": "بينيلي", "Zontes": "زونتس", "Keeway": "كيواي", "Vigorey": "فيجوري", "CFMoto": "سي إف موتو", "QJ Motor": "كيو جي", "Voge": "فوج", "Lifan": "ليفان", "Loncin": "لونسين", "Zongshen": "زونجشن", "Qingqi": "تشينجي", "Jincheng": "جينشنج", "Jialing": "جيالينج", "Bajaj": "بجاج", "TVS": "تي في إس", "Hero": "هيرو", "SYM": "إس واي إم", "Kymco": "كيمكو" };
+    const BRAND_AR = { "Honda": "هوندا", "Kawasaki": "كاواساكي", "Suzuki": "سوزوكي", "BMW": "بي إم دبليو", "Yamaha": "ياماها", "KTM": "كي تي إم", "Ducati": "دوكاتي", "Triumph": "ترايمف", "Harley-Davidson": "هارلي", "Aprilia": "أبريليا", "Vespa": "فيسبا", "Piaggio": "بياجيو", "Hojan": "هوجن", "Haojue": "هاوجي", "Dayun": "دايون", "Halawa": "حلاوة", "Benelli": "بينيلي", "Zontes": "زونتس", "Keeway": "كيواي", "Vigorey": "فيجوري", "Jieda": "جيدا", "CFMoto": "سي إف موتو", "QJ Motor": "كيو جي", "Voge": "فوج", "Lifan": "ليفان", "Loncin": "لونسين", "Zongshen": "زونجشن", "Qingqi": "تشينجي", "Jincheng": "جينشنج", "Jialing": "جيالينج", "Bajaj": "بجاج", "TVS": "تي في إس", "Hero": "هيرو", "SYM": "إس واي إم", "Kymco": "كيمكو" };
     // الماركات الصيني بتتجمع تحت فلتر واحد «صيني»
-    const CN_BRANDS = ["Hojan", "Haojue", "Dayun", "Halawa", "Benelli", "Zontes", "Keeway", "Vigorey", "CFMoto", "QJ Motor", "Voge", "Lifan", "Loncin", "Zongshen", "Qingqi", "Jincheng", "Jialing", "Haojiang", "QJ", "QJMotor"];
+    const CN_BRANDS = ["Hojan", "Haojue", "Dayun", "Halawa", "Benelli", "Zontes", "Keeway", "Vigorey", "Jieda", "CFMoto", "QJ Motor", "Voge", "Lifan", "Loncin", "Zongshen", "Qingqi", "Jincheng", "Jialing", "Haojiang", "QJ", "QJMotor"];
     const same = (a) => (x) => x.toLowerCase() === String(a).trim().toLowerCase();
     // Honda / HONDA / honda = ماركة واحدة
     const brandKey = (brand) => (CN_BRANDS.some(same(brand)) ? "china" : Object.keys(BRAND_AR).find(same(brand)) || brand);

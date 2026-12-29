@@ -5,14 +5,14 @@
 
 const COMMISSION = 5000; // جنيه — بعد البيع بس
 
-const BRANDS = ["Honda", "Kawasaki", "Suzuki", "Yamaha", "BMW", "KTM", "Ducati", "Triumph", "Harley-Davidson", "Aprilia", "Vespa", "Piaggio", "Hojan", "Haojue", "Dayun", "Halawa", "Benelli", "Zontes", "Keeway", "Vigorey", "CFMoto", "QJ Motor", "Voge", "Lifan", "Loncin", "Zongshen", "Qingqi", "Jincheng", "Jialing", "Bajaj", "TVS", "Hero", "SYM", "Kymco"];
+const BRANDS = ["Honda", "Kawasaki", "Suzuki", "Yamaha", "BMW", "KTM", "Ducati", "Triumph", "Harley-Davidson", "Aprilia", "Vespa", "Piaggio", "Hojan", "Haojue", "Dayun", "Halawa", "Benelli", "Zontes", "Keeway", "Vigorey", "Jieda", "CFMoto", "QJ Motor", "Voge", "Lifan", "Loncin", "Zongshen", "Qingqi", "Jincheng", "Jialing", "Bajaj", "TVS", "Hero", "SYM", "Kymco"];
 // أسامي بالعربي (أو بشكل تاني) بيكتبها البياع في «ماركة تانية» → الاسم اللي في القايمة
 const normAr = (t) => String(t || "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[\s\-ـ]/g, "").toLowerCase();
 const BRAND_ALIAS = Object.fromEntries(Object.entries({
   Honda: ["هوندا"], Kawasaki: ["كاواساكي", "كوازاكي", "كاوازاكي"], Suzuki: ["سوزوكي"], Yamaha: ["ياماها"], BMW: ["بي ام دبليو", "بيام"],
   KTM: ["كي تي ام"], Ducati: ["دوكاتي"], Triumph: ["ترايمف"], "Harley-Davidson": ["هارلي", "هارلي ديفيدسون"], Aprilia: ["ابريليا"], Vespa: ["فيسبا"], Piaggio: ["بياجيو"],
   Hojan: ["هوجن", "هوجان", "haojiang", "hojen", "هاوجيانج"], Haojue: ["هاوجي", "هاوجو"], Dayun: ["دايون"], Halawa: ["حلاوه", "حلاوة"], Benelli: ["بينيلي", "بنيلي"],
-  Zontes: ["زونتس", "زونتيس"], Keeway: ["كيواي"], Vigorey: ["فيجوري"], CFMoto: ["سي اف موتو"], "QJ Motor": ["كيو جي"], Voge: ["فوج"], Lifan: ["ليفان"],
+  Zontes: ["زونتس", "زونتيس"], Keeway: ["كيواي"], Vigorey: ["فيجوري", "فجوري", "vigory"], Jieda: ["جيدا", "jeida", "jiada", "jida"], CFMoto: ["سي اف موتو"], "QJ Motor": ["كيو جي"], Voge: ["فوج"], Lifan: ["ليفان"],
   Loncin: ["لونسين"], Zongshen: ["زونجشن"], Qingqi: ["تشينجي"], Jincheng: ["جينشنج"], Jialing: ["جيالينج"], Bajaj: ["بجاج", "باجاج"], TVS: ["تي في اس"], Hero: ["هيرو"], SYM: ["سيم"], Kymco: ["كيمكو"],
 }).flatMap(([k, arr]) => arr.map((a) => [normAr(a), k])));
 const TYPES = { sport: "سبورت", naked: "نيكد", cruiser: "كروزر", scooter: "سكوتر", touring: "تورينج" };
