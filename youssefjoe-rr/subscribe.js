@@ -7,7 +7,7 @@
   const WA = "201041322971";
   // رقم التحويل اللي بيظهر في الفورم — لو فاضي بيظهر «اسأل على واتساب»
   const PAY = { instapay: "01065173490", vodafone: "" };
-  const SB_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js";
+  const SB_LIB = "/vendor/supabase-2.58.0.min.js";
   const MAX_FILE = 5 * 1024 * 1024;
 
   const $ = (s) => document.querySelector(s);

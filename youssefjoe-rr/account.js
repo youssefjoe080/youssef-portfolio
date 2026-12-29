@@ -11,7 +11,7 @@
 (function () {
   const root = document.getElementById("acc");
   if (!root) return;
-  const SB_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js";
+  const L = window.YJLogin; // login.js
 
   const TYPES = ["تغيير زيت", "فلتر", "فرامل", "تجديد رخصة", "كاوتش", "جنزير", "بطارية", "صيانة عامة"];
   // أيقونات خطية (نفس ستايل الرئيسية)
@@ -62,11 +62,10 @@
   const daysTxt = (n) => (n === 0 ? "النهارده" : n === 1 ? "بكرة" : n === 2 ? "بعد يومين" : n <= 10 ? `بعد ${n} أيام` : `بعد ${n} يوم`);
   const lateTxt = (n) => (n === 1 ? "متأخر يوم" : n === 2 ? "متأخر يومين" : n <= 10 ? `متأخر ${n} أيام` : `متأخر ${n} يوم`);
   const toastMsg = (t) => { if (typeof toast === "function") toast(t); };
-  const loadScript = (src) => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
 
   // ---------- state ----------
   let sb = null;          // Supabase client (لو المفاتيح موجودة)
-  let cfgState = "loading"; // loading | ready | off
+  let loginNote = "";     // رسالة تحت زرار جوجل
   let user = null;        // مستخدم جوجل الحالي
   let mine = null;        // بياناته من rider_data
   let demo = null;        // الحساب التجريبي — في الذاكرة بس
@@ -348,7 +347,6 @@
   }
 
   function viewLogin() {
-    const on = cfgState === "ready";
     root.innerHTML = `
       <section class="acc-login">
         <div class="al-badge" aria-hidden="true">${BIKE_SVG}</div>
@@ -359,17 +357,14 @@
           <li><span class="pk-ico">${IC.clip}</span>سجل صيانة بصور الفواتير و PDF، وتطلّع منه نسخة للمشتري</li>
           <li><span class="pk-ico">${IC.wrench}</span>قطع غيار على مقاس موتوسيكلك</li>
         </ul>
-        <button class="btn acc-google" type="button" id="gLogin"${on ? "" : " disabled aria-disabled=\"true\""}>${G_ICON}<span>ادخل بحساب جوجل</span></button>
-        <p class="acc-fine al-note">${cfgState === "loading" ? "&nbsp;" : on ? "بضغطة واحدة، من غير باسورد." : "الدخول بجوجل هيتفعل قريب"}</p>
+        ${L.inApp ? `<p class="acc-fine al-note">الدخول بحساب جوجل، وجوجل مش بيفتح من جوه التطبيق ده. دوس <b>•••</b> فوق واختار «افتح في المتصفح»، أو افتح <b dir="ltr">yj-motor.space/account</b> في كروم أو سفاري.</p>`
+        : `<a class="btn acc-google" id="gLogin">${G_ICON}<span>ادخل بحساب جوجل</span></a>
+        <p class="acc-fine al-note" role="status">${loginNote || "بضغطة واحدة، من غير باسورد."}</p>`}
         <div class="acc-or"><span>أو</span></div>
         <button class="btn acc-demo" type="button" id="tryDemo">شوف حساب تجريبي</button>
       </section>
       ${soonSection()}`;
-    document.getElementById("gLogin").onclick = async () => {
-      if (!on) return;
-      const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + "/account" } });
-      if (error) toastMsg("حصلت مشكلة في الدخول، جرّب تاني");
-    };
+    const g = document.getElementById("gLogin"); if (g) L.button(g, "/account", (t) => { root.querySelector(".al-note").textContent = t; });
     document.getElementById("tryDemo").onclick = startDemo;
   }
   function viewLoading() { root.innerHTML = `<div class="acc-loading"><span class="spin" aria-hidden="true"></span>بنجهّز حسابك…</div>`; }
@@ -758,18 +753,17 @@
   render();
 
   (async () => {
-    let cfg = null;
-    try { const r = await fetch("/api/config", { cache: "no-store" }); if (r.ok) cfg = await r.json(); } catch (e) { /* offline / local */ }
-    if (!cfg || !cfg.url || !cfg.anonKey) { cfgState = "off"; busy = false; if (!data()) render(); return; }
-    try { if (!window.supabase) await loadScript(SB_LIB); } catch (e) { cfgState = "off"; busy = false; if (!data()) render(); return; }
-    sb = window.supabase.createClient(cfg.url, cfg.anonKey);
-    cfgState = "ready";
+    if (L.failed) { L.clean(); loginNote = "الدخول بجوجل ما كملش. جرّب تاني."; }
+    if (!L.back && !L.saved()) { busy = false; if (!data()) render(); return; }
+    let session;
+    try { sb = await L.late(L.client(), 40000); session = (await L.late(sb.auth.getSession(), 20000)).data.session; }
+    catch (e) { console.warn("[account] login", e); loginNote = "النت ضعيف وحسابك ما فتحش. حدّث الصفحة."; busy = false; if (!data()) render(); return; }
+    if (!session && L.back) loginNote = "الدخول بجوجل ما كملش. جرّب تاني.";
     const onUser = async (u) => {
       if (u && (!user || user.id !== u.id)) { user = u; busy = true; if (!demo) render(); await loadMine(); }
       else if (!u) { user = null; mine = null; sub = null; reviews = new Map(); }
       busy = false; if (!demo) render();
     };
-    const { data: { session } } = await sb.auth.getSession();
     await onUser(session && session.user);
     sb.auth.onAuthStateChange((_e, s) => onUser(s && s.user));
   })();

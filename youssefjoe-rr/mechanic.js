@@ -4,35 +4,15 @@
   const box = document.getElementById("rvForm");
   if (!box) return;
   const MID = Number(box.dataset.id);
-  const SB_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js";
+  const L = window.YJLogin; // login.js
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const starsTxt = (n) => "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n);
   const toast = (t) => { const el = document.getElementById("toast"); if (!el) return; el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2200); };
 
-  // في جلسة محفوظة؟ (من غير ما نحمّل المكتبة)
-  let hasSession = false;
-  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^sb-.+-auth-token$/.test(k) && localStorage.getItem(k)) { hasSession = true; break; } } } catch (e) { /* ignore */ }
-
-  let sb = null;
-  async function client() {
-    if (sb) return sb;
-    if (!window.supabase) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = SB_LIB; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
-    const cfg = await (await fetch("/api/config", { cache: "no-store" })).json();
-    if (!cfg.url || !cfg.anonKey) throw new Error("config");
-    sb = window.supabase.createClient(cfg.url, cfg.anonKey);
-    return sb;
-  }
-
-  function loginView() {
+  function loginView(note) {
     box.innerHTML = `<div class="rv-cta"><b>اتعاملت معاه؟ قيّمه وساعد غيرك</b><small>علشان التقييمات تبقى حقيقية، لازم تدخل بحساب جوجل. تقييم واحد لكل حساب.</small>
-      <button type="button" class="btn btn-ghost" id="rvLogin">ادخل بجوجل وقيّم</button></div>`;
-    document.getElementById("rvLogin").onclick = async () => {
-      try {
-        const c = await client();
-        const { error } = await c.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } });
-        if (error) throw error;
-      } catch (e) { console.warn("[mechanic] login", e); toast("الدخول مش شغال دلوقتي — جرّب من «حسابي»"); }
-    };
+      ${L.inApp ? `<p>جوجل مش بيفتح من جوه التطبيق ده. دوس <b>•••</b> فوق واختار «افتح في المتصفح».</p>` : `<a class="btn btn-ghost" id="rvLogin"><span>ادخل بجوجل وقيّم</span></a><small id="rvNote" role="status">${note || ""}</small>`}</div>`;
+    const g = document.getElementById("rvLogin"); if (g) L.button(g, location.pathname, (t) => { document.getElementById("rvNote").textContent = t; });
   }
 
   function formView(user, mine) {
@@ -57,7 +37,7 @@
       if (!name) { f.rname.focus(); return toast("اكتب اسمك"); }
       const sub = f.querySelector('[type="submit"]'); sub.disabled = true;
       try {
-        const c = await client();
+        const c = await L.client();
         const q = mine
           ? c.from("mechanic_reviews").update({ stars, comment, reviewer_name: name, updated_at: new Date().toISOString() }).eq("id", mine.id).select("id, stars, comment, reviewer_name").single()
           : c.from("mechanic_reviews").insert({ mechanic_id: MID, stars, comment, reviewer_name: name }).select("id, stars, comment, reviewer_name").single();
@@ -74,7 +54,7 @@
     const del = f.querySelector(".rv-del");
     if (del) del.onclick = async () => {
       if (!confirm("تمسح تقييمك؟")) return;
-      try { const c = await client(); const { error } = await c.from("mechanic_reviews").delete().eq("id", mine.id); if (error) throw error; const el = document.getElementById("rvMine"); if (el) el.remove(); toast("اتمسح ✓"); formView(user, null); }
+      try { const c = await L.client(); const { error } = await c.from("mechanic_reviews").delete().eq("id", mine.id); if (error) throw error; const el = document.getElementById("rvMine"); if (el) el.remove(); toast("اتمسح ✓"); formView(user, null); }
       catch (x) { toast("ما اتمسحش — جرّب تاني"); }
     };
   }
@@ -89,18 +69,19 @@
   }
 
   async function start() {
-    // راجع من جوجل؟ (التوكن في اللينك) → المكتبة بتسجّل الدخول وتمسحه
-    const back = /access_token=|[?&]code=/.test(location.hash + location.search);
-    if (!hasSession && !back) return loginView();
+    const FAIL = "الدخول بجوجل ما كملش. جرّب تاني.";
+    if (L.failed) { L.clean(); return loginView(FAIL); }
+    const back = L.back;
+    if (!L.saved() && !back) return loginView();
     if (back) setTimeout(() => document.getElementById("reviews").scrollIntoView({ behavior: "smooth" }), 400);
     box.innerHTML = `<div class="rv-cta"><small>بنجهّز التقييم…</small></div>`;
     try {
-      const c = await client();
-      const { data: { session } } = await c.auth.getSession();
-      if (!session) return loginView();
+      const c = await L.late(L.client(), 40000);
+      const { data: { session } } = await L.late(c.auth.getSession(), 20000);
+      if (!session) return loginView(back ? FAIL : "");
       const { data: mine } = await c.from("mechanic_reviews").select("id, stars, comment, reviewer_name").eq("mechanic_id", MID).maybeSingle();
       formView(session.user, mine || null);
-    } catch (e) { console.warn("[mechanic] start", e); loginView(); }
+    } catch (e) { console.warn("[mechanic] start", e); loginView("النت ضعيف. حدّث الصفحة."); }
   }
   start();
 })();

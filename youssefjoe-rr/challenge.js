@@ -4,11 +4,15 @@
   const root = document.getElementById("ch");
   if (!root) return;
   const board = $("#chBoard"), dlg = $("#chDlg");
-  const SB_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js";
+  const L = window.YJLogin; // login.js
   const LINK = "https://www.yj-motor.space/challenge";
-  // جوجل بيرفض تسجيل الدخول من المتصفح اللي جوه انستجرام وفيسبوك وتيك توك
-  const IN_APP = /Instagram|FBAN|FBAV|FB_IAB|musical_ly|trill_|BytedanceWebview|TikTok/i.test(navigator.userAgent);
-  const say = (t) => { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(say.t); say.t = setTimeout(() => el.classList.remove("show"), 2600); };
+  const say = (t) => {
+    if (dlg.open) { // الشباك بيغطي التوست، فالرسالة بتتكتب جواه
+      let n = $("#chNote"); if (!n) { n = document.createElement("p"); n.id = "chNote"; n.className = "ch-note"; n.setAttribute("role", "alert"); dlg.append(n); }
+      n.textContent = t; return;
+    }
+    const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(say.t); say.t = setTimeout(() => el.classList.remove("show"), 2600);
+  };
   const store = { get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* وضع التصفح الخاص */ } } };
 
   let S = null, skew = 0, mine = {}, results = {}; // results: العدد اللي رجع مع صوتي (أحدث من كاش الصفحة)
@@ -188,62 +192,71 @@
   setInterval(() => { if (!document.hidden && S && liveNow().length) refresh(); }, 30000);
 
   // ---------- التصويت ----------
-  let sb = null;
-  async function client() {
-    if (sb) return sb;
-    if (!window.supabase) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = SB_LIB; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
-    const cfg = await (await fetch("/api/config", { cache: "no-store" })).json();
-    if (!cfg.url || !cfg.anonKey) throw new Error("config");
-    return (sb = window.supabase.createClient(cfg.url, cfg.anonKey));
-  }
-  const hasSession = () => { try { return Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k)); } catch (e) { return false; } };
   const VERR = { not_started: "الماتش لسه ما بدأش.", match_over: "الماتش ده خلص.", google_required: "لازم تدخل بحساب جوجل علشان تصوّت.", bad_match: "الماتش اتغيّر. حدّثنا الصفحة، جرّب تاني." };
 
-  async function cast(match, id) {
-    const c = await client(), { data: { session } } = await c.auth.getSession();
-    if (!session) return false;
+  const FAIL = "الدخول بجوجل ما كملش. جرّب تاني.";
+  // null = لازم يدخل بجوجل. مشكلة النت بترمي خطأ بعد 3 محاولات (الصوت بيتسجّل مرة واحدة مهما اتكرر الطلب)
+  const send = (match, id) => L.again(async () => {
+    const c = await L.client(), { data: { session } } = await c.auth.getSession();
+    if (!session) return null;
     const { data, error } = await c.rpc("challenge_vote", { p_match: match, p_entry: id });
-    if (error) {
-      const k = Object.keys(VERR).find((x) => String(error.message).includes(x));
-      if (/login_required|JWT/i.test(error.message)) return false;
-      say(k ? VERR[k] : "صوتك ما اتسجّلش. جرّب تاني."); if (k) refresh();
-      return true;
-    }
-    mine[match] = Number(data.mine); results[match] = { va: Number(data.va), vb: Number(data.vb) };
+    if (!error) return { data };
+    if (/login_required|JWT/i.test(error.message)) return null;
+    const k = Object.keys(VERR).find((x) => String(error.message).includes(x));
+    if (k) return { no: VERR[k] };
+    throw error;
+  });
+  let casting = false;
+  async function cast(m, id, now) { // now: راجع من جوجل، فالشباك بيظهر على طول
+    if (casting) return; casting = true;
+    const wait = () => open(`<h2 id="chDlgH">بنسجّل صوتك لـ <bdi dir="ltr">${esc(full(entry(id)))}</bdi></h2><p class="ch-lead">ثواني وهيظهر في النتيجة.</p><div class="ch-load" aria-hidden="true"></div>`);
+    const t = setTimeout(wait, now ? 0 : 500); let r;
+    try { r = await L.late(send(m.id, id), 40000); }
+    catch (e) {
+      console.warn("[challenge] vote", e);
+      open(`<h2 id="chDlgH">صوتك لسه ما اتسجّلش</h2><p class="ch-lead">النت ضعيف. دوس «كمّل صوتي» وهنجرّب تاني من مكان ما وقفت.</p><button type="button" class="btn btn-light" id="chRetry">كمّل صوتي</button>`);
+      $("#chRetry").onclick = () => cast(m, id, true); return;
+    } finally { clearTimeout(t); casting = false; }
+    if (!r) return ask(m, id, now ? FAIL : "");
+    store.set("ch_vote", null);
     if (dlg.open) dlg.close();
+    if (r.no) { say(r.no); return refresh(); }
+    const data = r.data, match = m.id;
+    mine[match] = Number(data.mine); results[match] = { va: Number(data.va), vb: Number(data.vb) };
     render(); sale(entry(mine[match]));
     const next = board.querySelector("[data-vote]");
-    say(!data.fresh ? "إنت مصوّت في الماتش ده قبل كده" : next ? "صوتك اتسجّل. فيه ماتش تاني مستنيك" : "صوتك اتسجّل");
+    say(mine[match] !== id ? "إنت مصوّت للبايك التاني في الماتش ده قبل كده" : next ? "صوتك اتسجّل. فيه ماتش تاني مستنيك" : "صوتك اتسجّل");
     if (next) setTimeout(() => { const m = !dlg.open && board.querySelector("[data-vote]"); if (m) m.closest(".ch-match").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); }, 1600); // يشوف نتيجته، وبعدها الماتش اللي لسه
-    return true;
   }
-  async function vote(id) {
+  function vote(id) {
     const m = liveNow().find((x) => x.a === id || x.b === id); if (!m) return refresh();
-    if (hasSession()) { try { if (await cast(m.id, id)) return; } catch (e) { console.warn("[challenge] vote", e); say("النت ضعيف. جرّب تاني."); return; } }
+    if (L.saved()) return cast(m, id);
     ask(m, id);
   }
 
   const close = `<button type="button" class="ch-close" data-close aria-label="قفل">×</button>`;
   const open = (h) => { dlg.innerHTML = close + h; if (!dlg.open) dlg.showModal(); };
-  function ask(m, id) {
+  function ask(m, id, note) {
     const e = entry(id);
     open(`<h2 id="chDlgH">صوتك لـ <bdi dir="ltr">${esc(full(e))}</bdi></h2>
       <p class="ch-lead">صوت واحد ليك في كل ماتش، علشان محدش يغش.</p>
-      ${IN_APP ? `<p class="ch-lead">التصويت بحساب جوجل، وجوجل مش بيفتح من جوه التطبيق ده. دوس <b>•••</b> فوق واختار «افتح في المتصفح»، أو انسخ اللينك وافتحه في كروم أو سفاري.</p><button type="button" class="btn btn-light" id="chCopy">انسخ لينك الصفحة</button>`
-        : `<button type="button" class="btn btn-light" id="chGoogle">${G}<span>صوّت بحساب جوجل</span></button>`}`);
+      ${L.inApp ? `<p class="ch-lead">التصويت بحساب جوجل، وجوجل مش بيفتح من جوه التطبيق ده. دوس <b>•••</b> فوق واختار «افتح في المتصفح»، أو انسخ اللينك وافتحه في كروم أو سفاري.</p><p class="ch-url" dir="ltr">${LINK.slice(12)}</p><button type="button" class="btn btn-light" id="chCopy">انسخ لينك الصفحة</button>`
+        : `<a class="btn btn-light" id="chGoogle">${G}<span>صوّت بحساب جوجل</span></a>`}`);
     const g = $("#chGoogle"), cp = $("#chCopy");
-    if (g) g.onclick = async () => {
-      g.disabled = true;
-      try {
-        store.set("ch_vote", { m: m.id, e: id, at: Date.now() });
-        const { error } = await (await client()).auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + "/challenge" } });
-        if (error) throw error;
-      } catch (x) { console.warn("[challenge] login", x); store.set("ch_vote", null); g.disabled = false; say("الدخول بجوجل ما فتحش. جرّب تاني."); }
-    };
+    if (note) say(note);
+    if (g) L.button(g, "/challenge", say, () => store.set("ch_vote", { m: m.id, e: id, at: Date.now() }));
     if (cp) cp.onclick = () => copy(LINK, cp);
   }
   const G = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.6z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9a7 7 0 0 1-10.4-3.7H1.7v3A11.5 11.5 0 0 0 12 23.5z"/><path fill="#FBBC05" d="M5.5 14.1a6.9 6.9 0 0 1 0-4.4v-3H1.7a11.5 11.5 0 0 0 0 10.4z"/><path fill="#EA4335" d="M12 5.1c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.7 6.7l3.8 3A6.9 6.9 0 0 1 12 5.1z"/></svg>`;
-  async function copy(t, b) { try { await navigator.clipboard.writeText(t); b.textContent = "اتنسخ"; } catch (e) { prompt("انسخ اللينك:", t); } }
+  async function copy(t, b) {
+    try { await navigator.clipboard.writeText(t); }
+    catch (e) { // متصفحات التطبيقات بتمنع النسخ العادي
+      const i = document.createElement("textarea"); i.value = t; i.readOnly = true; b.before(i); i.select(); i.setSelectionRange(0, t.length); let ok = false;
+      try { ok = document.execCommand("copy"); } catch (x) { /* ignore */ } i.remove();
+      if (!ok) return say("النسخ مقفول هنا. دوس مطوّل على اللينك وانسخه.");
+    }
+    b.textContent = "اتنسخ. افتحه في كروم أو سفاري";
+  }
 
   function share(id) {
     const m = liveNow().find((x) => x.id === id); if (!m) return;
@@ -430,20 +443,19 @@
 
   // ---------- البداية ----------
   (async () => {
-    const back = /access_token=|[?&]code=|error=/.test(location.hash + location.search);
     try {
-      const d = await load();
+      const d = await L.again(() => L.late(load(), 12000));
       if (!d.configured) { board.innerHTML = `<div class="ch-box"><h2>التحدي بيبدأ قريب</h2><p class="ch-lead">لسه بنجهّزه. ارجعلنا قريب.</p></div>`; $("#join").hidden = true; sale(); return; }
       render(); sale();
-      if (!back && !hasSession()) return;
-      const c = await client(), { data: { session } } = await c.auth.getSession();
-      if (back) history.replaceState(null, "", "/challenge");
-      const want = store.get("ch_vote"); store.set("ch_vote", null);
-      if (!session) { if (back) say("الدخول ما كملش. جرّب تاني."); return; }
+      const w = store.get("ch_vote"), m = w && Date.now() - w.at < 15 * 60e3 && liveNow().find((x) => x.id === w.m && [x.a, x.b].includes(w.e));
+      if (L.failed) { L.clean(); m ? ask(m, w.e, FAIL) : say(FAIL); }
+      if (!L.back && !L.saved()) return;
+      if (m && !L.failed) await cast(m, w.e, L.back); // رجع من جوجل: صوته بيتسجّل لوحده
+      const c = await L.client(), { data: { session } } = await L.late(c.auth.getSession(), 20000);
+      if (!session) { if (L.back && !m) say(FAIL); return; }
       const { data } = await c.rpc("challenge_my_votes"); if (data) Object.keys(data).forEach((k) => { mine[k] = Number(data[k]); });
-      const ms = liveNow(), voted = ms.find((m) => mine[m.id]);
-      if (want && ms.some((m) => m.id === want.m) && Date.now() - want.at < 15 * 60e3 && !mine[want.m]) await cast(want.m, want.e); // رجع من جوجل: صوته بيتسجّل لوحده
-      else { render(); if (voted) sale(entry(mine[voted.id])); }
+      const voted = liveNow().find((x) => mine[x.id]); render(); if (voted) sale(entry(mine[voted.id]));
+      if (L.back && !m) say(board.querySelector("[data-vote]") ? "دخلت بجوجل. دوس «صوّت له» على البايك اللي يعجبك." : "دخلت بجوجل");
     } catch (e) { console.warn("[challenge]", e); if (!S) board.innerHTML = `<div class="ch-box"><h2>التحدي مش راضي يفتح</h2><p class="ch-lead">اتأكد من النت وحدّث الصفحة.</p></div>`; }
   })();
 })();

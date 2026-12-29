@@ -142,6 +142,7 @@ function profileHtml(m, reviews) {
   </section>
   <a class="mp-join" href="/mechanic-join">إنت ميكانيكي؟ <b>ضيف ورشتك</b> بـ100 جنيه في الشهر ←</a>
 </main>
+<script src="/login.js" defer></script>
 <script src="/mechanic.js" defer></script>`;
   return shell({ title, desc, url: `${SITE}/m/${m.id}`, image: m.photo_url || "", body });
 }

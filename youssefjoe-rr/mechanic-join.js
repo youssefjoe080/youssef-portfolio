@@ -5,7 +5,7 @@
 (function () {
   const form = document.getElementById("mjForm");
   if (!form) return;
-  const SB_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js";
+  const SB_LIB = "/vendor/supabase-2.58.0.min.js";
   const MAX_PROOF = 5 * 1024 * 1024, MAX_PHOTO = 2 * 1024 * 1024;
   const $ = (s) => document.querySelector(s);
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
