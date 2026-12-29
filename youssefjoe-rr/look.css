@@ -656,8 +656,8 @@ p + .ch-slots { margin-top: 14px; } .ch-next + .ch-go { margin-top: 14px; } .ch-
 .ch-dlg h2 { padding-inline-end: 44px; font-size: 1.25rem; font-weight: 700; line-height: 1.5; }
 .ch-dlg .btn { width: 100%; margin-top: 12px; }
 .ch-dlg .btn svg { width: 22px; height: 22px; }
-.ch-note { margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: rgba(225, 29, 46, .16); font-weight: 600; line-height: 1.7; }
-.ch-note:empty { display: none; }
+.ch-dlg .ch-msg { margin-top: 12px; color: var(--text); padding: 10px 14px; border-radius: 12px; background: rgba(225, 29, 46, .16); font-weight: 600; line-height: 1.7; }
+.ch-dlg .ch-msg:empty { display: none; }
 .ch-url { margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: var(--s2); text-align: center; -webkit-user-select: all; user-select: all; }
 .ch-dlg textarea { position: absolute; opacity: 0; font-size: 16px; }
 .ch-dlg [aria-busy="true"], .acc-google[aria-busy="true"] { opacity: .7; }

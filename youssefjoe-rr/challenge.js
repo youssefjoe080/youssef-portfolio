@@ -8,7 +8,7 @@
   const LINK = "https://www.yj-motor.space/challenge";
   const say = (t) => {
     if (dlg.open) { // الشباك بيغطي التوست، فالرسالة بتتكتب جواه
-      let n = $("#chNote"); if (!n) { n = document.createElement("p"); n.id = "chNote"; n.className = "ch-note"; n.setAttribute("role", "alert"); dlg.append(n); }
+      let n = $("#chNote"); if (!n) { n = document.createElement("p"); n.id = "chNote"; n.className = "ch-msg"; n.setAttribute("role", "alert"); dlg.append(n); }
       n.textContent = t; return;
     }
     const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(say.t); say.t = setTimeout(() => el.classList.remove("show"), 2600);

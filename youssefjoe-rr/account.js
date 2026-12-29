@@ -357,7 +357,7 @@
           <li><span class="pk-ico">${IC.clip}</span>سجل صيانة بصور الفواتير و PDF، وتطلّع منه نسخة للمشتري</li>
           <li><span class="pk-ico">${IC.wrench}</span>قطع غيار على مقاس موتوسيكلك</li>
         </ul>
-        ${L.inApp ? `<p class="acc-fine al-note">الدخول بحساب جوجل، وجوجل مش بيفتح من جوه التطبيق ده. دوس <b>•••</b> فوق واختار «افتح في المتصفح»، أو افتح <b dir="ltr">yj-motor.space/account</b> في كروم أو سفاري.</p>`
+        ${L.inApp ? `<p class="acc-fine al-note">الدخول بحساب جوجل، وجوجل مش بيفتح من جوه التطبيق ده. دوس <b>•••</b> فوق واختار «افتح في المتصفح»، أو افتح <b dir="ltr" style="white-space:nowrap">yj-motor.space/account</b> في كروم أو سفاري.</p>`
         : `<a class="btn acc-google" id="gLogin">${G_ICON}<span>ادخل بحساب جوجل</span></a>
         <p class="acc-fine al-note" role="status">${loginNote || "بضغطة واحدة، من غير باسورد."}</p>`}
         <div class="acc-or"><span>أو</span></div>
