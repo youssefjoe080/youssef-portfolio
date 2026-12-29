@@ -5,7 +5,6 @@
   if (!root) return;
   const board = $("#chBoard"), dlg = $("#chDlg");
   const SB_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js";
-  const WA_CLOSE = 3600e3; // صوت الواتساب بيقفل قبل النهاية بساعة
   const LINK = "https://www.yj-motor.space/challenge";
   // جوجل بيرفض تسجيل الدخول من المتصفح اللي جوه انستجرام وفيسبوك وتيك توك
   const IN_APP = /Instagram|FBAN|FBAV|FB_IAB|musical_ly|trill_|BytedanceWebview|TikTok/i.test(navigator.userAgent);
@@ -34,11 +33,10 @@
   }
   const entry = (id) => (S.week && S.week.entries.find((e) => e.id === id)) || null;
   const liveNow = () => (S.week ? S.week.matches.filter((m) => !m.winner && Date.parse(m.starts) <= now() && now() < Date.parse(m.ends)) : []); // ربع النهائي: 4 ماتشات مع بعض
-  const seen = (m) => !!mine[m.id] || !!waSent(m.id);
+  const seen = (m) => !!mine[m.id];
   // الكاش متأخر ثواني عن صوتي؟ منعرضش صفر لحد لسه مصوّت
   const counts = (m) => { const r = results[m.id]; if (r && r.va + r.vb > m.va + m.vb) return r; return mine[m.id] && !(mine[m.id] === m.a ? m.va : m.vb) ? { va: m.va + (mine[m.id] === m.a), vb: m.vb + (mine[m.id] === m.b) } : m; };
   const pct = (m) => { const c = counts(m), t = c.va + c.vb; const a = t ? Math.round((c.va / t) * 100) : 50; return { a, b: 100 - a, va: c.va, vb: c.vb, t }; };
-  const waSent = (id) => (store.get("ch_wa") || {})[id];
 
   const pic = (e, eager) => `<img src="${esc(e.photo)}" alt="${esc(full(e))}"${eager ? "" : ' loading="lazy"'} decoding="async" />`;
   const cardBtn = (e) => `<button type="button" class="ch-link" data-card="${e.id}">كارت البايك للاستوري</button>`;
@@ -100,8 +98,8 @@
   // ---------- 3) الماتشات الشغالة ----------
   function side(m, e, k, mode) {
     if (!e) return `<div class="ch-side"></div>`;
-    const p = pct(m), voted = mine[m.id] === e.id, wa = waSent(m.id) === e.id;
-    return `<div class="ch-side${voted || wa ? " mine" : ""}">
+    const p = pct(m), voted = mine[m.id] === e.id;
+    return `<div class="ch-side${voted ? " mine" : ""}">
       <div class="ch-pic">${pic(e, [1, 5, 7].includes(m.slot))}${voted ? `<span class="ch-tag">صوتك</span>` : ""}</div>
       <b class="ch-name" dir="ltr">${esc(full(e))}</b>
       <small class="ch-by">${by(e)}</small>
@@ -118,11 +116,11 @@
   function match(m, many) {
     const p = pct(m);
     const note = mine[m.id] ? "صوتك اتسجّل. ابعت الماتش لصحابك قبل ما الوقت يخلص."
-      : waSent(m.id) ? "صوتك بيتحسب أول ما نستلم رسالتك على الواتساب." : p.t ? `${votesN(p.t)} لحد دلوقتي. صوّت وشوف مين سابق.` : "لسه محدش صوّت. ابدأ إنت.";
+      : p.t ? `${votesN(p.t)} لحد دلوقتي. صوّت وشوف مين سابق.` : "لسه محدش صوّت. ابدأ إنت.";
     return `<div class="ch-box ch-match" data-m="${m.id}">
       ${many ? `<h3 class="ch-mn">ماتش ${m.slot <= 4 ? m.slot : m.slot - 4}</h3>` : ""}
       ${versus(m)}
-      <p class="ch-note">${note}${!mine[m.id] && waSent(m.id) ? ` <button type="button" class="ch-link" data-again="${m.id}">ما بعتش الرسالة؟ صوّت تاني</button>` : ""}</p>
+      <p class="ch-note">${note}</p>
       <button type="button" class="btn ${seen(m) ? "btn-light" : "btn-ghost"} ch-go" data-share="${m.id}">ابعت الماتش لصحابك</button>
     </div>`;
   }
@@ -218,23 +216,20 @@
   const close = `<button type="button" class="ch-close" data-close aria-label="قفل">×</button>`;
   const open = (h) => { dlg.innerHTML = close + h; if (!dlg.open) dlg.showModal(); };
   function ask(m, id) {
-    const e = entry(id), waOpen = Date.parse(m.ends) - now() > WA_CLOSE;
-    const msg = `السلام عليكم، صوتي في تحدي YJ\nالماتش: ${full(entry(m.a))} ضد ${full(entry(m.b))}\nصوتي لـ ${full(e)} (كود ${e.ref})`;
-    const wa = waOpen ? `<a class="btn btn-wa" id="chWa" target="_blank" rel="noopener" href="${waLink(msg)}">${WA_SVG}<span>${IN_APP ? "صوّت على الواتساب" : "معنديش جوجل، أصوّت بالواتساب"}</span></a>` : `<p class="ch-note">تصويت الواتساب قفل للماتش ده. ${IN_APP ? "افتح الصفحة في المتصفح وصوّت بجوجل." : "صوّت بجوجل."}</p>`;
+    const e = entry(id);
     open(`<h2 id="chDlgH">صوتك لـ <bdi dir="ltr">${esc(full(e))}</bdi></h2>
       <p class="ch-lead">صوت واحد ليك في كل ماتش، علشان محدش يغش.</p>
-      ${IN_APP ? `${wa}<p class="ch-note">جوجل مش بيفتح من جوه التطبيق ده. عايز تصوّت بجوجل؟ دوس <b>•••</b> فوق واختار «افتح في المتصفح».</p><button type="button" class="btn btn-ghost" id="chCopy">انسخ لينك الصفحة</button>`
-        : `<button type="button" class="btn btn-light" id="chGoogle">${G}<span>صوّت بحساب جوجل</span></button>${wa}`}`);
-    const g = $("#chGoogle"), w = $("#chWa"), cp = $("#chCopy");
+      ${IN_APP ? `<p class="ch-lead">التصويت بحساب جوجل، وجوجل مش بيفتح من جوه التطبيق ده. دوس <b>•••</b> فوق واختار «افتح في المتصفح»، أو انسخ اللينك وافتحه في كروم أو سفاري.</p><button type="button" class="btn btn-light" id="chCopy">انسخ لينك الصفحة</button>`
+        : `<button type="button" class="btn btn-light" id="chGoogle">${G}<span>صوّت بحساب جوجل</span></button>`}`);
+    const g = $("#chGoogle"), cp = $("#chCopy");
     if (g) g.onclick = async () => {
       g.disabled = true;
       try {
         store.set("ch_vote", { m: m.id, e: id, at: Date.now() });
         const { error } = await (await client()).auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + "/challenge" } });
         if (error) throw error;
-      } catch (x) { console.warn("[challenge] login", x); store.set("ch_vote", null); g.disabled = false; say("الدخول بجوجل مش شغال دلوقتي. جرّب الواتساب."); }
+      } catch (x) { console.warn("[challenge] login", x); store.set("ch_vote", null); g.disabled = false; say("الدخول بجوجل ما فتحش. جرّب تاني."); }
     };
-    if (w) w.addEventListener("click", () => { const s = store.get("ch_wa") || {}; s[m.id] = id; store.set("ch_wa", s); setTimeout(() => { if (dlg.open) dlg.close(); render(); sale(e); }, 400); });
     if (cp) cp.onclick = () => copy(LINK, cp);
   }
   const G = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.6z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9a7 7 0 0 1-10.4-3.7H1.7v3A11.5 11.5 0 0 0 12 23.5z"/><path fill="#FBBC05" d="M5.5 14.1a6.9 6.9 0 0 1 0-4.4v-3H1.7a11.5 11.5 0 0 0 0 10.4z"/><path fill="#EA4335" d="M12 5.1c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.7 6.7l3.8 3A6.9 6.9 0 0 1 12 5.1z"/></svg>`;
@@ -292,10 +287,9 @@
   }
 
   document.addEventListener("click", (ev) => {
-    const t = ev.target.closest("[data-vote], [data-card], [data-close], [data-again], [data-share]"); if (!t) return;
+    const t = ev.target.closest("[data-vote], [data-card], [data-close], [data-share]"); if (!t) return;
     if (t.dataset.vote) vote(Number(t.dataset.vote));
     else if (t.dataset.card) showCard(Number(t.dataset.card));
-    else if (t.dataset.again) { const s = store.get("ch_wa") || {}; delete s[t.dataset.again]; store.set("ch_wa", s); render(); }
     else if (t.dataset.share) share(Number(t.dataset.share));
     else dlg.close();
   });

@@ -2,7 +2,7 @@
 //   GET  /api/mech?op=ch-state → الماتشات والبايكات والعدد (من غير أي رقم موبايل)
 //   POST /api/mech?op=ch-join { name, phone, model, year, about, may_sell, consent, photo:"<id من /api/sell?step=photo>" }
 //        → صف «مراجعة» في نفس جدول نوشن بتاع البايكات + إشعار ليوسف
-//   GET/POST /api/admin-mech?sec=challenge → القرعة وأصوات الواتساب (المفتاح بيتراجع هناك)
+//   GET/POST /api/admin-mech?sec=challenge → القرعة ومتابعة الأصوات (المفتاح بيتراجع هناك)
 // الموافقة من نوشن: «الموقع» = منشور ← البايك بيدخل التحدي. مخفي أو مسح ← بيخرج.
 // الجدول والأصوات في Supabase (supabase/challenge.sql). من غيره الصفحة بتجمع البايكات عادي، بس مفيش قرعة ولا تصويت.
 // صوت جوجل مش بيعدّي من هنا: المتصفح بينده challenge_vote في Supabase بحساب صاحبه.
@@ -279,7 +279,7 @@ async function admin(req, res) {
       return send(res, 200, { ok: true, week: Number(await supa.rpc("challenge_draw", { p_start: new Date(t).toISOString(), p_entries: ids })) });
     }
     if (b.action === "undraw") { await supa.rpc("challenge_undraw", { p_week: posInt(b.week) }); return send(res, 200, { ok: true }); }
-    if (b.action === "wa") {
+    if (b.action === "wa" && process.env.CH_WA_VOTES === "1") { // تصويت الواتساب ملغي من 29 ديسمبر. متساب للاختبارات وبس
       const out = { added: 0, dup: 0, bad: [] }, m = posInt(b.match), e = posInt(b.entry);
       const lines = String(b.phones || "").split(/[\n,،;]+/).map((x) => x.trim()).filter(Boolean).slice(0, 100);
       if (!m || !e || !lines.length) return fail(res, 400, "اكتب رقم واحد على الأقل.");

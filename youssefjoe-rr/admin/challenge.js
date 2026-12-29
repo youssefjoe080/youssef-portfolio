@@ -1,4 +1,4 @@
-// /admin/challenge — القرعة + أصوات الواتساب. الموافقة على البايكات من نوشن. نفس مفتاح الأدمن.
+// /admin/challenge — القرعة ومتابعة الأصوات. الموافقة على البايكات من نوشن. نفس مفتاح الأدمن.
 (function () {
   const KEY_NAME = "yj_admin_key";
   const $ = (s) => document.querySelector(s);
@@ -28,11 +28,9 @@
     const E = (id) => w.entries.find((e) => e.id === id), ms = w.matches.filter((x) => !x.winner && Date.parse(x.starts) <= t && t < Date.parse(x.ends));
     if (Date.parse(w.starts) > t) return `<div class="cbox"><h2>القرعة اتعملت</h2><p>أول ماتش: <b>${esc(fmt(w.starts))}</b></p><ol>${w.matches.slice(0, 4).map((x) => `<li><bdi>${esc(full(E(x.a)))}</bdi> ضد <bdi>${esc(full(E(x.b)))}</bdi></li>`).join("")}</ol><button class="btn btn-no" type="button" data-undraw="${w.id}">${Date.parse(w.starts) - t <= 864e5 ? "اعمل القرعة تاني" : "الغي القرعة"}</button></div>`;
     if (!ms.length) return `<div class="empty">التحدي خلص${D.champ ? `. الكسبان: <b><bdi>${esc(full(D.champ))}</bdi></b>` : ""}.</div>`;
-    const side = (id, n) => { const e = E(id); return `<label><input type="radio" name="entry" value="${id}" /><img src="${esc(e.photo)}" alt="" /><b><bdi>${esc(full(e))}</bdi></b><small>كود ${e.ref} · ${n} صوت</small></label>`; };
-    return ms.map((m) => `<form class="form cbox waForm" data-match="${m.id}"><h2>${ROUND(m.slot)} شغال</h2><p>بيقفل ${esc(fmt(m.ends))}. أصوات الواتساب اللي اتسجلت: <b>${D.wa[m.id] || 0}</b></p>
-      <div class="cvs">${side(m.a, m.va)}${side(m.b, m.vb)}</div>
-      <label>أرقام اللي صوّتوا له على الواتساب (كل رقم في سطر)<textarea name="phones" dir="ltr" inputmode="tel" placeholder="+20 10 1234 5678" required></textarea></label>
-      <button class="btn btn-primary" type="submit">سجّل الأصوات</button></form>`).join("");
+    const side = (id, n) => { const e = E(id); return `<div><img src="${esc(e.photo)}" alt="" /><b><bdi>${esc(full(e))}</bdi></b><small>كود ${e.ref} · ${n} صوت</small></div>`; };
+    return ms.map((m) => `<div class="cbox"><h2>${ROUND(m.slot)} شغال</h2><p>بيقفل ${esc(fmt(m.ends))}.</p>
+      <div class="cvs">${side(m.a, m.va)}${side(m.b, m.vb)}</div></div>`).join("");
   }
 
   function render() {
@@ -70,10 +68,6 @@
     ev.preventDefault(); const f = ev.target;
     if (f.id === "drawForm") act({ action: "draw", ids: picked(), start: cairoToIso(f.start.value) }, "القرعة اتعملت");
     if (f.id === "addForm") { if (await act({ action: "add", code: Number(f.code.value) }, (d) => `${d.model} دخل القايمة`)) f.code.value = ""; }
-    if (f.classList.contains("waForm")) {
-      if (!f.entry.value) return msg("اختار البايك الأول.", true);
-      act({ action: "wa", match: Number(f.dataset.match), entry: Number(f.entry.value), phones: f.phones.value }, (d) => `اتسجّل ${d.added}${d.dup ? `، و${d.dup} مصوّت قبل كده` : ""}${d.bad.length ? `، و${d.bad.length} رقم غلط: ${d.bad.join("، ")}` : ""}`);
-    }
   });
   if (key) load(); else showLogin();
 })();
