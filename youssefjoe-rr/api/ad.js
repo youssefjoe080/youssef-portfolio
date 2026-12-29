@@ -5,6 +5,7 @@
 // مفيش أي بيانات شخصية بتتخزن عن المشتري: بس hash للزيارة (مش ممكن يترجع لـ IP).
 const crypto = require("crypto");
 const supa = require("./_lib/supa");
+const { countBike } = require("./_lib/events");
 const { notion, dataSourceId, plain, P, SITE, KIND } = require("./_lib/notion");
 const { getLive, phoneOf, normPhone } = require("./_lib/live");
 
@@ -94,12 +95,14 @@ module.exports = async (req, res) => {
     const phone = b && b.ad ? phoneOf(code) : "";
     if (!phone) return fail(res, 404, "الإعلان ده مش متاح دلوقتي.");
     // العدّ مايوقفش المشتري: لو Supabase مش متاح بنرجّع الرقم برضه
+    const press = countBike(code, "reveal"); // كل ضغطة (جدول /stats) — وad_contacts تحت بيعدّ الشخص مرة واحدة في اليوم
     if (supa.ready()) {
       const day = today();
       try {
         await supa.rest("ad_contacts?on_conflict=code,day,visitor", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=minimal" }, body: { code, day, visitor: visitorOf(req, day) } });
       } catch (e) { console.warn("[ad] count", e.status, e.message); }
     }
+    await press;
     return send(res, 200, { ok: true, phone, wa: "20" + phone.slice(1) });
   }
 

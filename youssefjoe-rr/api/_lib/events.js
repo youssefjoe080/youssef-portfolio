@@ -1,6 +1,7 @@
 // عدّاد الموقع → جدول click_events في Supabase (supabase/click_events.sql):
 //   whatsapp_click   ← من المتصفح (clicks.js) عن طريق POST /api/lead?op=click
 //   lead_form_submit ← من السيرفر نفسه، بعد ما الفورم يتسجل بنجاح بس (api/sell.js و api/lead.js)
+//   فتح صفحة بايك و«اظهر رقم صاحب البايك» ← عدد لكل بايك في اليوم، في جدول bike_stats (supabase/bike_stats.sql)
 // مفيش أي بيانات شخصية بتتخزن. ولو Supabase مش متاح، الموقع بيكمّل عادي من غير عدّ.
 const crypto = require("crypto");
 const supa = require("./supa");
@@ -37,6 +38,33 @@ async function handleClick(req, res) {
   const ip = String((req.headers["x-forwarded-for"] || "").split(",")[0] || "?").trim();
   if (throttled(ip)) return send(429, { ok: false });
   return send(200, { ok: true, saved: await logEvent("whatsapp_click", where, path) });
+}
+
+// ---------- عدّاد كل بايك ----------
+// kind: "view" (صفحة البايك اتفتحت) أو "reveal" (اتداس «اظهر الرقم» — من api/ad.js)
+async function countBike(code, kind) {
+  if (!supa.ready() || !Number.isInteger(code) || code < 1 || code > 99999) return false;
+  try {
+    await supa.call("/rest/v1/rpc/bike_hit", { method: "POST", body: { p_code: code, p_reveal: kind === "reveal" }, timeout: 2500 });
+    return true;
+  } catch (e) { console.warn("[bike]", kind, e.status || "", e.message); return false; }
+}
+const BOT = /bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit/i;
+// POST /api/lead?op=view { code } ← من clicks.js لما صفحة البايك تتفتح
+async function handleView(req, res) {
+  const send = (code, body) => { res.statusCode = code; res.setHeader("Content-Type", "application/json; charset=utf-8"); res.setHeader("Cache-Control", "no-store"); res.end(JSON.stringify(body)); };
+  let b = req.body;
+  if (typeof b === "string") { try { b = b.length < 1000 ? JSON.parse(b) : null; } catch (e) { b = null; } }
+  const code = b && b.code;
+  if (!Number.isInteger(code) || code < 1 || code > 99999) return send(400, { ok: false });
+  const h = req.headers || {}, ip = String((h["x-forwarded-for"] || "").split(",")[0] || "?").trim();
+  if (BOT.test(h["user-agent"] || "")) return send(200, { ok: true, saved: false });
+  if (throttled("v:" + ip, 600)) return send(429, { ok: false }); // ناس كتير على نفس شبكة الموبايل بيطلعوا بنفس الـIP
+  return send(200, { ok: true, saved: await countBike(code, "view") });
+}
+// null = ملف bike_stats.sql لسه ما اتشغّلش (أو الجدول مش متاح) — وباقي /stats بيشتغل عادي
+async function bikeStats() {
+  try { return await supa.rpc("bike_stats_summary"); } catch (e) { console.warn("[bike] summary", e.status || "", e.message); return null; }
 }
 
 // ---------- صفحة /stats ----------
@@ -92,12 +120,13 @@ async function handleStats(req, res) {
   if (!supa.ready()) return send(503, { ok: false, error: "Supabase مش متوصل." });
   const now = Date.now();
   try {
-    const [{ rows, partial }, first] = await Promise.all([
+    const [{ rows, partial }, first, bikes] = await Promise.all([
       recentClicks(new Date(now - 7 * 864e5).toISOString()),
       supa.rest("click_events?select=created_at&event_name=eq.whatsapp_click&where_from=neq.system_test&order=id.asc&limit=1"),
+      bikeStats(),
     ]);
-    return send(200, { ok: true, ...summarize(rows, now), partial, first: (first && first[0] && first[0].created_at) || null });
+    return send(200, { ok: true, ...summarize(rows, now), partial, first: (first && first[0] && first[0].created_at) || null, bikes });
   } catch (e) { console.error("[stats]", e.status || "", e.message); return send(502, { ok: false, error: "مقدرناش نقرا الأرقام. جرّب تاني." }); }
 }
 
-module.exports = { logEvent, pathOf, handleClick, handleStats, summarize };
+module.exports = { logEvent, pathOf, handleClick, handleView, countBike, handleStats, summarize };

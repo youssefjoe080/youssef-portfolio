@@ -43,6 +43,19 @@
   window.addEventListener("click", onClick, true);
   window.addEventListener("auxclick", onClick, true);
 
+  // عدّاد مشاهدات كل بايك: صفحة /b/كود، أو تفاصيل البايك اللي بتفتح فوق الليستة (app.js بيحط الكود في yjViews)
+  function view(code) {
+    try {
+      var body = JSON.stringify({ code: Number(code) });
+      if (navigator.sendBeacon && navigator.sendBeacon("/api/lead?op=view", new Blob([body], { type: "application/json" }))) return;
+      fetch("/api/lead?op=view", { method: "POST", headers: { "Content-Type": "application/json" }, body: body, keepalive: true }).catch(function () {});
+    } catch (e) { /* العدّ عمره ما يوقف الصفحة */ }
+  }
+  var bp = /^\/b\/(\d+)\/?$/.exec(location.pathname);
+  if (bp) view(bp[1]);
+  (window.yjViews || []).forEach(view);
+  window.yjViews = { push: view };
+
   // الفورمات اللي بتفتح واتساب بنفسها (sendWA في send-wa.js): بنعدّ وبعدين بننده نفس الدالة زي ما هي
   if (typeof window.sendWA === "function") {
     var open = window.sendWA;

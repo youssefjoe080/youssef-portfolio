@@ -530,9 +530,10 @@
       });
     }
 
-    function openBike(code, push = true) {
+    function openBike(code, push = true, back = false) {
       const b = bikes.find((x) => x.code === +code);
       if (!b) return;
+      if (!back) (window.yjViews = window.yjViews || []).push(b.code); // عدّاد المشاهدات (clicks.js) — الرجوع لورا مش مشاهدة جديدة
       const main = $("#mMain"), thumbs = $("#mThumbs");
       thumbs.innerHTML = "";
       main.innerHTML = `<div class="track" dir="ltr"></div><button class="g-nav g-prev" aria-label="الصورة اللي قبلها">‹</button><button class="g-nav g-next" aria-label="الصورة اللي بعدها">›</button><span class="g-count"></span>`;
@@ -798,7 +799,7 @@
       document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeBike(); });
       window.addEventListener("popstate", () => {
         const m = location.hash.match(/^#bike-(\d+)/);
-        if (m) openBike(m[1], false); else hideBike();
+        if (m) openBike(m[1], false, true); else hideBike();
         if ($("#grid") && location.search !== lastSearch) { readParams(); render(); }
       });
       $("#modalBack").onclick = closeBike;
