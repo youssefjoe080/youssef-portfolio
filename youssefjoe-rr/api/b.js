@@ -175,7 +175,7 @@ li{position:relative;padding-inline-start:20px}li::before{content:"";position:ab
 @media (max-width:900px){
 body{padding-bottom:calc(var(--tab) + 74px + env(safe-area-inset-bottom))}
 .cta{position:fixed;inset:auto 0 calc(var(--tab) + env(safe-area-inset-bottom));z-index:20;padding:10px 16px;border-top:1px solid var(--line)}
-.tabbar{position:fixed;inset:auto 0 0;z-index:21;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));min-height:var(--tab);padding:4px 4px calc(4px + env(safe-area-inset-bottom));background:#0b0b0d;border-top:1px solid var(--line)}
+.tabbar{position:fixed;inset:auto 0 0;z-index:21;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-height:var(--tab);padding:4px 4px calc(4px + env(safe-area-inset-bottom));background:#0b0b0d;border-top:1px solid var(--line)}
 .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;font-size:.8rem;font-weight:500;line-height:1.3;color:var(--mut)}
 .tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabbar a[aria-current]{color:#f5f5f7;font-weight:700}.tabbar a[aria-current] svg{color:#ff5261}
@@ -273,7 +273,6 @@ function galN(){var g=document.getElementById("gal"),n=document.getElementById("
   <a href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>الرئيسية</a>
   <a href="/bikes" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5l4-6h6l3 6M9.5 10.5L12 16h3M14 7h3l1.5 3.5M7 9h3"/></svg>البايكات</a>
   <a href="/sell" class="tab-sell"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>بيع</a>
-  <a href="/parts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg>المتجر</a>
   <a href="/account"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3zM8 20v-6h8v6M8 17h8"/></svg>بايكي</a>
 </nav>
 <script>

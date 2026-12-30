@@ -424,7 +424,6 @@
     let shown = PAGE_SIZE;
     const strip = (href, svg, t, d) => { const a = document.createElement("a"); a.className = "strip"; a.href = href; a.innerHTML = `<span class="st-ico">${svg}</span><span class="st-txt"><b>${t}</b><small>${d}</small></span><span class="st-go">${GO_SVG}</span>`; return a; };
     const QUIZ_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6" fill="currentColor"/></svg>`.replace("8.500", "8.5");
-    const SHIELD_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>`;
     function render(more) {
       const grid = $("#grid");
       if (!grid) return;
@@ -449,7 +448,6 @@
         const i = from + k;
         frag.appendChild(card(b, i < 4));
         if (i === 3 && !state.q && list.length > 4) frag.appendChild(strip("#quiz", QUIZ_SVG, "مش عارف تختار؟", "6 أسئلة ونرشّحلك الأنسب ليك"));
-        if (i === 11 && !state.q && list.length > 12) frag.appendChild(strip("/parts?d=safety", SHIELD_SVG, "السيفتي أهم من البايك", "خوذ بشهادة أمان وجوانتيات بحماية"));
       });
       if (!more) grid.innerHTML = "";
       grid.appendChild(frag);

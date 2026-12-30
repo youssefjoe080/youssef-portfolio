@@ -5,6 +5,11 @@
       "source": "/subscribe",
       "destination": "/account",
       "permanent": false
+    },
+    {
+      "source": "/parts",
+      "destination": "/",
+      "permanent": false
     }
   ],
   "rewrites": [

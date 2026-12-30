@@ -44,8 +44,6 @@
   const BUCKET = "maintenance-docs";
   const MAX_DOCS = 4;                 // لكل صيانة
   const MAX_PDF = 5 * 1024 * 1024;    // 5 ميجا (نفس حد الـ bucket)
-  // ميعاد الصيانة ← قسم في المتجر (بيع إضافي من غير زحمة)
-  const DUE_PARTS = { "فرامل": ["عجل وفرامل", "تيل فرامل"], "جنزير": ["عجل وفرامل", "جنزير وتروس"], "بطارية": ["كهربا", "بطاريات"] };
 
   // ---------- helpers ----------
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -355,7 +353,6 @@
         <ul class="al-perks">
           <li><span class="pk-ico">${IC.cal}</span>نفكّرك بميعاد الزيت والرخصة</li>
           <li><span class="pk-ico">${IC.clip}</span>سجل صيانة بصور الفواتير و PDF، وتطلّع منه نسخة للمشتري</li>
-          <li><span class="pk-ico">${IC.wrench}</span>قطع غيار على مقاس موتوسيكلك</li>
         </ul>
         ${L.inApp ? `<p class="acc-fine al-note">الدخول بحساب جوجل، وجوجل مش بيفتح من جوه التطبيق ده. دوس <b>•••</b> فوق واختار «افتح في المتصفح»، أو افتح <b dir="ltr" style="white-space:nowrap">yj-motor.space/account</b> في كروم أو سفاري.</p>`
         : `<a class="btn acc-google" id="gLogin">${G_ICON}<span>ادخل بحساب جوجل</span></a>
@@ -441,7 +438,6 @@
           <div class="n2-main"><b>${esc(next.type)}</b><span>${meta(next, true)}</span></div>
         </div>
         <button class="n2-done" type="button" data-done="${next.id}">${IC.check}<span>عملتها، سجّلها</span></button>
-        ${DUE_PARTS[next.type] ? `<a class="n2-parts" href="/parts?d=parts&sub=${encodeURIComponent(DUE_PARTS[next.type][0])}">${IC.wrench}<span>محتاج ${DUE_PARTS[next.type][1]}؟ شوف المتاح عندنا</span><span aria-hidden="true">←</span></a>` : ""}
       </section>` : ""}
 
       <section class="quick2" aria-label="إضافة">
