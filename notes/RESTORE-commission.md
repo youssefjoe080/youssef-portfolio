@@ -15,6 +15,7 @@
    - الـmeta description بالطريقتين.
    - الجملة تحت الكروت: «لو عندك بايك معروض عندنا بالعمولة، كمّل بالعمولة.»
 3. **sell.js — setMode**: يرجع `MODE = m === "ad" ? "ad" : m === "commission" ? "commission" : "";`
+   (من 1 يناير 2027 الإعلان بقى نوعين: `PLAN` = web بـ100 / video بـ200، و`setMode(plan)` بياخد النوع. رجّع العمولة كاختيار تالت جنبهم، ومتشيلش النوعين.)
 4. **api/sell.js**: شيل سطر `commission_paused` (409) اللي بعد `const isAd = b.mode === "ad";`.
 5. **styles.css**: شيل بلوكات «العمولة متوقفة مؤقتًا» (`.mode-card.paused`, `.mc-paused`, `.mc-pt`, `.mc-stop`, `.mode-grid:has(.mode-card.paused)`).
 6. ترتيب الكروت: الـ200 الأول والعمولة تاني (ده طلب يوسف، يفضل كده إلا لو قال غير كده).
