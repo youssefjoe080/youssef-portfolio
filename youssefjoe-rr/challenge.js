@@ -116,11 +116,11 @@
     nextDays(); if (old) cup.table($("#chLastSec")); else lastDay();
     joinBox(); tick();
   }
-  // التسجيل: بيبان بس لما يوسف يفتحه
+  // التسجيل: مقفول = «تسجيل البايكات مقفول دلوقتي» المكتوبة في الصفحة. يوسف فتحه = الفورم بييجي مكانها، ولما يكمل بترجع
   let joinJs = false, joinSet = null;
   function joinBox() {
-    const room = S.room || 0, sec = $("#join"); $("#chJoinTop").hidden = !(room > 0);
-    if (joinSet) return joinSet(room);
+    const room = S.room || 0, sec = $("#join"); $("#chJoinTop").textContent = room > 0 ? "التسجيل مفتوح. سجّل بايكك" : "تسجيل البايكات مقفول دلوقتي";
+    if (joinSet) { if (!joinSet(room)) { joinSet = null; joinJs = false; } return; }
     if (!(room > 0) || joinJs) return;
     joinJs = true; const s = document.createElement("script"); s.src = "/ch-join.js";
     s.onload = () => { joinSet = window.YJJoin(sec, loadPic); joinSet(S.room || 0); if (location.hash === "#join") sec.scrollIntoView(); };

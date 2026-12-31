@@ -1,6 +1,7 @@
 // ====== «سجّل بايكك في تحدي YJ» ======
-// challenge.js بيحمّل الملف ده بس لما التسجيل يبقى مفتوح (JOIN_UNTIL في api/_lib/challenge.js). مقفول = مفيش أي حاجة بتبان.
+// challenge.js بيحمّل الملف ده بس لما التسجيل يبقى مفتوح (JOIN_UNTIL في api/_lib/challenge.js). مقفول = «تسجيل البايكات مقفول دلوقتي» اللي في challenge.html.
 window.YJJoin = function (sec, loadPic) {
+  const shut = sec.innerHTML;
   sec.innerHTML = `<div class="sec-h"><h2>سجّل بايكك في التحدي</h2></div>
     <p class="ch-lead" id="chJoinLead"></p>
     <form class="form ch-form" id="chForm" novalidate>
@@ -157,9 +158,10 @@ window.YJJoin = function (sec, loadPic) {
   go(0, false);
 
   // بيتنادى مع كل تحديث: فاضل كام مكان. اتملت وهو بيكتب؟ الفورم مابيختفيش من قدامه، والسيرفر بيقوله
-  return (room) => {
-    if (sent) return;
+  return (room) => { // false = قفل ورجعت «التسجيل مقفول»
+    if (sent) return true;
     if (room > 0) lead.textContent = `التسجيل مجاني، ومش لازم بايكك يكون للبيع. ${room === 1 ? "فاضل مكان واحد." : room === 2 ? "فاضل مكانين." : room <= 10 ? `فاضل ${room} أماكن.` : `فاضل ${room} مكان.`}`;
-    sec.hidden = !(room > 0) && !pic0;
+    if (room > 0 || pic0) return true;
+    sec.innerHTML = shut; return false;
   };
 };

@@ -115,7 +115,7 @@ const pubDay = (d) => (d ? { id: Number(d.id), starts: d.starts, cut: d.cut, end
 const pubChamp = (e) => ({ ...pubEntry(e), since: e.since, v: Number(e.v), vs: Number(e.vs) });
 
 // ---------- التسجيل: مفتوح ولا مقفول ----------
-// آخر ليلة التسجيل مفتوح لها، مثلًا "2027-01-10". فاضي = مقفول، ومفيش أي كلام عنه بيبان في الصفحة.
+// آخر ليلة التسجيل مفتوح لها، مثلًا "2027-01-10". فاضي = مقفول، والصفحة بتقول «تسجيل البايكات مقفول دلوقتي».
 // العدد = 8 لكل ليلة لسه من غير بايكات لحد الليلة دي، ناقص اللي مستنيين دورهم. لما يكمل بيقفل لوحده، ولو حد خرج مكانه بيفتح.
 const JOIN_UNTIL = "CH_JOIN_UNTIL" in process.env ? process.env.CH_JOIN_UNTIL : "";
 const cairoDate = (t) => new Date(t).toLocaleDateString("sv-SE", { timeZone: "Africa/Cairo" });
