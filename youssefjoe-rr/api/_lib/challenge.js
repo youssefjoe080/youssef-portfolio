@@ -151,7 +151,7 @@ async function state(fresh) {
 }
 
 const DUP = "بايكك متسجّل عندنا في التحدي خلاص. لو عايز تغيّر حاجة ابعتلنا على واتساب.";
-const SHUT = "التسجيل مقفول دلوقتي. تابعنا على تيك توك علشان تعرف أول ما نفتحه.";
+const SHUT = "التسجيل مقفول دلوقتي. تابعنا على تيك توك وإنستجرام علشان تعرف أول ما نفتحه.";
 async function join(req, res) {
   if (!originOk(req)) return fail(res, 403, "الطلب لازم يتبعت من صفحة التحدي على الموقع.");
   if (!JOIN_UNTIL) return fail(res, 409, SHUT, { code: "shut" });
