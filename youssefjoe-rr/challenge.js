@@ -49,7 +49,7 @@
   };
 
   // ---------- الجولة الأولى: 8 بايكات، صوت واحد ----------
-  const you = `<div class="cd-you"><p>بايكك إنت ممكن يكسب هنا</p><a class="btn btn-light" href="/sell">اعرض بايكك للبيع</a><small>بنختار الـ8 كل يوم من البايكات المعروضة على الموقع.</small></div>`;
+  const you = `<div class="cd-you"><p>بايكك إنت ممكن يكسب هنا</p><a class="btn btn-light" href="/sell">اعرض بايكك للبيع</a></div>`;
   function roundOne() {
     const d = S.day, my = mineOf(1), V = d.bikes.map((e) => [e, count(e, 1)]), all = V.reduce((n, x) => n + x[1], 0);
     const top = (e, n) => n > 0 && !e.out && V.filter(([o, m]) => o !== e && !o.out && m >= n).length < 2;
