@@ -8,7 +8,7 @@
   const full = (e) => `${e.model}${e.year && !e.model.includes(e.year) ? " " + e.year : ""}`;
   const cairo = (t, o) => new Date(t).toLocaleString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", ...o }).replace("،", "");
   const dateOf = (t) => new Date(t).toLocaleDateString("sv-SE", { timeZone: "Africa/Cairo" }); // 2027-01-04
-  // بايكات الموقع: الثابتة + اللي من نوشن. c<كود>. وبايكات الدور القديم: e<رقمها>
+  // بايكات الموقع: الثابتة + اللي من نوشن. c<كود>. والمسجّلين في التحدي: e<رقمه>
   const SITE = (typeof BIKES === "undefined" ? [] : BIKES).filter((b) => b.status === "available").map((b) => ({ k: "c" + b.code, code: b.code, name: `${b.brand} ${b.model.replace(new RegExp("^" + b.brand + "\\s+", "i"), "")}`, year: b.year, photo: b.photos && b.photos[0] ? b.photos[0] : `/images/bikes/cards/${b.code}.webp` })).sort((a, b) => b.code - a.code);
 
   let key = "", msgT, D = null, date = "", picks = [], dirty = false; // picks: بالترتيب اللي اختاره
@@ -45,7 +45,7 @@
   function drawDays() {
     $("#days").innerHTML = days().map((x) => { const n = nightOf(x); return `<button type="button" data-day="${x}" class="${n ? "ok" : ""}" aria-pressed="${x === date}">${esc(label(x))}<small>${n ? "الـ8 جاهزين" : "لسه ما اخترتش"}</small></button>`; }).join("");
   }
-  function pool() { // المختارين الأول، بعدهم الدور القديم، بعدهم بايكات الموقع
+  function pool() { // المختارين الأول، بعدهم المسجّلين، بعدهم بايكات الموقع
     const have = new Set(SITE.map((b) => b.k)), n = nightOf(date), own = (n ? n.bikes : []).filter((e) => !have.has(keyOf(e))), line = D.line.filter((e) => !own.some((x) => x.id === e.id));
     return [...[...own, ...line].map((e) => ({ k: keyOf(e), code: e.ref, name: e.model, year: e.year, photo: e.photo, line: true })), ...SITE];
   }
@@ -53,7 +53,7 @@
   function drawGrid() {
     const q = $("#find").value.trim().toLowerCase(), all = pool(), on = new Set(picks), n = nightOf(date);
     const show = all.filter((b) => !q || `${b.name} ${b.year} ${b.code}`.toLowerCase().includes(q)).sort((a, b) => on.has(b.k) - on.has(a.k));
-    $("#grid").innerHTML = show.map((b) => { const p = playedAt(b); return `<label><input type="checkbox" value="${b.k}"${on.has(b.k) ? " checked" : ""} /><img src="${esc(b.photo)}" alt="" loading="lazy" /><b><bdi>${esc(b.name)}${b.year && !b.name.includes(b.year) ? " " + esc(b.year) : ""}</bdi></b><small>كود ${b.code}${b.line ? " · سجّل قبل كده" : ""}${p ? ` · ${Date.parse(p) > Date.parse(D.now) ? "هيلعب" : "لعب"} ${esc(cairo(p, { day: "numeric", month: "long" }))}` : ""}</small></label>`; }).join("") || `<div class="empty">مفيش بايك بالاسم ده.</div>`;
+    $("#grid").innerHTML = show.map((b) => { const p = playedAt(b); return `<label><input type="checkbox" value="${b.k}"${on.has(b.k) ? " checked" : ""} /><img src="${esc(b.photo)}" alt="" loading="lazy" /><b><bdi>${esc(b.name)}${b.year && !b.name.includes(b.year) ? " " + esc(b.year) : ""}</bdi></b><small>كود ${b.code}${b.line ? " · مسجّل في التحدي" : ""}${p ? ` · ${Date.parse(p) > Date.parse(D.now) ? "هيلعب" : "لعب"} ${esc(cairo(p, { day: "numeric", month: "long" }))}` : ""}</small></label>`; }).join("") || `<div class="empty">مفيش بايك بالاسم ده.</div>`;
     count(); $("#clear").hidden = !n;
   }
   function count() { const b = $("#save"), n = picks.length; b.disabled = n !== 8 || !dirty; b.textContent = n !== 8 ? `اختار 8 (${n} لحد دلوقتي)` : dirty ? `احفظ جولة ${cairo(date + "T12:00:00Z", { weekday: "long" })}` : "الـ8 محفوظين"; }
@@ -85,10 +85,10 @@
     if (ev.target.checked && picks.length === 8) { ev.target.checked = false; return msg("كفاية 8. شيل واحد الأول.", true); }
     picks = ev.target.checked ? [...picks, k] : picks.filter((x) => x !== k); dirty = true; count();
   };
-  // بيكمّل على اللي اخترته: الدور القديم، بعده اللي ما لعبش خالص، بعده اللي لعب من زمان
+  // بيكمّل على اللي اخترته: المسجّلين بترتيب التسجيل، بعده اللي ما لعبش خالص، بعده اللي لعب من زمان
   $("#auto").onclick = () => {
     const at = (b) => { const p = playedAt(b); return b.line ? -1 : p ? Date.parse(p) : 0; };
-    const rest = pool().filter((b) => !picks.includes(b.k)).map((b) => [at(b), Math.random(), b.k]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const rest = pool().filter((b) => !picks.includes(b.k)).map((b) => [at(b), b.line ? b.code : Math.random(), b.k]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     if (picks.length === 8) picks = []; // دوسة تانية: 8 غيرهم
     picks = [...picks, ...rest.slice(0, 8 - picks.length).map((x) => x[2])]; dirty = true; $("#find").value = ""; drawGrid();
   };

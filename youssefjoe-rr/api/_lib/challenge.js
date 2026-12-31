@@ -3,11 +3,13 @@
 //   GET  /api/mech?op=ch-state  → الجولة الشغالة والجاية والأصوات وأبطال آخر يومين (من غير أي اسم أو رقم)
 //   GET  /api/mech?op=ch-champs → كل الأبطال بالتاريخ (صفحة /champions وشارة «بطل YJ» على صفحة البايك)
 //   POST /api/mech?op=ch-vote { day, stage: 1|2, entry, k } → صوت من غير تسجيل: كوكي للجهاز + حد أقصى من نفس النت
+//   POST /api/mech?op=ch-join { name, phone, model, year, about, may_sell, consent, photo:"<id من /api/sell?step=photo>" }
+//        → التسجيل، وقت ما يكون مفتوح بس (JOIN_UNTIL): صف «مراجعة» في نوشن + إشعار ليوسف. «منشور» = دخل الدور
 //   GET/POST /api/admin-mech?sec=challenge → يوسف بيختار الـ8 بتوع كل يوم (المفتاح بيتراجع هناك)
 // آخر نهائي بالنظام القديم (31 ديسمبر ← 1 يناير 2027 الساعة 9 بالليل) بيرجع في week لحد ما يخلص، وصوته من المتصفح (challenge_vote).
 const crypto = require("crypto");
 const supa = require("./supa");
-const { notion, dataSourceId, plain, P, SITE } = require("./notion");
+const { notion, dataSourceId, getUpload, notifyOwner, plain, richText, P, SITE, KIND } = require("./notion");
 const { getLive, pageKey, photosVer } = require("./live");
 const { cleanModel } = require("./listing");
 
@@ -57,6 +59,18 @@ function phoneOf(s) {
 }
 const line = (s, max) => String(s == null ? "" : s).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 const yearOf = (y) => { const n = Number(digits(y).trim()); return Number.isInteger(n) && n >= 1950 && n <= new Date().getFullYear() + 1 ? n : null; };
+function validate(b) {
+  const v = { name: line(b.name, 40), phone: phoneOf(b.phone), model: line(b.model, 60), about: line(b.about, 120), may_sell: b.may_sell === true, year: yearOf(b.year) };
+  if (v.model.length < 2) return { error: "اكتب موديل البايك." };
+  if (digits(b.year).trim() && !v.year) return { error: "سنة الموديل مش مظبوطة." };
+  if (v.name.length < 2) return { error: "اكتب اسمك." };
+  if (!v.phone) return { error: "رقم الموبايل مش مظبوط. اكتبه كده: 01012345678" };
+  if ([v.model, v.name, v.about].some((x) => /(^|\D)(\+?20|0)?1[0125]\d{8}(\D|$)/.test(digits(x).replace(/[\s.-]/g, "")))) return { error: "متكتبش رقم موبايل في الموديل أو الاسم أو الوصف." };
+  if (b.consent !== true) return { error: "وافق على ظهور صورة البايك في التحدي." };
+  v.photo = typeof b.photo === "string" && /^[0-9a-f-]{32,36}$/i.test(b.photo) ? b.photo : "";
+  if (!v.photo) return { error: "الصورة ما اترفعتش. جرّب تاني.", code: "photo" };
+  return { v };
+}
 const nameYear = (e) => `${e.model}${e.year && !e.model.includes(e.year) ? " " + e.year : ""}`;
 
 // ---------- المشتركين من نوشن ----------
@@ -100,6 +114,18 @@ const pubEntry = (e) => ({ id: Number(e.id), ref: Number(e.ref), model: e.model,
 const pubDay = (d) => (d ? { id: Number(d.id), starts: d.starts, cut: d.cut, ends: d.ends, a: d.a, b: d.b, winner: d.winner, bikes: (d.bikes || []).map((e) => ({ ...pubEntry(e), v1: Number(e.v1), v2: Number(e.v2) })) } : null);
 const pubChamp = (e) => ({ ...pubEntry(e), since: e.since, v: Number(e.v), vs: Number(e.vs) });
 
+// ---------- التسجيل: مفتوح ولا مقفول ----------
+// آخر ليلة التسجيل مفتوح لها، مثلًا "2027-01-10". فاضي = مقفول، ومفيش أي كلام عنه بيبان في الصفحة.
+// العدد = 8 لكل ليلة لسه من غير بايكات لحد الليلة دي، ناقص اللي مستنيين دورهم. لما يكمل بيقفل لوحده، ولو حد خرج مكانه بيفتح.
+const JOIN_UNTIL = "CH_JOIN_UNTIL" in process.env ? process.env.CH_JOIN_UNTIL : "";
+const cairoDate = (t) => new Date(t).toLocaleDateString("sv-SE", { timeZone: "Africa/Cairo" });
+function freeNights(now, next) {
+  const t = Date.parse(now), today = Date.parse(cairoDate(t) + "T12:00:00Z"), late = Number(new Date(t).toLocaleString("en-US", { timeZone: "Africa/Cairo", hour: "numeric", hourCycle: "h23" })) >= 21, set = new Set(next.map((d) => cairoDate(d.starts)));
+  let n = 0;
+  for (let i = late ? 1 : 0; i < 60; i++) { const x = cairoDate(today + i * 864e5); if (x > JOIN_UNTIL) break; if (!set.has(x)) n++; }
+  return n;
+}
+
 // نوشن (البايك اللي اتخفى بيخرج) + Supabase (الجولات والأصوات)
 async function state(fresh) {
   let list = null, ok = true;
@@ -109,14 +135,63 @@ async function state(fresh) {
     : await supa.rpc("challenge_state", {});
   let d = null;
   try { d = await supa.rpc("challenge_day_state", {}); } catch (e) { if (!missing(e)) throw e; } // challenge-daily.sql لسه ما اتشغّلش: النظام القديم بيكمّل عادي
+  let room, line = [];
+  if (d && JOIN_UNTIL) {
+    try { line = (await supa.rpc("challenge_day_admin", {})).line; room = ok ? Math.max(0, freeNights(s.now, d.next) * 8 - line.length - list.filter((e) => e.site === SITE.review).length) : 0; }
+    catch (e) { console.warn("[challenge] room", e.message); room = 0; } // مش عارفين العدد؟ مقفول لحد ما نعرف
+  }
   const w = s.week, t = Date.parse(s.now), on = w && w.matches.some((m) => Date.parse(m.starts) <= t && t < Date.parse(m.ends));
   return {
-    list: list || [],
+    list: list || [], line,
     pub: {
-      ok: true, configured: true, daily: !!d, now: s.now, day: d ? pubDay(d.day) : null, last: d ? pubDay(d.last) : null, next: d ? d.next.map(pubDay) : [], champs: d ? d.champs.map(pubChamp) : [],
+      ok: true, configured: true, daily: !!d, now: s.now, day: d ? pubDay(d.day) : null, last: d ? pubDay(d.last) : null, next: d ? d.next.map(pubDay) : [], champs: d ? d.champs.map(pubChamp) : [], ...(room === undefined ? {} : { room }),
       week: w && (on || !d) ? { id: Number(w.id), starts: w.starts, matches: w.matches || [], entries: (w.entries || []).map(pubEntry) } : null,
     },
   };
+}
+
+const DUP = "بايكك متسجّل عندنا في التحدي خلاص. لو عايز تغيّر حاجة ابعتلنا على واتساب.";
+const SHUT = "التسجيل مقفول دلوقتي. تابعنا على تيك توك علشان تعرف أول ما نفتحه.";
+async function join(req, res) {
+  if (!originOk(req)) return fail(res, 403, "الطلب لازم يتبعت من صفحة التحدي على الموقع.");
+  if (!JOIN_UNTIL) return fail(res, 409, SHUT, { code: "shut" });
+  const b = readBody(req);
+  if (!b) return fail(res, 400, "البيانات مش واضحة. جرّب تاني.");
+  if (b.website) return send(res, 200, { ok: true, ref: 0 }); // فخ للبوتات
+  const { v, error, code } = validate(b);
+  if (error) return fail(res, 400, error, { code });
+  if (throttled("j" + ipOf(req), 20, 60 * 60 * 1000)) return fail(res, 429, "محاولات كتير. استنى شوية وجرّب تاني.");
+  try {
+    const { list, line: wait, pub } = await state(true), room = pub.room || 0;
+    // الرقم ده عنده بايك مستني موافقة، أو في الدور، أو في جولة شغالة أو جاية؟
+    const busy = new Set([...wait, ...[pub.day, ...pub.next].filter(Boolean).flatMap((d) => d.bikes)].map((e) => Number(e.ref)));
+    if (list.some((e) => e.phone === v.phone && (e.site === SITE.review || (e.site === SITE.live && busy.has(e.ref))))) return fail(res, 409, DUP, { code: "dup" });
+    if (!room) return fail(res, 409, SHUT, { code: "shut" });
+    const up = await getUpload(v.photo).catch(() => null);
+    if (!up || up.status !== "uploaded" || !/^image\/jpe?g$/.test(String(up.content_type || ""))) return fail(res, 422, "الصورة محتاجة تترفع تاني.", { code: "photo" });
+    const what = nameYear(v), first = v.name.split(" ")[0];
+    const props = {
+      [P.title]: { title: [{ type: "text", text: { content: `${SECTION}: ${what}`.slice(0, 120) } }] },
+      [P.phone]: { phone_number: v.phone },
+      [P.section]: richText(SECTION), [P.source]: richText("صفحة تحدي YJ"),
+      [P.status]: { select: { name: "جديد" } }, [P.site]: { select: { name: SITE.review } }, [P.kind]: { select: { name: KIND.challenge } },
+      [P.siteData]: richText(JSON.stringify({ challenge: true, name: first, model: v.model, year: v.year, about: v.about, may_sell: v.may_sell })),
+      [P.photos]: { files: [{ type: "file_upload", file_upload: { id: v.photo }, name: "photo-1.jpg" }] },
+      [P.notes]: richText([`- الاسم: ${v.name}`, `- البايك: ${what}`, v.about && `- كلمته: ${v.about}`, `- ممكن يبيع لو جاله عرض كويس: ${v.may_sell ? "أيوه" : "لأ"}`, "- مشترك في تحدي YJ (تصويت)، مش معروض للبيع"].filter(Boolean).join("\n")),
+      [P.next]: richText("افتح الصورة واتأكد إن النمرة مش باينة. لو تمام غيّر «الموقع» لـ منشور، وبعدها حطّه في يومه من صفحة الأدمن (التحدي). مش عايزه؟ غيّره لـ مخفي."),
+    };
+    const ds = await dataSourceId();
+    const page = await notion("/pages", "POST", { parent: { type: "data_source_id", data_source_id: ds }, properties: props }, { timeout: 15000, retries: 0 }); // من غير إعادة: علشان مفيش صف مكرر
+    const ref = Number(page.properties && page.properties[P.code] && page.properties[P.code].unique_id && page.properties[P.code].unique_id.number) || 0;
+    cache.at = 0;
+    const sent = await notifyOwner(page.id, `🏁 بايك جديد للتحدي #${ref}: ${what}، ${v.name}${v.may_sell ? " (ممكن يبيع لو جاله عرض كويس)" : ""}. افتح الصورة، ولو تمام غيّر «الموقع» لـ منشور. ${room === 1 ? "🔒 ده كان آخر مكان، والتسجيل قفل لوحده" : `فاضل ${room - 1} مكان`}`);
+    console.log(`[challenge] JOIN ref=${ref} notify=${sent || "none"}`);
+    return send(res, 200, { ok: true, ref, name: first, room: room - 1 });
+  } catch (e) {
+    console.error("[challenge] join", e.status, e.message, (e.detail && e.detail.message) || "");
+    if (e.detail && /file_upload/i.test(String(e.detail.message || ""))) return fail(res, 422, "الصورة محتاجة تترفع تاني.", { code: "photo" });
+    return fail(res, 502);
+  }
 }
 
 // ---------- الصوت ----------
@@ -160,8 +235,7 @@ async function handle(req, res, op) {
     catch (e) { if (missing(e)) return send(res, 200, { ok: true, items: [] }); console.error("[challenge] champs", e.status, e.message); return fail(res, 502); }
   }
   if (req.method === "POST" && op === "ch-vote") return vote(req, res);
-  // صفحة قديمة لسه مفتوحة عند حد
-  if (req.method === "POST" && op === "ch-join") return fail(res, 409, "التحدي بقى كل يوم من بايكات الموقع. اعرض بايكك من صفحة البيع.", { code: "shut" });
+  if (req.method === "POST" && op === "ch-join") return join(req, res);
   return fail(res, 405, "Method not allowed");
 }
 
@@ -210,7 +284,7 @@ async function admin(req, res) {
     // بايك يخرج من الجولة وهي شغالة (صاحبه طلب مثلًا). بايكات الدور بتخرج من نوشن
     if (b.action === "out") {
       const r = await supa.rest(`challenge_entries?id=eq.${posInt(b.id)}&bike_code=not.is.null&status=eq.approved&select=id`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: { status: "removed" } });
-      return r && r.length ? send(res, 200, { ok: true }) : fail(res, 409, "البايك ده من الدور القديم. خليه «مخفي» في نوشن وهيخرج لوحده.");
+      return r && r.length ? send(res, 200, { ok: true }) : fail(res, 409, "البايك ده مسجّل في التحدي. خليه «مخفي» في نوشن وهيخرج لوحده.");
     }
     return fail(res, 400, "إجراء مش معروف.");
   } catch (e) {

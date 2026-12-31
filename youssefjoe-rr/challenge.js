@@ -49,13 +49,13 @@
   };
 
   // ---------- الجولة الأولى: 8 بايكات، صوت واحد ----------
-  const you = `<div class="cd-you"><p>بايكك إنت ممكن يكسب هنا</p><a class="btn btn-light" href="/sell">اعرض بايكك للبيع</a></div>`;
+  const you = () => `<div class="cd-you"><p>بايكك إنت ممكن يكسب هنا</p>${S.room > 0 ? `<a class="btn btn-light" href="#join" data-close>سجّل بايكك في التحدي</a>` : `<a class="btn btn-light" href="/sell">اعرض بايكك للبيع</a>`}</div>`;
   function roundOne() {
     const d = S.day, my = mineOf(1), V = d.bikes.map((e) => [e, count(e, 1)]), all = V.reduce((n, x) => n + x[1], 0);
     const top = (e, n) => n > 0 && !e.out && V.filter(([o, m]) => o !== e && !o.out && m >= n).length < 2;
     return `<div class="ch-now"><div class="ch-line"><h2>اختار الأحسن</h2><span class="ch-clock">باقي <bdi dir="ltr" data-to="${d.cut}"></bdi></span></div>
         <p class="ch-lead">${my ? "صوتك اتسجّل. ارجع الساعة 7 بالليل، ليك صوت تاني في النهائي." : "ليك صوت واحد، ومن غير تسجيل. أعلى اتنين بيدخلوا النهائي الساعة 7."}</p></div>
-      ${my ? you : ""}
+      ${my ? you() : ""}
       <ol class="cd-grid">${V.map(([e, n], i) => `<li class="cd-bike${my === e.id ? " mine" : ""}${top(e, n) ? " top" : ""}${e.out ? " out" : ""}">
         <button type="button" class="ch-pic" data-bike="${e.id}" aria-label="كبّر صورة ${esc(full(e))}">${pic(e, i < 4)}${e.out ? `<span class="ch-tag">خرج</span>` : my === e.id ? `<span class="ch-tag">صوتك</span>` : ""}${top(e, n) ? `<span class="ch-tag ch-win">في أول اتنين</span>` : ""}</button>
         <b class="ch-name" dir="ltr">${esc(full(e))}</b>
@@ -78,7 +78,7 @@
     const d = S.day, my = mineOf(2), E = (id) => d.bikes.find((e) => e.id === id), a = E(d.a), b = E(d.b);
     return `<div class="ch-now"><div class="ch-line"><h2>النهائي</h2><span class="ch-clock">باقي <bdi dir="ltr" data-to="${d.ends}"></bdi></span></div>
         <p class="ch-lead">${my ? "صوتك اتسجّل. البطل بيتعلن الساعة 9 بالليل." : `العدّ بدأ من الصفر. ${mineOf(1) ? "ليك صوت جديد هنا." : "الكسبان هو بطل <bdi translate=\"no\">YJ</bdi>."}`}</p></div>
-      ${my ? you : ""}
+      ${my ? you() : ""}
       <div class="ch-box ch-match">${duel(a, b, count(a, 2), count(b, 2), my)}
         <button type="button" class="btn ${my ? "btn-light" : "btn-ghost"} ch-go" data-share>ابعت النهائي لصحابك</button></div>
       <div class="cd-gone"><h3>خرجوا الساعة 7</h3>${thumbs(d.bikes.filter((e) => e !== a && e !== b).sort((x, y) => y.v1 - x.v1), (e) => e.v1.toLocaleString("en-US"))}</div>`;
@@ -114,7 +114,17 @@
     put(board, old || (st === 1 ? roundOne() : st === 2 ? (S.day.a ? roundTwo() : waiting("بنعدّ أصوات الجولة الأولى")) : st === 3 ? waiting("بنعلن البطل") : idle()));
     YJChamp.strip($("#chChamps"), S.champs);
     nextDays(); if (old) cup.table($("#chLastSec")); else lastDay();
-    tick();
+    joinBox(); tick();
+  }
+  // التسجيل: بيبان بس لما يوسف يفتحه
+  let joinJs = false, joinSet = null;
+  function joinBox() {
+    const room = S.room || 0, sec = $("#join"); $("#chJoinTop").hidden = !(room > 0);
+    if (joinSet) return joinSet(room);
+    if (!(room > 0) || joinJs) return;
+    joinJs = true; const s = document.createElement("script"); s.src = "/ch-join.js";
+    s.onload = () => { joinSet = window.YJJoin(sec, loadPic); joinSet(S.room || 0); if (location.hash === "#join") sec.scrollIntoView(); };
+    s.onerror = () => { joinJs = false; }; document.body.append(s);
   }
   // شريط اليوم: إحنا فين دلوقتي بين 9 و7 و9
   function dayBar() {
@@ -168,7 +178,7 @@
   }
   // بعد الصوت: بايكك إنت ممكن يكسب هنا
   function thanks(e, n, before) {
-    open(`<h2 id="chDlgH">${before ? "إنت مصوّت قبل كده لـ" : "صوتك اتسجّل لـ"} <bdi dir="ltr">${esc(full(e))}</bdi></h2><p class="ch-lead">معاه دلوقتي ${votesN(n)}.</p>${you}<button type="button" class="btn btn-ghost" data-share>ابعت التصويت لصحابك</button>`);
+    open(`<h2 id="chDlgH">${before ? "إنت مصوّت قبل كده لـ" : "صوتك اتسجّل لـ"} <bdi dir="ltr">${esc(full(e))}</bdi></h2><p class="ch-lead">معاه دلوقتي ${votesN(n)}.</p>${you()}<button type="button" class="btn btn-ghost" data-share>ابعت التصويت لصحابك</button>`);
   }
 
   const close = `<button type="button" class="ch-close" data-close aria-label="قفل">×</button>`;
