@@ -23,7 +23,8 @@
       <div class="t"><b dir="auto">#${esc(a.code)} · ${esc(a.title)}</b><span>${esc(a.price)} ألف</span></div>
       <div class="meta">
         ${kind === "pending" ? `<span class="tag ${late ? "bad" : "warn"}">${late ? `بقاله ${h} ساعة — اتأخر` : `بقاله ${h} ساعة`}</span>` : ""}
-        ${kind === "live" ? `<span class="tag ok">منشور</span>${tt ? `<span class="tag ok">فيه فيديو</span>` : `<span class="tag warn">من غير لينك تيك توك</span>`}` : ""}
+        ${kind === "live" ? `<span class="tag ok">منشور</span>${tt ? `<span class="tag ok">فيه فيديو</span>` : a.video ? `<span class="tag warn">الفيديو لسه: مفيش لينك تيك توك</span>` : ""}` : ""}
+        <span class="tag">${esc(a.paid)} جنيه، ${a.video ? "بفيديو" : "على الموقع بس"}</span>
         ${kind === "old" ? `<span class="tag">${esc(a.site || "—")}${a.status ? " · " + esc(a.status) : ""}</span>` : ""}
         <span class="tag" dir="ltr">${esc(a.phone)}</span>
         ${a.txn ? `<span class="tag">رقم العملية: <span dir="ltr">${esc(a.txn)}</span></span>` : ""}

@@ -2,13 +2,13 @@
 //   POST /api/sell?step=photo  { data: "<base64 jpeg>" }      → رفع صورة لـ Notion → { ok, id }
 //   POST /api/sell             { name, phone, ..., photos:[ids] } → تحقق كامل + صف جديد في الـ CRM → { ok, code, status }
 // status = "published" (بينزل على الموقع خلال أقل من دقيقة) أو "review" (السعر بعيد عن السوق → مستني مراجعة).
-// mode: "ad" = «اعرضه بنفسك بـ200 جنيه»: رقم العملية + صورة التحويل، ومش بينزل أبدًا غير لما يوسف يتأكد من التحويل
+// mode: "ad" = «اعرضه بنفسك» (plan: web بـ100 على الموقع بس / video بـ200 بفيديو): رقم العملية + صورة التحويل، ومش بينزل أبدًا غير لما يوسف يتأكد من التحويل
 //   ويغيّر «الموقع» لـ منشور. الاختيار ده للناس الجديدة بس (أي رقم عنده بايك بالعمولة عندنا بيترفض).
 //   POST /api/sell?step=check { phone } → { ok, allowed } (علشان البياع يعرف من الأول قبل ما يملا كل حاجة)
 const { notion, dataSourceId, uploadImage, getUpload, notifyOwner, plain, richText, P, SITE, KIND } = require("./_lib/notion");
 const L = require("./_lib/listing");
 const { getLive, invalidate } = require("./_lib/live");
-const { adPrice, currentPrice } = require("./_lib/ad-price");
+const { PLANS, planOf, NO_VIDEO } = require("./_lib/ad-price");
 const events = require("./_lib/events");
 
 let STATIC = [];
@@ -94,7 +94,7 @@ function notesOf(v, pub, check, code, ad) {
     `- موافق أستلم عروض على واتساب: ${v.consent ? "أيوه" : "لأ"}`,
     `- السعر على الموقع: ${pub.price} ألف (نفس سعر البياع)`,
     check.basis === "no-comps" ? "- فحص السعر: مفيش إعلانات مشابهة للمقارنة" : `- فحص السعر: متوسط ${check.n} إعلان مشابه ${check.median} ألف — الفرق ${check.diffPct > 0 ? "+" : ""}${check.diffPct}%${check.ok ? "" : " ⚠️ محتاج مراجعة"}`,
-    ad ? `- نوع العرض: إعلان ${ad.price} جنيه — رقمه بيظهر للمشترين، ومفيش عمولة (YJ إعلان مش وسيط)` : "- العمولة: 5000 جنيه بعد البيع",
+    ad ? `- نوع العرض: إعلان ${ad.price} جنيه — ${ad.video ? "على الموقع وبفيديو على تيك توك وإنستجرام" : NO_VIDEO} — رقمه بيظهر للمشترين، ومفيش عمولة (YJ إعلان مش وسيط)` : "- العمولة: 5000 جنيه بعد البيع",
     ad ? `- رقم التحويل: ${ad.txn}` : null,
     "- اتسجل من فورم «بيع بايكك» على الموقع",
     code ? `Code: ${code}` : null,
@@ -145,8 +145,8 @@ async function handleSubmit(req, res) {
   if (b.website) return send(res, 200, { ok: true, code: 0, status: "review" }); // honeypot
 
   const isAd = b.mode === "ad";
-  // العمولة متوقفة مؤقتًا: عندنا بايكات كتير شغالين عليها، فبنستقبل إعلانات الـ200 بس
-  if (!isAd) return send(res, 409, { ok: false, code: "commission_paused", error: `استلام البايكات بالعمولة متوقف مؤقتًا. اعرض بايكك بنفسك بـ${currentPrice()} جنيه.` });
+  // العمولة متوقفة مؤقتًا: عندنا بايكات كتير شغالين عليها، فبنستقبل الإعلانات المدفوعة بس
+  if (!isAd) return send(res, 409, { ok: false, code: "commission_paused", error: `استلام البايكات بالعمولة متوقف مؤقتًا. اعرض بايكك بنفسك من ${PLANS.web.price} جنيه.` });
   const chk = L.validate(b);
   let ad = null;
   if (isAd) {
@@ -158,7 +158,7 @@ async function handleSubmit(req, res) {
     if (!proof) errs.proof = "ارفع سكرين التحويل.";
     if (b.show_phone !== true) errs.show_phone = "لازم توافق إن رقمك يظهر للمشترين — ده الإعلان نفسه.";
     if (Object.keys(errs).length) return send(res, 422, { ok: false, errors: errs });
-    ad = { txn, proof, price: adPrice(b.ad_price) };
+    ad = { txn, proof, ...planOf(b) };
   } else if (!chk.ok) return send(res, 422, { ok: false, errors: chk.errors });
   const v = chk.v;
   const test = v.phone === TEST_PHONE;
@@ -201,7 +201,7 @@ async function handleSubmit(req, res) {
   let live = [];
   try { live = await getLive(); } catch (e) { live = []; }
   const check = L.priceCheck(pub, [...STATIC, ...live]);
-  // الإعلان المدفوع: دايمًا «مراجعة» لحد ما يوسف يتأكد إن الـ200 وصلت (الدفع قبل النشر)
+  // الإعلان المدفوع: دايمًا «مراجعة» لحد ما يوسف يتأكد إن الفلوس وصلت (الدفع قبل النشر)
   const status = ad ? "review" : check.ok ? "published" : "review";
   const site = test ? SITE.hidden : ad ? SITE.review : check.ok ? SITE.live : SITE.review;
 
@@ -222,7 +222,7 @@ async function handleSubmit(req, res) {
       [P.kind]: { select: { name: KIND.ad } },
       [P.txn]: richText(ad.txn),
       [P.proof]: { files: [{ type: "file_upload", file_upload: { id: ad.proof }, name: "transfer.jpg" }] },
-      [P.next]: richText(`💰 إعلان مدفوع: اتأكد إن الـ${ad.price} جنيه وصلت InstaPay (رقم العملية ${ad.txn}) ← صوّر الفيديو ونزّله على تيك توك ← حط اللينك في «لينك تيك توك» ← غيّر «الموقع» لـ منشور. لازم يتنشر خلال 48 ساعة من تأكيد التحويل، وإلا الـ${ad.price} بترجع كاملة.`),
+      [P.next]: richText(`💰 إعلان مدفوع: اتأكد إن الـ${ad.price} جنيه وصلت InstaPay (رقم العملية ${ad.txn}) ← ${ad.video ? "صوّر الفيديو ونزّله على تيك توك وإنستجرام ← حط اللينك في «لينك تيك توك»" : "الإعلان ده على الموقع بس، من غير فيديو"} ← غيّر «الموقع» لـ منشور. لازم يتنشر خلال 48 ساعة من تأكيد التحويل، وإلا الـ${ad.price} بترجع كاملة.`),
     } : {}),
     ...(!ad && site === SITE.review ? { [P.next]: richText(`راجع السعر قبل النشر: ${pub.price} ألف على الموقع، ومتوسط ${check.n} إعلان مشابه ${check.median} ألف (${check.diffPct > 0 ? "+" : ""}${check.diffPct}%). لو تمام غيّر «الموقع» لـ منشور.`) } : {}),
   };
@@ -242,7 +242,7 @@ async function handleSubmit(req, res) {
   // إشعار على موبايل صاحب الموقع (تطبيق Notion) — للإعلانات المدفوعة بس (بطلب يوسف). غير كده بيتسجل في Notion من غير إشعار
   const what = `${v.brand} ${v.model} ${v.year} — ${pub.price} ألف`;
   const note = test ? `🧪 إعلان اختبار #${code} — ${what}`
-    : ad ? `💰 إعلان مدفوع جديد #${code} — ${what} — اتأكد إن الـ${ad.price} جنيه وصلت (رقم العملية ${ad.txn})، ونزّل الفيديو، وانشره خلال 48 ساعة.`
+    : ad ? `💰 إعلان ${ad.price} جنيه ${ad.video ? "(بفيديو)" : "(الموقع بس)"} #${code} — ${what} — اتأكد إن الـ${ad.price} جنيه وصلت (رقم العملية ${ad.txn})، ${ad.video ? "ونزّل الفيديو، وانشره" : "وانشره"} خلال 48 ساعة.`
     : site === SITE.live ? `🏍️ إعلان جديد #${code} — ${what} — اتنشر على الموقع. لو فيه مشكلة غيّر «الموقع» لـ مخفي.`
     : `⚠️ إعلان جديد #${code} — ${what} — مستني مراجعتك: السعر بعيد ${check.diffPct > 0 ? "+" : ""}${check.diffPct}% عن متوسط ${check.median} ألف. لو تمام غيّر «الموقع» لـ منشور.`;
   // العدّ مع الإشعار في نفس الوقت، علشان البياع ما يستناش زيادة (رقم الاختبار مش بيتعد)

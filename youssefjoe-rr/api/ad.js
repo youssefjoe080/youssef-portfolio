@@ -8,6 +8,8 @@ const supa = require("./_lib/supa");
 const { countBike } = require("./_lib/events");
 const { notion, dataSourceId, plain, P, SITE, KIND } = require("./_lib/notion");
 const { getLive, phoneOf, normPhone } = require("./_lib/live");
+const { amountOf } = require("./_lib/sales");
+const { hasVideo } = require("./_lib/ad-price");
 
 const ALLOWED_ORIGINS = ["https://www.yj-motor.space"];
 const PREVIEW_ORIGIN = /^https:\/\/youssefjoe-rr-[a-z0-9-]+-yyjj2054-6316s-projects\.vercel\.app$/;
@@ -70,6 +72,7 @@ async function adRows() {
         phone: normPhone(pr[P.phone] && pr[P.phone].phone_number),
         txn: plain(pr[P.txn] && pr[P.txn].rich_text),
         tiktok: (pr[P.tiktok] && pr[P.tiktok].url) || "",
+        paid: amountOf(pg), video: hasVideo(plain(pr[P.notes] && pr[P.notes].rich_text)),
         created: pg.created_time,
         url: pg.url,
       });
