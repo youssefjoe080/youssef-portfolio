@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>تحدي YJ: 8 موتوسيكلات والناس بتختار الأحسن</title>
-  <meta name="description" content="دخّل بايكك التحدي: 8 موتوسيكلات من بايكات الناس، 3 أيام تصويت، وبطل واحد. تحدي جديد كل جمعة وكل تلات." />
+  <meta name="description" content="كل يوم الساعة 9 بالليل 8 موتوسيكلات بيدخلوا التحدي، والناس بتصوّت من غير تسجيل. أعلى اتنين بيدخلوا النهائي، والكسبان بطل واي جي." />
   <link rel="canonical" href="https://www.yj-motor.space/challenge" />
   <meta property="og:title" content="تحدي YJ: 8 موتوسيكلات والناس بتختار الأحسن" />
-  <meta property="og:description" content="دخّل بايكك التحدي: 8 موتوسيكلات من بايكات الناس، 3 أيام تصويت، وبطل واحد. تحدي جديد كل جمعة وكل تلات." />
+  <meta property="og:description" content="كل يوم الساعة 9 بالليل 8 موتوسيكلات بيدخلوا التحدي، والناس بتصوّت من غير تسجيل. أعلى اتنين بيدخلوا النهائي، والكسبان بطل واي جي." />
   <meta property="og:image" content="https://www.yj-motor.space/images/og.jpg?v=2" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -64,102 +64,48 @@
 
 
   <main class="ch" id="ch">
+    <div class="container"><div class="champs" id="chChamps" hidden></div></div>
     <section class="container ch-top">
       <h1>تحدي YJ</h1>
-      <p>8 موتوسيكلات من بايكات الناس، 3 أيام، وبطل واحد. صوتك بيقرر مين يكمّل.</p>
-      <a class="ch-link" href="#how">إيه هو التحدي؟ وبتكسب إيه؟</a>
+      <p>كل يوم 8 موتوسيكلات، والناس هي اللي بتختار البطل.</p>
+      <ol class="cd-day" id="cdDay" hidden>
+        <li><b>9 بالليل</b><span>8 بايكات</span></li>
+        <li><b>7 بالليل</b><span>أعلى اتنين</span></li>
+        <li><b>9 بالليل</b><span>البطل</span></li>
+      </ol>
     </section>
 
     <section class="container ch-board" id="chBoard" aria-live="polite"><div class="ch-wait">بنجهّز التحدي…</div></section>
 
-    <section class="container ch-sec" id="chTableSec" hidden>
-      <div class="sec-h"><h2>جدول التحدي</h2></div>
-      <ol class="ch-table" id="chTable"></ol>
-    </section>
-
     <section class="container ch-sec" id="chNextSec" hidden></section>
 
+    <section class="container ch-sec" id="chLastSec" hidden></section>
+
     <section class="container ch-sec" id="how">
-      <div class="sec-h"><h2>إيه هو تحدي YJ؟</h2></div>
-      <p class="ch-lead">بطولة بين موتوسيكلات الناس، والناس بتصوّت للأحسن. فيه تحدي جديد كل جمعة وكل تلات الساعة 9 بالليل: 8 بايكات بيدخلوا، وبعد 3 أيام بيفضل واحد.</p>
+      <div class="sec-h"><h2>التحدي بيمشي إزاي؟</h2><a href="/champions">أبطال واي جي</a></div>
       <ol class="ch-how">
-        <li><span class="ch-n" aria-hidden="true">8</span><div><h3>ربع النهائي</h3><small data-day="0">أول يوم</small>
-          <p>4 ماتشات مع بعض في نفس اليوم. اللي أصواته أكتر في كل ماتش يطلع نص النهائي.</p>
-          <p class="ch-gift"><b>كل الـ8 بياخدوا</b> كارت احترافي للبايك ينزل استوري، وبادج «مشارك في تحدي YJ».</p></div></li>
-        <li><span class="ch-n" aria-hidden="true">4</span><div><h3>نص النهائي</h3><small data-day="1">تاني يوم</small>
-          <p>ماتشين مع بعض. كسبان كل ماتش يطلع النهائي.</p>
-          <p class="ch-gift"><b>الـ4 بياخدوا</b> إعلان بيع مجاني على الموقع، وقت ما صاحب البايك يحب يبيع.</p></div></li>
-        <li><span class="ch-n" aria-hidden="true">2</span><div><h3>النهائي</h3><small data-day="2">تالت يوم</small>
-          <p>آخر بايكين، ماتش واحد.</p>
-          <p class="ch-gift"><b>التاني بياخد</b> إعلان بايكه متثبّت فوق في الموقع أسبوع.</p></div></li>
-        <li class="ch-gold"><span class="ch-n" aria-hidden="true">1</span><div><h3>بطل التحدي</h3><small>الكسبان في النهائي</small>
-          <p class="ch-gift"><b>الأول بياخد</b> لقب «بطل تحدي YJ»، وفيديو لوحده على تيك توك YJ، وإعلان بايكه متثبّت فوق في الموقع شهر.</p></div></li>
+        <li><span class="ch-n" aria-hidden="true">8</span><div><h3>الجولة الأولى</h3><small>من 9 بالليل لحد 7 بالليل تاني يوم</small>
+          <p>8 بايكات قدام بعض، وليك صوت لواحد منهم. أعلى اتنين بيكمّلوا، والستة الباقيين بيخرجوا.</p></div></li>
+        <li><span class="ch-n" aria-hidden="true">2</span><div><h3>النهائي</h3><small>من 7 لـ9 بالليل</small>
+          <p>البايكين دول بس، والأصوات بتبدأ من الصفر. ليك صوت جديد، حتى لو صوّت في الجولة الأولى.</p></div></li>
+        <li class="ch-gold"><span class="ch-n" aria-hidden="true">1</span><div><h3>بطل واي جي</h3><small>الساعة 9 بالليل</small>
+          <p class="ch-gift">بايكه بيتثبّت فوق في الموقع يومين، وبياخد شارة «بطل واي جي» على صفحته، وبيدخل صفحة <a href="/champions">أبطال واي جي</a>.</p></div></li>
       </ol>
     </section>
 
-    <div class="container ch-pair">
+    <div class="container cd-end">
     <section class="ch-sec" id="join">
-      <div class="sec-h"><h2 id="chJoinH">دخّل بايكك التحدي</h2></div>
-      <p class="ch-lead">مش لازم يكون معروض للبيع. الاشتراك مجاني.</p>
-      <div class="ch-box" id="chShut" hidden>
-        <p class="ch-lead">الأماكن كلها اتملت. تابعنا على تيك توك علشان تعرف أول ما نفتح تاني.</p>
-        <a class="btn btn-primary ch-go" href="https://www.tiktok.com/@yj_motor" target="_blank" rel="noopener">تابع YJ على تيك توك</a>
-      </div>
-      <form class="form ch-form" id="chForm" novalidate>
-        <div class="cw-top"><span id="cwN">خطوة 1 من 5</span><div class="cw-bar" aria-hidden="true"><i id="cwBar"></i></div></div>
-
-        <section class="cw-step" data-step="photo">
-          <h3 tabindex="-1">صورة بايكك</h3>
-          <p class="cw-sub">صورة واحدة بالنهار، والبايك كله باين من الجنب.</p>
-          <label class="ph-add" id="chPhotoAdd"><input type="file" accept="image/*" class="vh" aria-describedby="chErr" /><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><b>اختار صورة</b><small>من غير ناس أو وشوش في الصورة</small></label>
-          <div class="ch-prev" id="chPrev" hidden><img alt="صورة بايكك" /><label class="btn btn-ghost">غيّر الصورة<input type="file" accept="image/*" class="vh" /></label></div>
-        </section>
-
-        <section class="cw-step" data-step="plate" hidden>
-          <h3 tabindex="-1">النمرة باينة في الصورة؟</h3>
-          <p class="cw-sub">اسحب بصباعك على مكانها وهتتطمس قبل ما الصورة تترفع.</p>
-          <div class="cw-canvas"><canvas id="cwCanvas" aria-label="الصورة. اسحب على مكان النمرة"></canvas></div>
-          <button type="button" class="ch-link" id="cwUndo" hidden>رجّع آخر مربع</button>
-        </section>
-
-        <section class="cw-step" data-step="bike" hidden>
-          <h3 tabindex="-1">بايكك إيه؟</h3>
-          <label>الموديل<input name="model" maxlength="60" autocomplete="off" placeholder="CBR 600RR" /></label>
-          <label>السنة <small>(اختياري)</small><input name="year" inputmode="numeric" maxlength="4" dir="ltr" placeholder="2006" /></label>
-          <label>كلمة عن بايكك <small>(اختياري)</small><input name="about" maxlength="120" autocomplete="off" placeholder="مثال: معايا من 5 سنين" /></label>
-        </section>
-
-        <section class="cw-step" data-step="sell" hidden>
-          <h3 tabindex="-1">لو جالك عرض كويس، تبيعه؟</h3>
-          <p class="cw-sub">إجابتك لينا بس، مش هتظهر في الصفحة.</p>
-          <div class="cw-opts">
-            <label><input type="radio" name="may_sell" value="yes" /><span><b>أيوه، كلموني</b><small>لو جه مشتري بسعر كويس</small></span></label>
-            <label><input type="radio" name="may_sell" value="no" /><span><b>لأ</b><small>مشترك للتحدي بس</small></span></label>
-          </div>
-        </section>
-
-        <section class="cw-step" data-step="you" hidden>
-          <h3 tabindex="-1">نكلمك إزاي؟</h3>
-          <label>اسمك <small>(لينا إحنا بس، مش هيظهر)</small><input name="name" maxlength="40" autocomplete="name" /></label>
-          <label>رقم الموبايل <small>(مش هيظهر لحد)</small><input name="phone" type="tel" inputmode="tel" maxlength="20" dir="ltr" autocomplete="tel" placeholder="01012345678" /></label>
-          <label class="ch-check"><input type="checkbox" name="consent" /><span>البايك بتاعي، وموافق إن صورته تظهر في التحدي وعلى صفحات YJ. اسمي ورقمي مش هيظهروا. <a href="/privacy" target="_blank" rel="noopener">الخصوصية</a></span></label>
-        </section>
-
-        <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp" />
-        <p class="form-err" id="chErr" role="alert" hidden></p>
-        <div class="cw-nav"><button class="btn btn-ghost" type="button" id="cwBack" hidden>رجوع</button><button class="btn btn-primary sp-send" type="submit" id="cwNext">التالي</button></div>
-      </form>
-      <div class="ch-done" id="chDone" tabindex="-1" hidden></div>
+      <div class="sec-h"><h2>عايز بايكك يدخل؟</h2></div>
+      <p class="ch-lead">بنختار 8 كل يوم من البايكات المعروضة على الموقع. اعرض بايكك بصور حلوة، علشان يبقى قدامنا وإحنا بنختار.</p>
+      <a class="btn btn-light ch-go" href="/sell">اعرض بايكك للبيع</a>
     </section>
-
     <section class="ch-sec">
       <div class="sec-h"><h2>القواعد</h2></div>
       <ul class="ch-rules">
-        <li>كل ماتش 24 ساعة، واللي ياخد أصوات أكتر يكمّل للدور اللي بعده.</li>
-        <li>صوت واحد ليك في كل ماتش، ومينفعش يتغيّر.</li>
+        <li>صوت واحد ليك في كل جولة، ومينفعش يتغيّر.</li>
         <li>لو تعادلوا، اللي وصل للرقم الأول يكسب.</li>
-        <li>التصويت بحساب جوجل بس.</li>
-        <li>البايك لازم يكون بتاعك. لو طلع غير كده، بيخرج من التحدي واللي قصاده يكسب.</li>
+        <li>الأصوات الكتير من نفس النت بتقف عند حد معيّن.</li>
+        <li>لو صاحب البايك طلب، أو صورته طلعت مش بتاعته، البايك بيخرج من الجولة.</li>
       </ul>
     </section>
     </div>
@@ -223,7 +169,9 @@
   <script src="/send-wa.js"></script>
   <script src="valuePicks.js"></script>
   <script src="app.js"></script>
+  <script src="/champ.js"></script>
   <script src="/login.js"></script>
+  <script src="/ch-cup.js"></script>
   <script src="/challenge.js"></script>
   <script src="/clicks.js"></script>
 </body>

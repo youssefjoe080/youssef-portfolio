@@ -1,17 +1,17 @@
-// /admin/challenge — القرعة ومتابعة الأصوات. الموافقة على البايكات من نوشن. نفس مفتاح الأدمن.
+// /admin/challenge — يوسف بيختار الـ8 بتوع كل يوم من بايكات الموقع، وبيتابع الأصوات. نفس مفتاح الأدمن.
 (function () {
   const KEY_NAME = "yj_admin_key";
   const $ = (s) => document.querySelector(s);
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmt = (iso) => new Date(iso).toLocaleString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
-  const ROUND = (s) => (s <= 4 ? `ربع النهائي ${s}` : s <= 6 ? `نص النهائي ${s - 4}` : "النهائي");
   const STATUS = { "مراجعة": ["warn", "مستني"], "منشور": ["ok", "منشور"], "مخفي": ["bad", "مخفي"] };
-  const full = (e) => `${e.model}${e.year ? " " + e.year : ""}`;
-  // «2027-01-01T21:00» بتوقيت القاهرة ← UTC (وبيحسب الصيفي لوحده)
-  const cairoWall = (ms) => new Date(ms).toLocaleString("sv-SE", { timeZone: "Africa/Cairo" }).replace(" ", "T").slice(0, 16);
-  const cairoToIso = (v) => { let t = Date.parse(v + "Z"); for (let i = 0; i < 2; i++) t -= Date.parse(cairoWall(t) + "Z") - Date.parse(v + "Z"); return new Date(t).toISOString(); };
+  const full = (e) => `${e.model}${e.year && !e.model.includes(e.year) ? " " + e.year : ""}`;
+  const cairo = (t, o) => new Date(t).toLocaleString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", ...o }).replace("،", "");
+  const dateOf = (t) => new Date(t).toLocaleDateString("sv-SE", { timeZone: "Africa/Cairo" }); // 2027-01-04
+  // بايكات الموقع: الثابتة + اللي من نوشن. c<كود>. وبايكات الدور القديم: e<رقمها>
+  const SITE = (typeof BIKES === "undefined" ? [] : BIKES).filter((b) => b.status === "available").map((b) => ({ k: "c" + b.code, code: b.code, name: `${b.brand} ${b.model.replace(new RegExp("^" + b.brand + "\\s+", "i"), "")}`, year: b.year, photo: b.photos && b.photos[0] ? b.photos[0] : `/images/bikes/cards/${b.code}.webp` })).sort((a, b) => b.code - a.code);
 
-  let key = "", msgT, D = null;
+  let key = "", msgT, D = null, date = "", picks = [], dirty = false; // picks: بالترتيب اللي اختاره
   try { key = localStorage.getItem(KEY_NAME) || sessionStorage.getItem(KEY_NAME) || ""; } catch (e) { key = ""; }
   function msg(t, bad) { const m = $("#msg"); m.textContent = t; m.className = "adm-msg" + (bad ? " err" : ""); m.hidden = false; clearTimeout(msgT); msgT = setTimeout(() => (m.hidden = true), 4500); }
   async function api(method, body) {
@@ -23,29 +23,50 @@
   function showLogin(err) { $("#dash").hidden = true; $("#login").hidden = false; const e = $("#loginErr"); e.textContent = err || ""; e.hidden = !err; }
   function saveKey(k, remember) { key = k; try { localStorage.removeItem(KEY_NAME); sessionStorage.removeItem(KEY_NAME); if (k) (remember ? localStorage : sessionStorage).setItem(KEY_NAME, k); } catch (e) { /* ignore */ } }
 
+  // ---------- الجولة الشغالة ----------
   function now() {
-    const w = D.week, t = Date.parse(D.now); if (!D.voting) return `<div class="empty">القرعة والتصويت لسه مش متفعّلين. شغّل ملف supabase/challenge.sql في Supabase.</div>`; if (!w) return `<div class="empty">مفيش تحدي شغال. القرعة بتتعمل لوحدها قبل الميعاد بيوم، لأول 8 متوافق عليهم. عايز تختارهم بنفسك؟ اعملها من تحت قبلها.</div>`;
-    const E = (id) => w.entries.find((e) => e.id === id), ms = w.matches.filter((x) => !x.winner && Date.parse(x.starts) <= t && t < Date.parse(x.ends));
-    if (Date.parse(w.starts) > t) return `<div class="cbox"><h2>القرعة اتعملت</h2><p>أول ماتش: <b>${esc(fmt(w.starts))}</b></p><ol>${w.matches.slice(0, 4).map((x) => `<li><bdi>${esc(full(E(x.a)))}</bdi> ضد <bdi>${esc(full(E(x.b)))}</bdi></li>`).join("")}</ol><button class="btn btn-no" type="button" data-undraw="${w.id}">${Date.parse(w.starts) - t <= 864e5 ? "اعمل القرعة تاني" : "الغي القرعة"}</button></div>`;
-    if (!ms.length) return `<div class="empty">التحدي خلص${D.champ ? `. الكسبان: <b><bdi>${esc(full(D.champ))}</bdi></b>` : ""}.</div>`;
-    const side = (id, n) => { const e = E(id); return `<div><img src="${esc(e.photo)}" alt="" /><b><bdi>${esc(full(e))}</bdi></b><small>كود ${e.ref} · ${n} صوت</small></div>`; };
-    return ms.map((m) => `<div class="cbox"><h2>${ROUND(m.slot)} شغال</h2><p>بيقفل ${esc(fmt(m.ends))}.</p>
-      <div class="cvs">${side(m.a, m.va)}${side(m.b, m.vb)}</div></div>`).join("");
+    if (!D.daily) return `<div class="empty">التحدي اليومي لسه مش متفعّل. شغّل ملف supabase/challenge-daily.sql في Supabase.</div>`;
+    const d = D.day, t = Date.parse(D.now);
+    if (!d) return D.week ? `<div class="empty">آخر نهائي بالنظام القديم شغال لحد ${esc(fmt(D.week.matches[6].ends))}.</div>` : `<div class="empty">مفيش جولة شغالة دلوقتي.</div>`;
+    const st = t < Date.parse(d.cut) ? 1 : 2, list = d.bikes.filter((e) => st === 1 || e.id === d.a || e.id === d.b).sort((a, b) => (st === 1 ? b.v1 - a.v1 : b.v2 - a.v2));
+    return `<div class="cbox"><h2>${st === 1 ? "الجولة الأولى شغالة" : "النهائي شغال"}</h2><p>بتقفل ${esc(fmt(st === 1 ? d.cut : d.ends))}.</p>
+      <ol class="cnow">${list.map((e) => { const v = st === 1 ? e.v1 : e.v2, n = D.nets[e.id] || 0; return `<li class="${e.out ? "gone" : ""}"><img src="${esc(e.photo)}" alt="" /><div><b><bdi>${esc(full(e))}</bdi></b><small>كود ${e.ref}${v ? ` · الأصوات من ${n === 1 ? "شبكة نت واحدة" : n === 2 ? "شبكتين نت" : n + " شبكة نت"}` : ""}</small>${e.out ? "<small>خرج</small>" : e.code ? `<button class="lnk" type="button" data-out="${e.id}">خرّجه من الجولة</button>` : ""}</div><span class="v">${v}</span></li>`; }).join("")}</ol></div>`;
   }
+
+  // ---------- الأيام الجاية ----------
+  const nightOf = (x) => D.next.find((d) => dateOf(d.starts) === x);
+  const keyOf = (e) => (e.code ? "c" + e.code : "e" + e.id);
+  function days() { // 7 أيام من أول جولة لسه ما بدأتش
+    const t = Date.parse(D.now), today = dateOf(t), late = Number(new Date(t).toLocaleString("en-US", { timeZone: "Africa/Cairo", hour: "numeric", hourCycle: "h23" })) >= 21;
+    return Array.from({ length: 7 }, (_, i) => dateOf(Date.parse(today + "T12:00:00Z") + (i + (late ? 1 : 0)) * 864e5));
+  }
+  function choose(x) { date = x; const n = nightOf(x); picks = n ? n.bikes.map(keyOf) : []; dirty = false; }
+  const label = (x) => cairo(x + "T12:00:00Z", { weekday: "long", day: "numeric", month: "long" });
+  function drawDays() {
+    $("#days").innerHTML = days().map((x) => { const n = nightOf(x); return `<button type="button" data-day="${x}" class="${n ? "ok" : ""}" aria-pressed="${x === date}">${esc(label(x))}<small>${n ? "الـ8 جاهزين" : "لسه ما اخترتش"}</small></button>`; }).join("");
+  }
+  function pool() { // المختارين الأول، بعدهم الدور القديم، بعدهم بايكات الموقع
+    const have = new Set(SITE.map((b) => b.k)), n = nightOf(date), own = (n ? n.bikes : []).filter((e) => !have.has(keyOf(e))), line = D.line.filter((e) => !own.some((x) => x.id === e.id));
+    return [...[...own, ...line].map((e) => ({ k: keyOf(e), code: e.ref, name: e.model, year: e.year, photo: e.photo, line: true })), ...SITE];
+  }
+  const playedAt = (b) => D.played[b.k[0] === "c" ? b.k.slice(1) : b.k];
+  function drawGrid() {
+    const q = $("#find").value.trim().toLowerCase(), all = pool(), on = new Set(picks), n = nightOf(date);
+    const show = all.filter((b) => !q || `${b.name} ${b.year} ${b.code}`.toLowerCase().includes(q)).sort((a, b) => on.has(b.k) - on.has(a.k));
+    $("#grid").innerHTML = show.map((b) => { const p = playedAt(b); return `<label><input type="checkbox" value="${b.k}"${on.has(b.k) ? " checked" : ""} /><img src="${esc(b.photo)}" alt="" loading="lazy" /><b><bdi>${esc(b.name)}${b.year && !b.name.includes(b.year) ? " " + esc(b.year) : ""}</bdi></b><small>كود ${b.code}${b.line ? " · سجّل قبل كده" : ""}${p ? ` · ${Date.parse(p) > Date.parse(D.now) ? "هيلعب" : "لعب"} ${esc(cairo(p, { day: "numeric", month: "long" }))}` : ""}</small></label>`; }).join("") || `<div class="empty">مفيش بايك بالاسم ده.</div>`;
+    count(); $("#clear").hidden = !n;
+  }
+  function count() { const b = $("#save"), n = picks.length; b.disabled = n !== 8 || !dirty; b.textContent = n !== 8 ? `اختار 8 (${n} لحد دلوقتي)` : dirty ? `احفظ جولة ${cairo(date + "T12:00:00Z", { weekday: "long" })}` : "الـ8 محفوظين"; }
 
   function render() {
     $("#login").hidden = true; $("#dash").hidden = false;
-    $("#lastSync").textContent = `شاركوا للتحديات الجاية: ${D.joined}`;
-    $("#now").innerHTML = now();
-    const P = D.people.filter((e) => e.site === "مراجعة"), R = D.pool, open = (e, t) => (e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${t}</a>` : "");
-    $("#pendN").textContent = P.length; $("#readyN").textContent = R.length;
-    $("#pending").innerHTML = P.length ? `<div class="empty">غيّر «الموقع» لـ منشور في نوشن: ${P.map((e) => open(e, `<bdi>${esc(e.model)}</bdi>`) || esc(e.model)).join("، ")}</div>` : `<div class="empty">مفيش حد مستني.</div>`;
-    $("#ready").innerHTML = R.map((e, i) => `<label><input type="checkbox" value="${e.id}"${i < 8 ? " checked" : ""} /><img src="${esc(e.photo)}" alt="" loading="lazy" /><b><bdi>${esc(full(e))}</bdi></b><small>${e.code ? `كود ${e.code} <button class="lnk" type="button" data-remove="${e.id}">شيله</button>` : esc((D.people.find((x) => x.ref === e.ref) || {}).name || "")}</small></label>`).join("") || `<div class="empty">لسه مفيش بايكات متوافق عليها.</div>`;
+    const D0 = days(), miss = D.daily && !nightOf(D0[0]);
+    $("#lastSync").textContent = D.daily ? (miss ? `جولة ${label(D0[0])} لسه من غير بايكات` : `جولة ${label(D0[0])} جاهزة`) : "";
+    $("#now").innerHTML = now(); $("#picker").hidden = !D.daily;
+    if (D.daily) { if (!dirty || !D0.includes(date)) choose(D0.includes(date) ? date : D0.find((x) => !nightOf(x)) || D0[0]); drawDays(); drawGrid(); }
+    const open = (e, t) => (e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${t}</a>` : "");
     $("#all").innerHTML = D.people.map((e) => { const s = STATUS[e.site] || ["bad", e.site || "—"]; return `<tr><td>${e.ref}</td><td class="e">${esc(e.model)}</td><td>${esc(e.name)}</td><td class="e">${e.phone ? `<a href="https://wa.me/2${esc(e.phone)}" target="_blank" rel="noopener">${esc(e.phone)}</a>` : "—"}</td><td><span class="tag ${s[0]}">${esc(s[1])}</span>${e.may_sell ? " · ممكن يبيع" : ""}</td><td>${open(e, "نوشن")}</td></tr>`; }).join("");
-    const f = $("#drawForm"); if (!f.start.value) f.start.value = cairoWall(Date.parse(D.next_start)); pick();
   }
-  const picked = () => [...document.querySelectorAll("#ready input:checked")].map((x) => Number(x.value));
-  function pick() { const n = picked().length, b = $("#drawBtn"); b.disabled = n !== 8; b.textContent = n === 8 ? "اعمل القرعة" : `اختار 8 بايكات (${n} لحد دلوقتي)`; }
 
   async function load() {
     const { status, d } = await api("GET");
@@ -58,16 +79,26 @@
   $("#loginForm").onsubmit = (e) => { e.preventDefault(); saveKey(e.target.key.value.trim(), e.target.remember.checked); e.target.key.value = ""; load(); };
   $("#logout").onclick = () => { saveKey(""); showLogin(); };
   $("#reload").onclick = load;
-  $("#ready").onchange = pick;
+  $("#find").oninput = drawGrid;
+  $("#grid").onchange = (ev) => {
+    const k = ev.target.value;
+    if (ev.target.checked && picks.length === 8) { ev.target.checked = false; return msg("كفاية 8. شيل واحد الأول.", true); }
+    picks = ev.target.checked ? [...picks, k] : picks.filter((x) => x !== k); dirty = true; count();
+  };
+  // بيكمّل على اللي اخترته: الدور القديم، بعده اللي ما لعبش خالص، بعده اللي لعب من زمان
+  $("#auto").onclick = () => {
+    const at = (b) => { const p = playedAt(b); return b.line ? -1 : p ? Date.parse(p) : 0; };
+    const rest = pool().filter((b) => !picks.includes(b.k)).map((b) => [at(b), Math.random(), b.k]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    if (picks.length === 8) picks = []; // دوسة تانية: 8 غيرهم
+    picks = [...picks, ...rest.slice(0, 8 - picks.length).map((x) => x[2])]; dirty = true; $("#find").value = ""; drawGrid();
+  };
+  $("#save").onclick = async () => { const x = date, b = $("#save"); b.disabled = true; b.textContent = "بنحفظ…"; dirty = false; if (!(await act({ action: "day", date: x, picks }, `جولة ${label(x)} جاهزة`))) { dirty = true; count(); } };
+  $("#clear").onclick = () => { if (confirm(`تفضّي جولة ${label(date)}؟`)) { dirty = false; act({ action: "day", date, picks: [] }, "اليوم اتفضّى"); } };
   $("#dash").addEventListener("click", (ev) => {
-    const b = ev.target.closest("[data-remove], [data-undraw]"); if (!b) return;
-    if (b.dataset.undraw) return confirm("تلغي القرعة دي؟ لو فاضل على الميعاد أقل من يوم، هتتعمل قرعة جديدة لوحدها.") && act({ action: "undraw", week: Number(b.dataset.undraw) }, "القرعة اتلغت");
-    ev.preventDefault(); if (confirm("تشيل البايك ده من التحدي؟")) act({ action: "remove", id: Number(b.dataset.remove) }, "خرج من التحدي");
-  });
-  $("#dash").addEventListener("submit", async (ev) => {
-    ev.preventDefault(); const f = ev.target;
-    if (f.id === "drawForm") act({ action: "draw", ids: picked(), start: cairoToIso(f.start.value) }, "القرعة اتعملت");
-    if (f.id === "addForm") { if (await act({ action: "add", code: Number(f.code.value) }, (d) => `${d.model} دخل القايمة`)) f.code.value = ""; }
+    const b = ev.target.closest("[data-out], [data-day]"); if (!b) return;
+    if (b.dataset.out) return confirm("تخرّج البايك ده من الجولة؟ مش هيرجع فيها تاني.") && act({ action: "out", id: Number(b.dataset.out) }, "خرج من الجولة");
+    if (dirty && !confirm("اختياراتك في اليوم ده لسه ما اتحفظتش. تسيبها؟")) return;
+    choose(b.dataset.day); $("#find").value = ""; drawDays(); drawGrid();
   });
   if (key) load(); else showLogin();
 })();

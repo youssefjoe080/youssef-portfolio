@@ -49,18 +49,27 @@
     .adm-tabs { overflow-x: auto; } .adm-tabs a { flex: none; }
     .cbox { margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
     .cbox .btn { justify-content: center; min-height: 48px; }
-    .cbox .btn:disabled { opacity: .5; }
     .cbox h2 { margin-top: 0; }
-    .cbox textarea { margin-top: 6px; width: 100%; min-height: 84px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--text); font: inherit; font-size: 1rem; }
-    .cvs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
-    .cvs > div { display: grid; gap: 4px; padding: 8px; border: 2px solid var(--line); border-radius: 14px; color: var(--text); }
-    .cvs img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 9px; }
-    .cpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-    .cpick label { position: relative; display: grid; gap: 4px; padding: 6px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); cursor: pointer; font-size: .85rem; }
-    .cpick label:has(input:checked) { border-color: var(--accent); }
-    .cpick input { position: absolute; top: 12px; inset-inline-start: 12px; width: 24px; height: 24px; min-height: 0; accent-color: var(--accent); }
-    .cpick img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 9px; }
-    .cpick b { overflow-wrap: anywhere; }
+    .cnow { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+    .cnow li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+    .cnow img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; }
+    .cnow small { display: block; color: var(--muted); font-size: .85rem; }
+    .cnow .v { font-size: 1.3rem; font-weight: 900; text-align: center; }
+    .cnow .gone { opacity: .45; }
+    .cdays { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+    .cdays button { flex: none; min-width: 104px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text); font: inherit; font-weight: 800; font-size: .9rem; line-height: 1.6; cursor: pointer; }
+    .cdays small { display: block; color: #fb7185; font-weight: 700; } .cdays .ok small { color: #4ade80; }
+    .cdays [aria-pressed="true"] { border-color: var(--gold); }
+    .cbar { position: sticky; z-index: 5; top: 0; display: grid; gap: 8px; margin: 12px 0; padding: 12px 0; background: var(--bg); }
+    .cbar > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .cbar .btn { justify-content: center; min-height: 48px; padding: 0 10px; } .cbar .btn:disabled { opacity: .5; }
+    .cbar input { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); font: inherit; font-size: 1rem; }
+    .cpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+    .cpick label { position: relative; display: grid; gap: 2px; align-content: start; padding: 5px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); cursor: pointer; font-size: .8rem; }
+    .cpick label:has(input:checked) { border-color: var(--gold); }
+    .cpick input { position: absolute; top: 10px; inset-inline-start: 10px; width: 24px; height: 24px; min-height: 0; accent-color: var(--gold); }
+    .cpick img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 9px; background: var(--bg); }
+    .cpick b { overflow-wrap: anywhere; line-height: 1.45; } .cpick small { color: var(--muted); }
     .lnk { padding: 6px; border: 0; background: none; color: #fb7185; font: inherit; text-decoration: underline; cursor: pointer; }
     .empty a { color: var(--gold); font-weight: 800; text-decoration: underline; }
     .hist .btn { min-height: 36px; padding: 0 10px; font-size: .8rem; }
@@ -85,23 +94,23 @@
         <div style="display:flex;gap:8px"><button class="btn btn-ghost" type="button" id="reload">تحديث</button><button class="btn btn-ghost" type="button" id="logout">خروج</button></div>
       </div>
       <section id="now"></section>
-      <h2>مستنيين موافقتك في نوشن <span class="n" id="pendN">0</span></h2>
-      <div id="pending"></div>
-      <h2>جاهزين للقرعة <span class="n" id="readyN">0</span></h2>
-      <div class="cpick" id="ready"></div>
-      <form class="form cbox" id="drawForm">
-        <label>ميعاد أول ماتش (بتوقيت القاهرة)<input type="datetime-local" name="start" required /></label>
-        <button class="btn btn-primary" type="submit" id="drawBtn" disabled>اختار 8 بايكات</button>
-      </form>
-      <form class="form cbox" id="addForm">
-        <label>ضيف بايك معروض على الموقع (بعد ما صاحبه يوافق)<input name="code" inputmode="numeric" maxlength="6" dir="ltr" placeholder="كود البايك" required /></label>
-        <button class="btn btn-ghost" type="submit">ضيفه</button>
-      </form>
-      <h2>كل اللي شاركوا</h2>
+      <section id="picker">
+        <h2>اختار الـ8 بتوع كل يوم</h2>
+        <div class="cdays" id="days"></div>
+        <div class="cbar">
+          <input type="search" id="find" placeholder="دوّر بالاسم أو الكود" aria-label="دوّر على بايك" />
+          <div><button class="btn btn-ghost" type="button" id="auto">اختارلي 8</button><button class="btn btn-primary" type="button" id="save" disabled>اختار 8</button></div>
+        </div>
+        <div class="cpick" id="grid"></div>
+        <button class="lnk" type="button" id="clear" hidden>فضّي اليوم ده</button>
+      </section>
+      <h2>اللي سجّلوا بايكاتهم قبل كده</h2>
       <div class="hist-wrap"><table class="hist"><thead><tr><th>كود</th><th>البايك</th><th>الاسم</th><th>الرقم</th><th>الحالة</th><th></th></tr></thead><tbody id="all"></tbody></table></div>
     </div>
   </main>
   <div class="adm-msg" id="msg" role="status" aria-live="polite" hidden></div>
+  <script src="/bikes.js"></script>
+  <script src="/live.js"></script>
   <script src="challenge.js"></script>
 </body>
 </html>

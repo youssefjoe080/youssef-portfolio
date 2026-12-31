@@ -150,6 +150,7 @@ h1{font-size:1.5rem;font-weight:700;direction:ltr;text-align:right;line-height:1
 .chips{display:flex;flex-wrap:wrap;gap:2px 14px;margin:6px 0 0;font-size:.95rem;font-weight:600}.chips:empty{display:none}
 .code{direction:ltr;color:var(--mut)}
 .ok,.chips .insp{color:#4ade80}.warn{color:#ff8a8a}.neutral{color:var(--mut)}.money{color:#fbbf6b}.chips .adb{color:#f7c65b}
+.champ-badge{display:inline-flex;align-items:center;gap:6px;width:fit-content;min-height:32px;margin-top:10px;padding:0 12px;border-radius:9px;background:#f7c65b;color:#1a1203;font-size:.95rem;font-weight:800;text-decoration:none}.champ-badge svg{width:18px;height:18px}
 .chips .insp{display:inline-flex;align-items:center;gap:5px}.insp svg{width:16px;height:16px}
 .kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}
 .kv div{background:var(--card);border-radius:14px;padding:10px 14px}
@@ -283,6 +284,7 @@ function galN(){var g=document.getElementById("gal"),n=document.getElementById("
 var go=function(d){g.scrollBy({left:-d*g.children[0].offsetWidth,behavior:"smooth"})};document.getElementById("gx").onclick=function(){go(1)};document.getElementById("gp").onclick=function(){go(-1)}})();
 </script>
 <script src="/send-wa.js"></script>
+<script src="/champ.js" defer></script>
 <script src="/clicks.js" defer></script>
 </body></html>`);
 };
