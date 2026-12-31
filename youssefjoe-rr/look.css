@@ -637,7 +637,7 @@ select { -webkit-appearance: none !important; appearance: none !important; backg
 .ch-top h1 { font-size: clamp(2.3rem, 9vw, 4rem); font-weight: 800; line-height: 1.4; }
 .ch-top p { max-width: 34em; margin-top: 10px; color: var(--muted); font-size: 1.05rem; }
 .ch-board { margin-top: 18px; display: grid; gap: 16px; }
-.ch-sec { margin-top: 44px; }
+.ch-sec { margin-top: 44px; } #join { scroll-margin-top: 84px; }
 .ch-lead { color: var(--muted); }
 .ch-wait { display: grid; place-items: center; min-height: 380px; border-radius: 20px; background: var(--card); color: var(--muted); }
 .ch-box { padding: 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
