@@ -15,7 +15,7 @@ window.YJCup = function (X) {
       <button type="button" class="btn ${mine[m.id] ? "btn-light" : "btn-ghost"} ch-go" data-share>ابعت الماتش لصحابك</button></div>`; };
   function html() {
     const ms = live(); if (!ms.length) return "";
-    return `<div class="ch-now"><div class="ch-line"><h2>${ROUND(ms[0].slot)}</h2><span class="ch-clock">باقي <bdi dir="ltr" data-to="${ms[0].ends}"></bdi></span></div><p class="ch-lead">${ms.length === 1 ? "آخر ماتش بالنظام القديم. اللي يكسب هو أول بطل واي جي." : "ليك صوت في كل ماتش."}</p></div><div class="ch-ms${ms.length > 1 ? " many" : ""}">${ms.map((m) => match(m, ms.length > 1)).join("")}</div>`;
+    return `<div class="ch-now"><div class="ch-line"><h2>${ROUND(ms[0].slot)}</h2><span class="ch-clock">باقي <bdi dir="ltr" data-to="${ms[0].ends}"></bdi></span></div><p class="ch-lead">${ms.length === 1 ? "آخر ماتش بالنظام القديم. اللي يكسب هو أول بطل <bdi translate=\"no\">YJ</bdi>." : "ليك صوت في كل ماتش."}</p></div><div class="ch-ms${ms.length > 1 ? " many" : ""}">${ms.map((m) => match(m, ms.length > 1)).join("")}</div>`;
   }
   function table(sec) {
     const done = W().matches.filter((m) => m.winner); sec.hidden = !done.length;

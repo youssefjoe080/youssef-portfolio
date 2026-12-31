@@ -13,14 +13,14 @@ export function build(s) {
   const now = Date.parse(s.now), title = `تقرير ${d(now)}`, out = [], say = [], rows = [], todo = [];
   const add = (h, L, C) => { if (!L.length) return; out.push(`### ${h}`, "", ...L.map((x) => `- ${x}`), ""); if (C !== null) say.push(`**${h}**`, ...(C || L).map((x) => `- ${x}`), ""); };
   const of = (day, id) => day.bikes.find((e) => e.id === id), names = (day, f) => day.bikes.filter((e) => !e.out).map(f).join("، ");
-  const row = (day, status) => { const a = of(day, day.a), b = of(day, day.b), w = day.winner && of(day, day.winner); return { key: `d${day.id}`, title: `نهائي ${d(day.ends)}: ${txt(a)} ضد ${txt(b)}`, cup: d(day.starts), round: "النهائي", date: iso(day.ends), a: txt(a), va: a.v2, b: txt(b), vb: b.v2, status, winner: w ? txt(w) : "", meets: w ? "بطل واي جي" : "" }; };
+  const row = (day, status) => { const a = of(day, day.a), b = of(day, day.b), w = day.winner && of(day, day.winner); return { key: `d${day.id}`, title: `نهائي ${d(day.ends)}: ${txt(a)} ضد ${txt(b)}`, cup: d(day.starts), round: "النهائي", date: iso(day.ends), a: txt(a), va: a.v2, b: txt(b), vb: b.v2, status, winner: w ? txt(w) : "", meets: w ? "بطل YJ" : "" }; };
 
   // آخر نهائي بالنظام القديم (مرة واحدة، 1 يناير 2027): صفه في الجدول مفتاحه 1-7، والبايك 1 فيه هو 696
   const old = s.champs.find((e) => Date.parse(e.since) === Date.parse("2027-01-01T19:00:00Z"));
   if (old && now - Date.parse(old.since) < DAY) {
-    const line = (f) => `${f(old)} كسب آخر نهائي بالنظام القديم: ${old.v} ضد ${old.vs}. ده أول بطل واي جي`;
+    const line = (f) => `${f(old)} كسب آخر نهائي بالنظام القديم: ${old.v} ضد ${old.vs}. ده أول بطل YJ`;
     add("البطل", [line(link)], [line(txt)]);
-    rows.push({ key: "1-7", status: "خلص", winner: txt(old), meets: "بطل واي جي", va: old.ref === 696 ? old.v : old.vs, vb: old.ref === 696 ? old.vs : old.v });
+    rows.push({ key: "1-7", status: "خلص", winner: txt(old), meets: "بطل YJ", va: old.ref === 696 ? old.v : old.vs, vb: old.ref === 696 ? old.vs : old.v });
   }
   const L = s.last && now - Date.parse(s.last.ends) < DAY ? s.last : null;
   if (L) {

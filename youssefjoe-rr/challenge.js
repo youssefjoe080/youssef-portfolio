@@ -77,7 +77,7 @@
   function roundTwo() {
     const d = S.day, my = mineOf(2), E = (id) => d.bikes.find((e) => e.id === id), a = E(d.a), b = E(d.b);
     return `<div class="ch-now"><div class="ch-line"><h2>النهائي</h2><span class="ch-clock">باقي <bdi dir="ltr" data-to="${d.ends}"></bdi></span></div>
-        <p class="ch-lead">${my ? "صوتك اتسجّل. البطل بيتعلن الساعة 9 بالليل." : `العدّ بدأ من الصفر. ${mineOf(1) ? "ليك صوت جديد هنا." : "الكسبان هو بطل واي جي."}`}</p></div>
+        <p class="ch-lead">${my ? "صوتك اتسجّل. البطل بيتعلن الساعة 9 بالليل." : `العدّ بدأ من الصفر. ${mineOf(1) ? "ليك صوت جديد هنا." : "الكسبان هو بطل <bdi translate=\"no\">YJ</bdi>."}`}</p></div>
       ${my ? you : ""}
       <div class="ch-box ch-match">${duel(a, b, count(a, 2), count(b, 2), my)}
         <button type="button" class="btn ${my ? "btn-light" : "btn-ghost"} ch-go" data-share>ابعت النهائي لصحابك</button></div>
@@ -218,7 +218,7 @@
     const x = 60, w = W - 120, h = Math.round(Math.min(900, Math.max(690, (w * im.height) / im.width))), y = 346 + Math.round((900 - h) / 2);
     g.save(); rr(x, y, w, h, 44); g.clip(); cover(x, y, w, h, .5); g.restore();
     // البادج فوق حرف الصورة
-    g.direction = "rtl"; g.font = F(700, 42); const tag = champ ? "بطل واي جي" : "في تحدي YJ", tw = g.measureText(tag).width + 76;
+    g.direction = "rtl"; g.font = F(700, 42); const tag = champ ? "بطل YJ" : "في تحدي YJ", tw = g.measureText(tag).width + 76;
     g.fillStyle = champ ? "#f7c65b" : "#e11d2e"; rr(W / 2 - tw / 2, y + h - 44, tw, 88, 44); g.fill(); g.fillStyle = champ ? "#1a1203" : "#fff"; g.fillText(tag, W / 2, y + h + 2);
     // الموديل: بيصغر لحد ما يكفي السطر
     const name = full(e); let fs = 92; g.direction = "ltr"; do { g.font = F(800, fs); fs -= 4; } while (g.measureText(name).width > W - 130 && fs > 40);
