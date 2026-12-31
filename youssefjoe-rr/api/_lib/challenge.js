@@ -122,7 +122,7 @@ async function state(fresh) {
 // ---------- الصوت ----------
 // من غير تسجيل، فالحماية: كوكي (صوت واحد لكل جهاز في كل جولة)، وحد أقصى من نفس النت علشان اللي بيمسح الكوكي ويعيد.
 // شبكات الموبايل بتدّي نفس الـIP لناس كتير، فالحد مش صوت واحد، وبيكبر لوحده مع زحمة التصويت (challenge-daily.sql). بنخزّن بصمات (HMAC) بتتغيّر كل يوم، مش أرقام IP.
-const NET_MAX = 20, DEV_MAX = 3;
+const NET_MAX = 20, DEV_MAX = 6; // 6: بيت فيه كذا موبايل من نفس النوع يصوّت عادي
 const hash = (x) => crypto.createHmac("sha256", String(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || "")).update(x).digest("hex");
 // IPv6: كل بيت بياخد /64 كامل، فبناخد أول 4 أجزاء بس
 function netOf(ip) {
@@ -132,7 +132,7 @@ function netOf(ip) {
 }
 const VERR = {
   not_started: [409, "الجولة لسه ما بدأتش."], round_over: [409, "الجولة دي خلصت."], bad_round: [409, "الجولة دي مش موجودة. حدّث الصفحة."], bad_bike: [409, "البايك ده مش في الجولة دي."],
-  net_limit: [429, "جه أصوات كتير من نفس النت. افتح الصفحة من نت تاني وصوّت."],
+  net_limit: [429, "جه أصوات كتير من نفس النت. لو إنت على واي فاي جرّب نت الموبايل، أو العكس."],
 };
 async function vote(req, res) {
   if (!originOk(req)) return fail(res, 403, "صوّت من صفحة التحدي على الموقع.");
