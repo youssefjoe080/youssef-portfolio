@@ -4,12 +4,14 @@
 //   POST /api/mech?op=join-start  { بيانات الورشة, txn_ref, proof:{kind,size}, photo:{size}|null }
 //        → روابط رفع مؤقتة (صورة التحويل في subscription-proofs/mech، صورة الورشة في mechanic-photos/pending)
 //   POST /api/mech?op=join-submit { نفس البيانات, proof_path, photo_path } → طلب pending + إشعار تليجرام
+//   GET  /api/mech?op=ics             → ملف تقويم لتذكير الصيانة (api/_lib/ics.js)
 // الموافقة بتتم من /admin/mechanics بس.
 const crypto = require("crypto");
 const supa = require("./_lib/supa");
 const { notify } = require("./_lib/telegram");
 const M = require("./_lib/mech");
 const challenge = require("./_lib/challenge");
+const ics = require("./_lib/ics");
 
 const SITE = "https://www.yj-motor.space";
 const WA = "201041322971";
@@ -173,6 +175,7 @@ module.exports = async (req, res) => {
   const op = String((req.query && req.query.op) || "");
   if (req.method === "OPTIONS") { res.statusCode = 204; return res.end(); }
   if (op.startsWith("ch-")) return challenge.handle(req, res, op); // «تحدي YJ»
+  if (req.method === "GET" && op === "ics") return ics(req, res); // «تذكير الصيانة» في صفحة «بايكي»
 
   if (req.method === "GET" && op === "list") {
     if (!supa.ready()) return json(res, 200, { ok: true, items: [], configured: false });
