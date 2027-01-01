@@ -4,6 +4,7 @@
   try { var v = JSON.parse(localStorage.getItem("ch_vote")); if (v && Date.now() - v.at < 9e5 && /access_token=|[?&]code=/.test(location.hash + location.search)) return location.replace("/challenge" + location.search + location.hash); } catch (e) { /* عادي */ }
   var at = document.querySelector("[data-ch-banner]"), P = document.querySelector("[data-ch-poster]"), C = document.querySelector("[data-champs]");
   if (!at && !P) return;
+  if (P && window.IntersectionObserver) new IntersectionObserver(function (x) { P.classList.toggle("is-off", !x[0].isIntersecting); }).observe(P); // الحركة بتقف والبوستر مش باين
   if (C && Date.now() < Date.parse("2027-01-01T19:00:00Z")) C.hidden = true; // أول بطل لسه ما اتعلنش
   fetch("/api/mech?op=ch-state").then(function (r) { return r.json(); }).then(function (s) {
     if (C) YJChamp.strip(C, s.champs || []);
@@ -12,7 +13,7 @@
     var ms = w ? w.matches.filter(function (x) { return !x.winner && Date.parse(x.starts) <= t && t < Date.parse(x.ends); }) : [], m = ms[Math.floor(Math.random() * ms.length)]; // cup
     var duel = m ? { list: w.entries, a: m.a, b: m.b, ends: m.ends, last: ms.length === 1 } : stage === 2 ? { list: d.bikes, a: d.a, b: d.b, ends: d.ends, last: true } : null;
     var bike = function (id) { return duel.list.find(function (e) { return e.id === id; }); };
-    var name = function (id) { var x = bike(id).model; return x.replace(/\s*\([^)]*\)/g, "").replace(/^(honda|yamaha|suzuki|kawasaki|bmw|ktm|benelli|ducati|triumph|harley[- ]davidson|aprilia|sym|bajaj|tvs)\s+(?=\S)/i, "") || x; };
+    var name = function (id) { return short(bike(id).model); }, short = function (x) { return x.replace(/\s*\([^)]*\)/g, "").replace(/^(honda|yamaha|suzuki|kawasaki|bmw|ktm|benelli|ducati|triumph|harley[- ]davidson|aprilia|sym|bajaj|tvs)\s+(?=\S)/i, "") || x; };
     if (P) poster(); else strip();
 
     function poster() {
@@ -22,7 +23,11 @@
         [duel.a, duel.b].forEach(function (id, i) { var f = box.children[i]; f.querySelector("img").src = bike(id).photo; f.querySelector("bdi").textContent = name(id); });
         P.classList.add("is-live"); $(".chp-art").remove(); P.insertBefore(box, $(".chp-foot"));
         hook.textContent = duel.last ? "النهائي شغال. مين البطل؟" : "التصويت شغال. مين يكمّل؟"; when.textContent = duel.last ? "البطل بيتعلن 9 بالليل" : "التصويت بيقفل 9 بالليل"; sub.textContent = "والناس هي اللي بتختار"; go.textContent = "صوّت دلوقتي";
-      } else if (stage === 1) { when.textContent = "التصويت بيقفل 7 بالليل"; sub.textContent = "من غير تسجيل"; go.textContent = "صوّت دلوقتي"; }
+      } else if (stage === 1) {
+        var top = d.bikes.filter(function (e) { return !e.out; }).sort(function (x, y) { return y.v1 - x.v1; }); // المتصدّر دلوقتي، لو في واحد لوحده في الأول
+        if (top[1] && top[0].v1 > top[1].v1) { var n = document.createElement("bdi"); n.textContent = short(top[0].model); hook.textContent = " في الأول دلوقتي"; hook.prepend(n); }
+        when.textContent = "التصويت بيقفل 7 بالليل"; sub.textContent = "من غير تسجيل"; go.textContent = "صوّت دلوقتي";
+      }
     }
     function strip() {
       var b = document.createElement("b"), n = document.createElement("small"), a = document.createElement("a"), txt = document.createElement("span");

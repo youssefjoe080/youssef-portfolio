@@ -156,59 +156,76 @@ body[data-page="home"] .nav .btn-wa { background: rgba(11, 11, 13, .55); border-
 .hm-note { margin-top: 14px; text-align: center; color: var(--muted); font-size: .93rem; }
 @media (min-width: 901px) { .hm-note { display: none; } }
 .hm-body { padding-bottom: 36px; }
-/* بوستر «تحدي YJ»: أول حاجة في الرئيسية. الموتوسيكلين واقفين على الأرض السودا، وYJ بينهم */
+/* بوستر «تحدي YJ»: أول حاجة في الرئيسية. بايكين بيسابقوا بعض على طريق بالليل، ونور العربيات بيجري وراهم. البوستر كله لينك لصفحة التحدي */
 body[data-page="home"]:has(.chp) .nav { position: relative; background: #000; }
-.chp { position: relative; isolation: isolate; overflow: hidden; background: var(--accent); color: #fff; text-align: center; }
-.chp-hook { font-size: 1.12rem; font-weight: 700; line-height: 1.5; }
-.chp h2 { font-weight: 900; }
-.chp h2 a { color: inherit; } .chp h2 a::after { content: ""; position: absolute; inset: 0; z-index: 2; } /* البوستر كله بيتداس */
+.chp { --foot: 76px; --road: 62px; position: relative; isolation: isolate; overflow: hidden; background: #0d0608; color: #fff; }
+.chp-hook { font-size: 1.05rem; font-weight: 700; line-height: 1.5; }
+.chp h2 { font-weight: 900; margin: 0; white-space: nowrap; }
+.chp h2 a { color: inherit; } .chp h2 a::after { content: ""; position: absolute; inset: 0; z-index: 4; } /* البوستر كله بيتداس */
 .chp h2 span { font-family: "YJ Logo", "Alexandria", sans-serif; font-style: italic; }
-.chp-art { position: absolute; z-index: 1; pointer-events: none; }
-.chp-art img { position: absolute; bottom: 0; }
-.chp-foot { position: relative; }
-.chp-when b { display: block; font-weight: 700; line-height: 1.5; } .chp-when span { display: block; font-size: .95rem; line-height: 1.5; }
-.chp-go { position: relative; z-index: 3; min-height: 54px; padding-inline: 26px; background: #fff; color: #000; font-size: 1.1rem; font-weight: 800; white-space: nowrap; }
+.chp-bg { position: absolute; inset: 0 0 var(--foot); z-index: -1; overflow: hidden; background: linear-gradient(#22060a, #7d0d17 42%, #e11d2e 78%, #ff5a4a) top / 100% calc(100% - var(--road)) no-repeat, linear-gradient(#5a1a1e, #1b1518 34%, #111114) bottom / 100% var(--road) no-repeat; }
+.chp-bg i { position: absolute; }
+.chp-far { bottom: calc(var(--road) - 6px); left: -900px; right: 0; height: 130px; background: url(/images/home/run-far.webp) 0 100% / 900px 130px repeat-x; }
+.chp-near { bottom: 0; left: -1100px; right: 0; height: 190px; background: url(/images/home/run-near.webp) 0 100% / 1100px 190px repeat-x; opacity: .55; }
+.chp-road { bottom: 24px; left: -260px; right: 0; height: 4px; background: repeating-linear-gradient(90deg, #fff0 0 20px, #ffffffb8 60px 110px, #fff0 150px 260px); }
+.chp-kerb { bottom: 0; left: -64px; right: 0; height: 8px; background: repeating-linear-gradient(90deg, #f3eeee 0 26px, #e11d2e 32px 58px, #f3eeee 64px); }
+.chp-art { position: absolute; z-index: 1; pointer-events: none; bottom: calc(var(--foot) + 14px); }
+.chp-b { position: absolute; bottom: 0; display: block; width: var(--b); aspect-ratio: 760 / 586; }
+.chp-b img { position: relative; width: 100%; height: 100%; display: block; }
+.chp-b::before { content: ""; position: absolute; right: calc(100% - var(--hx) - 2%); top: calc(var(--hy) - 17%); width: 62%; height: 44%; background: linear-gradient(to left, #fff3d6d9, #ffdc9a5c 38%, #ffdc9a00); clip-path: polygon(100% 32%, 0 0, 0 100%, 100% 48%); filter: blur(3px); } /* نور الكشاف */
+.chp-b::after { content: ""; position: absolute; left: 4%; right: 24%; bottom: -3%; height: 7%; border-radius: 50%; background: #000a; filter: blur(5px); z-index: -1; }
+.chp-b i { position: absolute; left: var(--wx); top: 76.96%; width: 30%; aspect-ratio: 1; margin: -15% 0 0 -15%; border-radius: 50%; background: conic-gradient(#fff0 0 20deg, #ffffff42 45deg, #fff0 75deg 190deg, #ffffff2e 220deg, #fff0 250deg); -webkit-mask: radial-gradient(closest-side, #0000 42%, #000 46% 84%, #0000 88%); mask: radial-gradient(closest-side, #0000 42%, #000 46% 84%, #0000 88%); }
+.chp-b1 { --hx: 25.5%; --hy: 31%; --wx: 19.34%; } .chp-b2 { --wx: 18.7%; }
+.chp-b2::before { right: auto; left: 7%; top: 29%; width: 24%; height: 28%; background: radial-gradient(closest-side, #fff6e4, #ffe3ad8c 22%, #ffdc9a00); clip-path: none; filter: none; } /* اللي ورا كشافه وهج بس، علشان مايغطّيش على اللي قدامه */
+.chp-foot { position: relative; background: #000; }
+.chp-when b { display: block; font-weight: 700; line-height: 1.5; } .chp-when span { display: block; font-size: .95rem; line-height: 1.5; color: #c9c9d1; }
+.chp-go { position: relative; z-index: 5; min-height: 52px; padding-inline: 24px; background: #fff; color: #000; font-size: 1.1rem; font-weight: 800; white-space: nowrap; }
 .chp-go:hover { background: #ffe9eb; }
-/* يوم الماتش: صور البايكين الحقيقيين */
-.chp-duel { position: relative; display: grid; grid-template-columns: 1fr 1fr; }
+/* ساعتين النهائي: صور البايكين الحقيقيين */
+.chp-duel { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; text-align: center; }
 .chp-duel figure { position: relative; margin: 0; overflow: hidden; }
 .chp-duel img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .chp-duel figcaption { position: absolute; inset: auto 0 0; padding: 34px 12px 10px; background: linear-gradient(#0000, #000d); font-weight: 700; font-size: 1.05rem; line-height: 1.35; }
-.chp-duel > b { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; background: #fff; color: #000; font-size: 1.25rem; font-weight: 900; transform: translate(-50%, -50%); }
+.chp-duel > b { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #fff; color: #000; font-size: 1.15rem; font-weight: 900; transform: translate(-50%, -50%); }
 @media (max-width: 639px) {
-  .chp { --w: 100vw; }
-  .chp-say { position: relative; padding-top: 12px; }
-  .chp-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 82px; padding: 13px 16px; background: #000; text-align: start; }
-  .chp-when b { font-size: 1rem; } .chp-when span { color: #c9c9d1; } .chp-go { flex: none; padding-inline: 22px; }
-  .chp:not(.is-live) h2 { position: relative; height: calc(var(--w) * .87); padding-right: 1.8vw; margin-top: calc(var(--w) * -.02); font-size: calc(var(--w) * .325); line-height: 1.22; }
-  .chp:not(.is-live) h2 a { display: block; }
-  .chp:not(.is-live) h2 span { position: absolute; top: calc(var(--w) * .335); left: 50%; font-size: calc(var(--w) * .25); line-height: 1; transform: translateX(-55%); }
-  .chp-art { bottom: -8px; left: 50%; width: calc(var(--w) * 1.14); height: 0; margin-left: calc(var(--w) * -.553); }
-  .chp-art img { width: 50%; height: auto; } .chp-l { left: 0; } .chp-r { right: 0; }
-  .chp.is-live h2 { font-size: calc(var(--w) * .2); line-height: 1.25; margin: -2px 0 0; padding-bottom: .37em; }
-  .chp-duel figure { height: calc(var(--w) * .62); }
+  .chp:not(.is-live) { height: calc(var(--foot) + 106px + 46vw); }
+  .chp-say { padding: 12px 16px 0; }
+  .chp h2 { font-size: clamp(3rem, 15.6vw, 4.6rem); line-height: 1.3; margin-top: -2px; }
+  .chp-foot { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: var(--foot); padding: 0 16px; }
+  .chp-go { flex: none; } .chp-when b { font-size: 1rem; }
+  .chp-art { --b: 50vw; left: 0; width: 100%; }
+  .chp-b1 { left: 5vw; bottom: 15px; --b: 47vw; } .chp-b2 { left: 44vw; }
+  .chp.is-live { padding-bottom: var(--foot); } .chp.is-live .chp-say { padding-bottom: 20px; } .chp.is-live .chp-kerb { display: none; }
+  .chp-duel figure { height: 46vw; }
 }
 @media (max-width: 900px) { body:has(.chp) .hm-say { padding-top: 22px; } body:has(.chp) .hm-pic { top: 70px; } }
 @media (min-width: 640px) {
-  .chp { min-height: clamp(400px, 38vw, 488px); padding: 22px 0 46px; display: grid; align-content: center; justify-items: center; }
-  .chp::after { content: ""; position: absolute; inset: auto 0 0; height: 46px; background: #000; z-index: 0; }
-  .chp-art { inset: 0 -4% 24px; }
-  .chp-art img { width: min(36%, 570px); height: auto; } .chp-l { left: 0; } .chp-r { right: 0; }
-  .chp-hook { font-size: 1.35rem; }
-  .chp h2 { font-size: clamp(4.4rem, 10vw, 10.5rem); line-height: 1.2; margin: 0 0 .36em; white-space: nowrap; }
-  .chp-foot { display: grid; justify-items: center; gap: 12px; padding-bottom: 20px; }
-  .chp-when b { font-size: 1.1rem; }
-  .chp.is-live { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); column-gap: 32px; padding: 28px max(20px, calc((100vw - 1240px) / 2)) 28px; }
-  .chp.is-live::after { display: none; }
-  .chp.is-live .chp-say { align-self: end; } .chp.is-live h2 { font-size: clamp(4rem, 6.6vw, 6.4rem); }
-  .chp.is-live .chp-foot { align-content: start; }
-  .chp-duel { grid-column: 2; grid-row: 1 / 3; gap: 0; border-radius: 18px; overflow: hidden; } .chp-duel figure { height: 380px; }
+  .chp { --foot: 0px; --road: 92px; height: clamp(320px, 27vw, 372px); padding-inline: max(20px, calc((100vw - 1240px) / 2)); display: grid; grid-template-rows: auto auto; align-content: center; justify-items: start; row-gap: 8px; }
+  .chp-hook { font-size: 1.3rem; } .chp h2 { font-size: clamp(3.4rem, 7.6vw, 6.4rem); line-height: 1.5; margin: -.06em 0 .18em; }
+  .chp-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to left, #0d0608d9, #0d060800) 100% 0 / 46% 100% no-repeat; } .chp-kerb { z-index: 1; }
+  .chp-foot { display: flex; align-items: center; gap: 20px; background: none; text-shadow: 0 1px 8px #0009; } .chp-when b { font-size: 1.1rem; } .chp-when span { color: #fff; }
+  .chp-go { text-shadow: none; }
+  .chp-art { --b: clamp(290px, 31vw, 450px); left: max(0px, calc((100vw - 1500px) / 2)); width: 62vw; max-width: 900px; bottom: 18px; }
+  .chp-b1 { left: 7%; bottom: 20px; --b: clamp(270px, 28.5vw, 415px); } .chp-b2 { left: 38%; }
+  .chp-near { height: 260px; background-size: 1100px 260px; }
+  .chp.is-live { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); column-gap: 32px; }
+  .chp.is-live .chp-say { align-self: end; } .chp.is-live h2 { font-size: clamp(3.4rem, 6vw, 5.6rem); } .chp.is-live .chp-foot { align-self: start; }
+  .chp-duel { grid-column: 2; grid-row: 1 / 3; width: 100%; border-radius: 18px; overflow: hidden; z-index: 1; } .chp-duel figure { height: clamp(260px, 22vw, 310px); }
 }
+@media (min-width: 640px) and (max-width: 1000px) { .chp:not(.is-live) .chp-foot { flex-direction: column; align-items: flex-start; gap: 10px; } }
 @media (max-width: 399px) { .chp-hook { font-size: 1rem; } .chp-when b { font-size: .92rem; } .chp-when span { font-size: .85rem; } .chp-go { padding-inline: 16px; font-size: 1rem; } }
 @media (max-width: 345px) { .chp-when b { font-size: .82rem; } .chp-when span { font-size: .8rem; } }
 @media (prefers-reduced-motion: no-preference) {
-  .chp-l { animation: chp-l .8s cubic-bezier(.16, 1, .3, 1) both; } .chp-r { animation: chp-r .8s cubic-bezier(.16, 1, .3, 1) both; }
-  @keyframes chp-l { from { transform: translateX(-75%); } } @keyframes chp-r { from { transform: translateX(75%); } }
+  .chp-art { animation: chp-in 1s cubic-bezier(.16, 1, .3, 1) both; }
+  .chp-far { animation: chp-far 7s linear infinite; } .chp-near { animation: chp-near 2.4s linear infinite; } .chp-road { animation: chp-road .55s linear infinite; } .chp-kerb { animation: chp-kerb .5s linear infinite; }
+  .chp-b1 { animation: chp-p1 12s ease-in-out infinite; } .chp-b2 { animation: chp-p2 12s ease-in-out infinite; } /* مرة ده في الأول ومرة ده */
+  .chp-b img { animation: chp-bob .5s ease-in-out infinite alternate; } .chp-b2 img { animation-duration: .42s; }
+  .chp-b i { animation: chp-wheel .5s linear infinite reverse; }
+  .chp.is-off *, .chp.is-off *::before { animation-play-state: paused !important; } /* البوستر مش باين */
+  @keyframes chp-in { from { transform: translateX(110%); } } @keyframes chp-far { to { transform: translateX(900px); } } @keyframes chp-near { to { transform: translateX(1100px); } }
+  @keyframes chp-road { to { transform: translateX(260px); } } @keyframes chp-kerb { to { transform: translateX(64px); } } @keyframes chp-wheel { to { transform: rotate(1turn); } }
+  @keyframes chp-p1 { 0%, 100% { transform: translateX(0); } 18% { transform: translateX(-7%); } 46% { transform: translateX(50%); } 64% { transform: translateX(57%); } }
+  @keyframes chp-p2 { 0%, 100% { transform: translateX(0); } 18% { transform: translateX(3%); } 46% { transform: translateX(-62%); } 64% { transform: translateX(-70%); } } @keyframes chp-bob { from { transform: translateY(0); } to { transform: translateY(-1.5px) rotate(-.35deg); } }
 }
 .hm-sec { margin-top: 36px; }
 .hm-sec:first-child { margin-top: 22px; }
