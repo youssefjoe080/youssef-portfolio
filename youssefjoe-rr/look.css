@@ -745,7 +745,7 @@ p + .ch-slots { margin-top: 14px; } .ch-next + .ch-go { margin-top: 14px; } .ch-
 }
 /* اليومي: شريط اليوم (9 ← 7 ← 9) بيتملي مع الوقت */
 .cd-day { --p: 0; position: relative; display: grid; grid-template-columns: repeat(3, 1fr); max-width: 620px; margin: 20px 0 0; padding: 20px 0 0; list-style: none; }
-.cd-day[hidden] { display: none; } .ch-top:has(.cd-day:not([hidden])) p { display: none; } /* الجولة شغالة: البايكات أول حاجة */
+.cd-day[hidden] { display: none; } .ch:has(.cd-day:not([hidden])) .ch-top p { display: none; } /* الجولة شغالة: البايكات أول حاجة */
 .cd-day::before, .cd-day::after { content: ""; position: absolute; top: 5px; inset-inline-start: 0; width: 100%; height: 4px; border-radius: 2px; background: var(--s2); }
 .cd-day::after { width: calc(var(--p) * 100%); background: var(--accent); }
 .cd-day li { position: relative; color: var(--muted); line-height: 1.5; }
@@ -845,3 +845,47 @@ button.ch-pic { display: block; width: 100%; padding: 0; border: 0; color: inher
   .cl { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cl .last { grid-column: 1 / -1; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); } .cl .last .cl-txt { padding: 24px; }
   .ch-form, .ch-done { max-width: 620px; }
 }
+
+/* ====== سباق التحدي (ch-race.js) ====== */
+.rc { margin-top: 14px; scroll-margin-top: 72px; } .rc[hidden] { display: none; }
+.rc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.rc-head h2 { font-size: clamp(1.5rem, 6vw, 2.1rem); font-weight: 700; line-height: 1.4; }
+.rc-news { margin-top: 4px; font-size: 1.02rem; font-weight: 700; line-height: 1.6; } .rc-hint { color: var(--muted); font-size: .95rem; line-height: 1.6; }
+.rc-road { --pk: min(84px, calc((100vw - 50px) / var(--n))); --run: 300px; --go: calc(var(--run) - var(--pk) - 34px); position: relative; margin-top: 12px; padding: 20px 9px 0; border-radius: 20px; overflow: hidden; isolation: isolate;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .13 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23a)'/%3E%3C/svg%3E"), linear-gradient(#17171c, #2a2a31 70%, #212127); }
+.rc-road::before, .rc-road::after { content: ""; position: absolute; z-index: 1; inset-block: 0; width: 7px; background: repeating-linear-gradient(#e9e9ee 0 20px, var(--accent) 20px 40px); }
+.rc-road::before { right: 0; } .rc-road::after { left: 0; }
+.rc-fin { position: absolute; z-index: 2; inset: 0 0 auto; height: 20px; background: repeating-conic-gradient(#f5f5f7 0 25%, #0b0b0d 0 50%) 0 0 / 20px 20px; box-shadow: 0 6px 18px rgba(0, 0, 0, .55); }
+.rc-road ol { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.rc-road li + li { background: repeating-linear-gradient(rgba(245, 245, 247, .34) 0 18px, transparent 18px 40px) right top / 2px calc(var(--run) - 8px) no-repeat; }
+.rc-lane { --p: 0; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.rc-lane:focus-visible { outline: 3px solid var(--accent-2); outline-offset: -4px; }
+.rc-run { position: relative; display: block; height: var(--run); border-bottom: 4px solid #f5f5f7; }
+.rc-bike { position: absolute; z-index: 1; left: 50%; bottom: 6px; width: calc(var(--pk) - 4px); transform: translate(-50%, calc(var(--p) * var(--go) * -1)); transition: transform 1.5s cubic-bezier(.3, .7, .2, 1); }
+.rc-in { position: relative; display: block; }
+.rc-in img { position: relative; display: block; width: 100%; aspect-ratio: 1; border: 2px solid #f5f5f7; border-radius: 12px; object-fit: cover; object-position: 50% 65%; background: var(--s2); box-shadow: 0 6px 14px rgba(0, 0, 0, .5); }
+.rc-in b { position: relative; display: block; width: fit-content; min-width: 28px; margin: -6px auto 0; padding: 0 6px; border-radius: 6px; background: #f5f5f7; color: #0b0b0d; font-size: .9rem; font-weight: 800; line-height: 1.5; text-align: center; font-variant-numeric: tabular-nums; }
+.rc-beam { position: absolute; left: 50%; bottom: calc(100% - 26px); width: calc(var(--pk) * 1.25); height: 84px; background: radial-gradient(60% 100% at 50% 100%, rgba(255, 236, 196, .75), rgba(255, 236, 196, .18) 60%, transparent); clip-path: polygon(0 0, 100% 0, 66% 100%, 34% 100%); transform: translateX(-50%); filter: blur(2px); }
+/* نور الفانوس اللي ورا، زي صورة طريق بالليل: خطين وهالة حواليهم */
+.rc-tail { position: absolute; left: 50%; bottom: 14px; width: 26px; height: var(--go); transform: translateX(-50%) scaleY(var(--p)); transform-origin: bottom; transition: transform 1.5s cubic-bezier(.3, .7, .2, 1); overflow: hidden;
+  background: linear-gradient(#ff8a94, rgba(225, 29, 46, .55) 30%, transparent) 7px 0 / 3px 100% no-repeat, linear-gradient(#ff8a94, rgba(225, 29, 46, .55) 30%, transparent) 16px 0 / 3px 100% no-repeat, linear-gradient(90deg, transparent, rgba(225, 29, 46, .5), transparent); -webkit-mask: linear-gradient(#000 20%, rgba(0, 0, 0, .25)); mask: linear-gradient(#000 20%, rgba(0, 0, 0, .25)); }
+.rc-lane.go .rc-tail::after { content: ""; position: absolute; inset: 0 5px; height: 30%; background: linear-gradient(transparent, rgba(255, 255, 255, .75), transparent); animation: rcGlint 2.8s linear infinite; }
+@keyframes rcGlint { 0% { transform: translateY(330%); } 60%, 100% { transform: translateY(-110%); } }
+.rc-lane.go .rc-in img { border-color: #4ade80; } .rc-lane.go .rc-in b { background: #4ade80; color: #06240f; }
+.rc-lane.mine .rc-in img { box-shadow: 0 0 0 3px var(--accent), 0 6px 14px rgba(0, 0, 0, .5); }
+.rc-lane.out { opacity: .4; } .rc-lane.out .rc-beam { display: none; }
+.rc-name { display: grid; justify-items: center; align-content: start; gap: 6px; height: 112px; padding-top: 8px; }
+.rc-name i { padding: 0 5px; border-radius: 5px; background: var(--accent); color: #fff; font-size: .75rem; font-style: normal; font-weight: 700; line-height: 1.6; }
+.rc-name span { max-width: 2.5em; max-height: 98px; color: #f5f5f7; font-size: .85rem; font-weight: 700; line-height: 1.2; writing-mode: vertical-rl; transform: rotate(180deg); text-align: right; overflow: hidden; }
+.rc-lane.mine .rc-name span { max-height: 74px; }
+.rc-plus { position: absolute; left: 50%; bottom: calc(100% + 4px); color: #fff; font-size: 1.35rem; font-weight: 800; text-shadow: 0 2px 8px #000; transform: translateX(-50%); animation: rcPlus 1.5s both; pointer-events: none; }
+@keyframes rcPlus { 0% { opacity: 0; translate: 0 12px; } 25% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 -26px; } }
+.rc-road.rc-duo { --pk: 112px; } .rc-duo .rc-beam { height: 104px; } .rc-duo .rc-tail { width: 52px; background-size: 5px 100%, 5px 100%, 100% 100%; background-position: 12px 0, 35px 0, 0 0; }
+.rc-duo .rc-name, .rc-road.rc-duo .rc-lane { height: auto; } .rc-duo .rc-name { padding: 8px 6px 12px; } .rc-duo .rc-name span { max-width: 100%; max-height: none; font-size: 1.05rem; writing-mode: horizontal-tb; transform: none; text-align: center; }
+.rc-road + .cd-day { margin-top: 18px; }
+@media (max-width: 359px) { .rc-in b { min-width: 24px; padding: 0 4px; font-size: .78rem; } }
+@media (min-width: 760px) {
+  .rc-road { --pk: 104px; --run: 340px; } .rc-tail { width: 40px; background-size: 4px 100%, 4px 100%, 100% 100%; background-position: 10px 0, 26px 0, 0 0; }
+  .rc-name { height: auto; min-height: 60px; padding-inline: 4px; } .rc-name span { max-width: 100%; max-height: none; font-size: .95rem; writing-mode: horizontal-tb; transform: none; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) { .rc-bike, .rc-tail { transition: none; } .rc-plus { display: none; } .rc-lane.go .rc-tail::after { animation: none; display: none; } }

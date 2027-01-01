@@ -53,7 +53,7 @@
   function roundOne() {
     const d = S.day, my = mineOf(1), V = d.bikes.map((e) => [e, count(e, 1)]), all = V.reduce((n, x) => n + x[1], 0);
     const top = (e, n) => n > 0 && !e.out && V.filter(([o, m]) => o !== e && !o.out && m >= n).length < 2;
-    return `<div class="ch-now"><div class="ch-line"><h2>اختار الأحسن</h2><span class="ch-clock">باقي <bdi dir="ltr" data-to="${d.cut}"></bdi></span></div>
+    return `<div class="ch-now"><div class="ch-line"><h2>${my ? "البايكات" : "اختار الأحسن"}</h2></div>
         <p class="ch-lead">${my ? "صوتك اتسجّل. ارجع الساعة 7 بالليل، ليك صوت تاني في النهائي." : "ليك صوت واحد، ومن غير تسجيل. أعلى اتنين بيدخلوا النهائي الساعة 7."}</p></div>
       ${my ? you() : ""}
       <ol class="cd-grid">${V.map(([e, n], i) => `<li class="cd-bike${my === e.id ? " mine" : ""}${top(e, n) ? " top" : ""}${e.out ? " out" : ""}">
@@ -76,7 +76,7 @@
   }
   function roundTwo() {
     const d = S.day, my = mineOf(2), E = (id) => d.bikes.find((e) => e.id === id), a = E(d.a), b = E(d.b);
-    return `<div class="ch-now"><div class="ch-line"><h2>النهائي</h2><span class="ch-clock">باقي <bdi dir="ltr" data-to="${d.ends}"></bdi></span></div>
+    return `<div class="ch-now"><div class="ch-line"><h2>صوّت للبطل</h2></div>
         <p class="ch-lead">${my ? "صوتك اتسجّل. البطل بيتعلن الساعة 9 بالليل." : `العدّ بدأ من الصفر. ${mineOf(1) ? "ليك صوت جديد هنا." : "الكسبان هو بطل <bdi translate=\"no\">YJ</bdi>."}`}</p></div>
       ${my ? you() : ""}
       <div class="ch-box ch-match">${duel(a, b, count(a, 2), count(b, 2), my)}
@@ -109,9 +109,20 @@
 
   // ---------- الرسم ----------
   const cup = window.YJCup && window.YJCup({ state: () => S, now, full, short, open: (h) => open(h), say, store, refresh: () => refresh(), render: () => render(), duel, pic, put, dlg, sale: (e) => sale(e), dayTxt, tiny, thanks: (...a) => thanks(...a), copy: (...a) => copy(...a) });
+  const race = window.YJRace && window.YJRace({ el: $("#chRace"), pic, full, short, votesN });
+  // السباق فوق الجولة والنهائي بس. بين الجولات وفي النظام القديم بيختفي
+  function drawRace(st) {
+    const d = S.day, two = st === 2; if (!race) return;
+    if (!(st === 1 || (two && d.a))) return race.hide();
+    const V = (two ? [d.a, d.b].map((id) => d.bikes.find((e) => e.id === id)) : d.bikes).map((e) => [e, count(e, st)]), my = mineOf(st), me = V.find(([e]) => e.id === my);
+    const win = (e, n) => n > 0 && !e.out && V.filter(([o, m]) => o !== e && !o.out && m >= n).length < (two ? 1 : 2);
+    race.draw({ key: `${d.id}-${st}`, title: two ? "سباق النهائي" : "سباق النهارده", to: two ? d.ends : d.cut, bikes: V, mine: my, win,
+      hint: !me ? "دوس على أي بايك وصوّت له، هيتقدّم قدامك." : two || me[0].out || win(...me) ? "كل صوت من صحابك بيقدّمه أكتر." : "صوتك اتحسب. ابعت اللينك لصحابك علشان يعدّي اللي قدامه." });
+  }
   function render() {
     const st = stage(), old = cup && S.week ? cup.html() : "";
     put(board, old || (st === 1 ? roundOne() : st === 2 ? (S.day.a ? roundTwo() : waiting("بنعدّ أصوات الجولة الأولى")) : st === 3 ? waiting("بنعلن البطل") : idle()));
+    drawRace(old ? 0 : st);
     YJChamp.strip($("#chChamps"), S.champs);
     nextDays(); if (old) cup.table($("#chLastSec")); else lastDay();
     joinBox(); tick();
@@ -136,7 +147,7 @@
   // العدّ التنازلي. لما يوصل صفر بنرسم المرحلة اللي بعدها ونجيب الحالة من جديد
   let asked = 0;
   function tick() {
-    document.querySelectorAll("#chBoard [data-to]").forEach((el) => {
+    document.querySelectorAll("#chBoard [data-to], #chRace [data-to]").forEach((el) => {
       const s = Math.max(0, Math.floor((Date.parse(el.dataset.to) - now()) / 1000)), d = Math.floor(s / 86400), z = (n) => String(n).padStart(2, "0");
       el.textContent = `${z(Math.floor(s / 3600) % 24)}:${z(Math.floor(s / 60) % 60)}:${z(s % 60)}`;
       if (d) el.textContent = `${d === 1 ? "يوم" : d === 2 ? "يومين" : d <= 10 ? d + " أيام" : d + " يوم"} و${el.textContent}`;
@@ -174,7 +185,10 @@
       if (dlg.open) dlg.close(); say(r.error); return refresh();
     }
     const at = `${d.id}-${st}`; mine = { ...Object.fromEntries(Object.entries(mine).slice(-9)), [at]: Number(r.mine) }; store.set("ch_day", mine); results[at] = r.votes;
-    render(); const got = d.bikes.find((x) => x.id === Number(r.mine)) || e; sale(got); thanks(got, count(got, st), got.id !== id);
+    const got = d.bikes.find((x) => x.id === Number(r.mine)) || e, before = got.id !== id, hey = () => thanks(got, count(got, st), before);
+    if (dlg.open) dlg.close();
+    const wait = race && !before ? race.watch() : 0; render(); sale(got); // البايك بيتقدّم قدامه الأول، وبعدها رسالة الشكر
+    if (wait) setTimeout(() => { if (!dlg.open) hey(); }, wait); else hey();
   }
   // بعد الصوت: بايكك إنت ممكن يكسب هنا
   function thanks(e, n, before) {
