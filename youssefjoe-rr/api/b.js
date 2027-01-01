@@ -11,6 +11,8 @@ const { cleanModel } = require("./_lib/listing");
 let STATIC = null;
 try { STATIC = require("../bikes.js").BIKES; } catch (e) { STATIC = null; }
 const MAX_STATIC = STATIC ? Math.max(0, ...STATIC.map((x) => x.code)) : 0;
+// اسم الماركة بالعربي لوصف الصفحة في جوجل (من BRAND_AR في app.js)
+const BRAND_AR = { Honda: "هوندا", Kawasaki: "كاواساكي", Suzuki: "سوزوكي", BMW: "بي إم دبليو", Yamaha: "ياماها", KTM: "كي تي إم", Ducati: "دوكاتي", Benelli: "بينيلي", Keeway: "كيواي", Zontes: "زونتس", Vigorey: "فيجوري", Jieda: "جيدا", Hojan: "هوجن", Dayun: "دايون", Bajaj: "بجاج", TVS: "تي في إس", SYM: "إس واي إم", Vespa: "فيسبا" };
 const TYPES = { sport: "سبورت", naked: "نيكد", scooter: "سكوتر", cruiser: "كروزر", touring: "تورينج" };
 // نفس قواعد شيب الرخصة اللي في app.js
 function licenseState(t) {
@@ -64,6 +66,11 @@ module.exports = async (req, res) => {
   const has = (v) => v && v !== "—";
   const desc = [has(b.km) ? `عداد ${b.km}` : "", has(b.location) ? `📍 ${b.location}` : "", has(b.license) ? b.license : "", `كود #${b.code}`]
     .filter(Boolean).join(" · ");
+  // عنوان ووصف جوجل (معاينة واتساب وفيسبوك فاضلة بالسعر زي ما هي). بايكين بنفس الاسم والسنة: الكود بيفرّق بينهم
+  const kind = b.type === "scooter" ? "سكوتر" : "موتوسيكل", forSale = b.status === "sold" ? "" : " للبيع";
+  const twin = pool.some((x) => x.code !== b.code && nameOf(x) === name);
+  const gTitle = `${name}${forSale}${twin ? ` (كود ${b.code})` : ""} — ${kind} مستعمل | YJ`;
+  const gDesc = `${[kind, BRAND_AR[b.brand], "مستعمل"].filter(Boolean).join(" ")}${forSale}: ${name} بسعر ${fmt(price)} ألف ج.م · ${desc}`;
   const n = Math.min(photoCount || 5, 5);
   const photos = b.live && Array.isArray(b.photos) && b.photos.length
     ? b.photos.slice(0, 8).map((p) => `${origin}${p}`)
@@ -100,8 +107,8 @@ module.exports = async (req, res) => {
 <html lang="ar" dir="rtl"><head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>${esc(title)} | YJ</title>
-<meta name="description" content="${esc(desc)}" />
+<title>${esc(gTitle)}</title>
+<meta name="description" content="${esc(gDesc)}" />
 <link rel="canonical" href="${esc(url)}" />
 <meta property="og:type" content="product" />
 <meta property="og:site_name" content="YJ" />
