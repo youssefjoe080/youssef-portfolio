@@ -585,6 +585,7 @@ select { -webkit-appearance: none !important; appearance: none !important; backg
 .mode-card.ad.on { border-color: #54545f; box-shadow: none; }
 .mode-card.ad .mc-ico { background: var(--s2); border-color: transparent; color: var(--text); }
 .mode-card.ad .mc-go, .mode-card.ad.on .mc-go { min-height: 54px; border-radius: 13px; background: var(--accent); color: #fff; box-shadow: none; font-weight: 700; }
+.mc-offer { border-radius: 8px !important; }
 .mc-price > b { font-weight: 700; letter-spacing: 0; }
 .mode-proof > * { border-radius: 12px; }
 /* شاشات صغيرة جدًا */

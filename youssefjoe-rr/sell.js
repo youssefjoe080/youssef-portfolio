@@ -20,19 +20,18 @@
   const CS_WA = typeof SELL_WHATSAPP !== "undefined" ? SELL_WHATSAPP : "201065173490"; // استفسارات البيع بتروح ليوسف
   const MIN_PHOTOS = 3, MAX_PHOTOS = 8;
 
-  // الإعلان نوعين. نفس الأسعار في api/_lib/ad-price.js (السيرفر هو اللي بيحسب)
-  const PLANS = {
-    web: { price: 100, name: "على الموقع بس (100 جنيه)" },
-    video: { price: 200, name: "على الموقع وبفيديو (200 جنيه)" },
-  };
-  let PLAN = "";
-  const adPrice = () => (PLANS[PLAN] || PLANS.web).price;
+  // سعر الإعلان: 200 جنيه، وعرض 100 لحد 1 يناير 2027 (اليوم كله بتوقيت القاهرة) — وبعدها بيرجع 200 لوحده.
+  // نفس القيم في api/_lib/ad-price.js. الـHTML مكتوب بسعر العرض، ولما يخلص بنبدّله هنا.
+  const AD_FULL = 200, AD_OFFER = 100, AD_OFFER_END = Date.parse("2027-01-02T00:00:00+02:00");
+  const AD_PRICE = Date.now() < AD_OFFER_END ? AD_OFFER : AD_FULL;
+  $$("[data-adp]").forEach((el) => { el.textContent = AD_PRICE; });
+  if (AD_PRICE === AD_FULL) $$("[data-offer]").forEach((el) => { el.hidden = true; });
 
   // طريقة العرض: commission = YJ يبيعلك (العمولة) / ad = تعرضه بنفسك (إعلان مدفوع)
   let MODE = "";
   const isAd = () => MODE === "ad";
-  let proof = { state: "none", id: "", url: "", at: 0 }; // سكرين التحويل (للإعلان المدفوع بس)
-  let phoneBlocked = ""; // رسالة لو الرقم عنده بايك بالعمولة عندنا (الإعلان المدفوع للجداد بس)
+  let proof = { state: "none", id: "", url: "", at: 0 }; // سكرين التحويل (للإعلان بـ200 بس)
+  let phoneBlocked = ""; // رسالة لو الرقم عنده بايك بالعمولة عندنا (الـ200 للجداد بس)
 
   const val = (n) => { const el = form.elements[n]; if (!el) return ""; if (el instanceof RadioNodeList) return el.value; if (el.type === "checkbox") return el.checked; return el.value; };
   const txt = (n) => String(val(n) || "").trim();
@@ -75,7 +74,7 @@
     ["3 صور على الأقل", ["photos"]], ["إخفاء اللوحة", ["hide_plate"]],
   ];
   let CHECK = [];
-  const buildCheck = () => { CHECK = isAd() ? [...CHECK_BASE, [`التحويل (${adPrice()} جنيه)`, ["txn", "proof"]], ["الموافقة", ["show_phone", "agree"]]] : [...CHECK_BASE, ["الموافقة", ["agree"]]]; };
+  const buildCheck = () => { CHECK = isAd() ? [...CHECK_BASE, [`التحويل (${AD_PRICE} جنيه)`, ["txn", "proof"]], ["الموافقة", ["show_phone", "agree"]]] : [...CHECK_BASE, ["الموافقة", ["agree"]]]; };
   buildCheck();
   const touched = new Set();
 
@@ -531,7 +530,7 @@
       extras: txt("extras"), photos: photos.filter((p) => p.state === "done").map((p) => p.id), agree: !!val("agree"),
       marketing_consent: !!val("marketing_consent"), website: txt("website"),
       hide_plate: val("hide_plate"), plates_blurred: photos.filter((p) => p.state === "done" && p.plate === "marked").length,
-      ...(isAd() ? { mode: "ad", txn: latin(txt("txn")).replace(/[\s\u200e\u200f]/g, "").toUpperCase(), proof: proof.id, plan: PLAN, ad_price: adPrice(), show_phone: !!val("show_phone") } : {}),
+      ...(isAd() ? { mode: "ad", txn: latin(txt("txn")).replace(/[\s\u200e\u200f]/g, "").toUpperCase(), proof: proof.id, ad_price: AD_PRICE, show_phone: !!val("show_phone") } : {}),
     };
     let r, j = {};
     try {
@@ -582,14 +581,14 @@
   function success(j, b) {
     try { localStorage.removeItem(DKEY); } catch (e) { /* مش مهم */ }
     const code = j.code;
-    const ad = b.mode === "ad", price = b.ad_price, video = b.plan === "video";
+    const ad = b.mode === "ad";
     const live = !ad && j.status === "published";
     const brand = b.brand === "other" ? b.brand_other : b.brand;
     const priceK_ = priceK(b.price);
     const first = b.name.split(/\s+/)[0];
     const ref = `YJ-${code}-${Date.now().toString(36).slice(-4).toUpperCase()}`;
     const waMsg = ad
-      ? `السلام عليكم، بعت إعلان بـ${price} جنيه (${video ? "على الموقع وبفيديو" : "على الموقع بس"}) — كود #${code} (${brand} ${b.model} ${b.year}). رقم العملية: ${b.txn}. رقم الإيصال: ${ref}`
+      ? `السلام عليكم، بعت إعلان بـ${AD_PRICE} جنيه — كود #${code} (${brand} ${b.model} ${b.year}). رقم العملية: ${b.txn}. رقم الإيصال: ${ref}`
       : `السلام عليكم، سجّلت بايك على الموقع — كود #${code} (${brand} ${b.model} ${b.year}). رقم الإيصال: ${ref}`;
     const wa = `https://wa.me/${CS_WA}?text=${encodeURIComponent(waMsg)}`;
     const waSold = `https://wa.me/${CS_WA}?text=${encodeURIComponent(`السلام عليكم، البايك كود #${code} (${brand} ${b.model} ${b.year}) اتباع. شيلوه من الموقع لو سمحت.`)}`;
@@ -598,7 +597,7 @@
       <article class="cert" tabindex="-1" aria-labelledby="certH">
         <header class="cert-band">
           <span class="cert-logo" dir="ltr"><span class="logo-mark">YJ</span><span>MOTORCYCLES</span></span>
-          <span class="cert-doc">${ad ? `إيصال طلب إعلان (${price} جنيه)` : "إيصال استلام إعلان"}</span>
+          <span class="cert-doc">${ad ? `إيصال طلب إعلان (${AD_PRICE} جنيه)` : "إيصال استلام إعلان"}</span>
         </header>
         <div class="cert-body">
           <div class="cert-seal ${live ? "" : "is-review"}" aria-hidden="true">
@@ -612,7 +611,7 @@
           </div>
           <p class="cert-kicker">${ad ? "مستني تأكيد التحويل" : live ? "اتسجّل واتأكد" : "اتسجّل — قيد المراجعة"}</p>
           <h2 id="certH">${ad ? "استلمنا طلب إعلانك" : "استلمنا بايكك"} يا ${E(first)}</h2>
-          <p class="cert-sub">${ad ? `هنتأكد إن الـ${price} جنيه وصلت، وبعدها بننشر البايك على الموقع برقمك${video ? "، وبفيديو على تيك توك وإنستجرام،" : ""} خلال 48 ساعة. لو ما اتنشرش خلال 48 ساعة من تأكيد التحويل، الـ${price} بترجعلك كاملة.` : live ? "الإعلان بيظهر على الموقع خلال دقايق، بنفس الكود ده." : "السعر بعيد شوية عن إعلانات نفس الموديل، فهيتراجع من فريق YJ قبل النشر. عادةً في نفس اليوم، وهنكلمك لو محتاجين نعدّل حاجة."}</p>
+          <p class="cert-sub">${ad ? `هنتأكد إن الـ${AD_PRICE} جنيه وصلت، وبعدها بننشر البايك برقمك وبفيديو على تيك توك وإنستجرام خلال 48 ساعة. لو ما اتنشرش خلال 48 ساعة من تأكيد التحويل، الـ${AD_PRICE} بترجعلك كاملة.` : live ? "الإعلان بيظهر على الموقع خلال دقايق، بنفس الكود ده." : "السعر بعيد شوية عن إعلانات نفس الموديل، فهيتراجع من فريق YJ قبل النشر. عادةً في نفس اليوم، وهنكلمك لو محتاجين نعدّل حاجة."}</p>
           <div class="cert-code">
             <small>كود البايك</small>
             <b dir="ltr">#${E(code)}</b>
@@ -629,18 +628,18 @@
           </dl>
           <div class="cert-fee">
             <span class="cf-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
-            ${ad ? `<div><b>إعلان ${video ? "على الموقع وبفيديو" : "على الموقع بس"}: ${price} جنيه، ومفيش عمولة</b><span>المشترين هيكلموك إنت على رقمك، والاتفاق بينك وبينهم. إحنا بنعلن عن البايك ومش بنضمن إنه يتباع.</span></div>`
+            ${ad ? `<div><b>إعلان: ${AD_PRICE} جنيه، ومفيش عمولة</b><span>المشترين هيكلموك إنت على رقمك، والاتفاق بينك وبينهم. إحنا بنعلن عن البايك ومش بنضمن إنه يتباع.</span></div>`
               : `<div><b>العمولة: 5,000 جنيه بس</b><span>بتتدفع <u>بعد ما البايك يتباع</u>. مفيش أي مبلغ مقدم، ولا رسوم نشر.</span></div>`}
           </div>
           <ol class="cert-steps">
             ${ad ? `<li><b>بنتأكد</b> إن التحويل وصل</li>
-            <li>${video ? "<b>بننزّل الفيديو</b> على تيك توك وإنستجرام YJ" : "<b>بننشر الإعلان</b> على الموقع خلال 48 ساعة"}</li>
+            <li><b>بننزّل الفيديو</b> على تيك توك وإنستجرام YJ</li>
             <li><b>البايك بيظهر برقمك</b> والمشترين بيكلموك</li>`
               : `<li><b>الإعلان</b> بيظهر بالكود #${E(code)}</li>
             <li><b>المشترين</b> بيكلمونا وإحنا بنفرزهم</li>
             <li><b>بنكلمك</b> نرتّب المعاينة</li>`}
           </ol>
-          ${ad && video ? `<p class="cert-tip">عندك فيديو للبايك؟ ابعتهولنا على واتساب بالكود #${E(code)} ونستخدمه في الفيديو.</p>` : ""}
+          ${ad ? `<p class="cert-tip">عندك فيديو للبايك؟ ابعتهولنا على واتساب بالكود #${E(code)} ونستخدمه في الفيديو.</p>` : ""}
           <div class="cert-actions">
             ${live ? `<a class="btn btn-primary" href="/b/${E(code)}">شوف إعلانك</a>` : ""}
             <a class="btn btn-wa" href="${E(wa)}" target="_blank" rel="noopener">
@@ -694,30 +693,27 @@
   })();
 
   // ---------- طريقة العرض: الاختيارين ----------
-  // العمولة متوقفة مؤقتًا (عندنا بايكات كتير شغالين عليها)، فالفورم مش بيفتح غير لما يختار إعلان من الاتنين
-  const toEl = (el) => setTimeout(() => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 76, behavior: "smooth" }), 30);
-  function setMode(plan, scroll) {
-    PLAN = Object.hasOwn(PLANS, plan) ? plan : "";
-    MODE = PLAN ? "ad" : "";
-    $$(".mode-card").forEach((c) => { const on = !!PLAN && c.dataset.plan === PLAN; c.classList.toggle("on", on); c.setAttribute("aria-checked", String(on)); });
+  const MODE_NAMES = { commission: "YJ يبيعلك البايك (عمولة 5,000 بعد البيع)", ad: `تعرضه بنفسك (${AD_PRICE} جنيه)` };
+  function setMode(m, scroll) {
+    // العمولة متوقفة مؤقتًا (عندنا بايكات كتير شغالين عليها) → أي اختيار بيروح للـ200
+    MODE = m === "ad" || m === "commission" ? "ad" : "";
+    $$(".mode-card").forEach((c) => { const on = c.dataset.mode === MODE; c.classList.toggle("on", on); c.setAttribute("aria-checked", String(on)); });
     $$("[data-mode]", document).forEach((el) => { if (el.classList.contains("mode-card")) return; el.hidden = !MODE || el.dataset.mode !== MODE; });
     $("#sellSec").hidden = !MODE;
     $("#modeSec").classList.toggle("picked", !!MODE);
-    $$("[data-adp]").forEach((el) => { el.textContent = adPrice(); });
-    $$("[data-only]").forEach((el) => { el.hidden = el.dataset.only !== PLAN; });
-    if (MODE) $("#modeName").textContent = PLANS[PLAN].name;
+    if (MODE) $("#modeName").textContent = MODE_NAMES[MODE];
     $("#confirmN").textContent = isAd() ? "7" : "6";
     buildCheck();
-    try { const u = new URL(location.href); if (MODE) { u.searchParams.set("mode", MODE); u.searchParams.set("plan", PLAN); } else { u.searchParams.delete("mode"); u.searchParams.delete("plan"); } history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) { /* مش مهم */ }
+    try { const u = new URL(location.href); if (MODE) u.searchParams.set("mode", MODE); else u.searchParams.delete("mode"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) { /* مش مهم */ }
     if (isAd()) checkPhone();
     $$(".fld", form).forEach((b) => { const k = b.dataset.k; if (k && touched.has(k)) showErr(k); });
     renderChecklist();
-    if (scroll) toEl($(MODE ? "#sellSec" : "#modeSec"));
+    if (scroll && MODE) setTimeout(() => { const t = $("#sellSec").getBoundingClientRect().top + window.scrollY - 76; window.scrollTo({ top: t, behavior: "smooth" }); }, 30);
   }
-  $$(".mode-card").forEach((c) => (c.onclick = () => (c.dataset.plan ? setMode(c.dataset.plan, true) : toEl($("#modeSec")))));
-  $("#modeChange").onclick = () => setMode("", true);
+  $$(".mode-card").forEach((c) => (c.onclick = () => setMode(c.dataset.mode, true)));
+  $("#modeChange").onclick = () => { setMode(""); $("#modeSec").scrollIntoView({ behavior: "smooth", block: "start" }); };
 
-  // الإعلان المدفوع للناس الجديدة بس: بنسأل السيرفر أول ما الرقم يكمل (قبل ما يتعب ويملا كل حاجة)
+  // الـ200 للناس الجديدة بس: بنسأل السيرفر أول ما الرقم يكمل (قبل ما يتعب ويملا كل حاجة)
   let lastChecked = "";
   async function checkPhone() {
     const ph = normPhone(txt("phone"));
@@ -782,7 +778,7 @@
     uploadProof();
   });
 
-  // من الحاسبة (calc.js): البيانات بتتنقل للفورم، وبيختار الإعلان لو لسه ما اختارش
+  // من الحاسبة (calc.js): نفتح الفورم على طول والبيانات منقولة
   window.YJSell = {
     open(d) {
       if (d) {
@@ -794,12 +790,12 @@
         });
         conditional(); saveDraft();
       }
-      setMode(PLAN, true);
+      setMode("ad", true);
     },
   };
 
   // ---------- بداية ----------
-  setMode(new URLSearchParams(location.search).get("plan") || "");
+  setMode(new URLSearchParams(location.search).get("mode") || "");
   loadDraft();
   conditional();
   $("#plateHint").hidden = !hidePlate();

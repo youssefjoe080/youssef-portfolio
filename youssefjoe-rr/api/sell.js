@@ -8,7 +8,7 @@
 const { notion, dataSourceId, uploadImage, getUpload, notifyOwner, plain, richText, P, SITE, KIND } = require("./_lib/notion");
 const L = require("./_lib/listing");
 const { getLive, invalidate } = require("./_lib/live");
-const { PLANS, planOf, NO_VIDEO } = require("./_lib/ad-price");
+const { planOf, currentPrice, NO_VIDEO } = require("./_lib/ad-price");
 const events = require("./_lib/events");
 
 let STATIC = [];
@@ -146,7 +146,7 @@ async function handleSubmit(req, res) {
 
   const isAd = b.mode === "ad";
   // العمولة متوقفة مؤقتًا: عندنا بايكات كتير شغالين عليها، فبنستقبل الإعلانات المدفوعة بس
-  if (!isAd) return send(res, 409, { ok: false, code: "commission_paused", error: `استلام البايكات بالعمولة متوقف مؤقتًا. اعرض بايكك بنفسك من ${PLANS.web.price} جنيه.` });
+  if (!isAd) return send(res, 409, { ok: false, code: "commission_paused", error: `استلام البايكات بالعمولة متوقف مؤقتًا. اعرض بايكك بنفسك بـ${currentPrice()} جنيه.` });
   const chk = L.validate(b);
   let ad = null;
   if (isAd) {
