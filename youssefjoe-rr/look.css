@@ -188,13 +188,13 @@ body[data-page="home"]:has(.chp) .nav { position: relative; background: #000; }
 .chp-duel figcaption { position: absolute; inset: auto 0 0; padding: 34px 12px 10px; background: linear-gradient(#0000, #000d); font-weight: 700; font-size: 1.05rem; line-height: 1.35; }
 .chp-duel > b { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #fff; color: #000; font-size: 1.15rem; font-weight: 900; transform: translate(-50%, -50%); }
 @media (max-width: 639px) {
-  .chp:not(.is-live) { height: calc(var(--foot) + 106px + 46vw); }
+  .chp:not(.is-live) { height: calc(var(--foot) + 110px + 46vw); }
   .chp-say { padding: 12px 16px 0; }
   .chp h2 { font-size: clamp(3rem, 15.6vw, 4.6rem); line-height: 1.3; margin-top: -2px; }
   .chp-foot { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: var(--foot); padding: 0 16px; }
   .chp-go { flex: none; } .chp-when b { font-size: 1rem; }
   .chp-art { --b: 50vw; left: 0; width: 100%; }
-  .chp-b1 { left: 5vw; bottom: 15px; --b: 47vw; } .chp-b2 { left: 44vw; }
+  .chp-art { --p1: 88%; --p2: -80%; } .chp-b1 { left: 5vw; bottom: 11px; --b: 44vw; } .chp-b2 { left: 44vw; }
   .chp.is-live { padding-bottom: var(--foot); } .chp.is-live .chp-say { padding-bottom: 20px; } .chp.is-live .chp-kerb { display: none; }
   .chp-duel figure { height: 46vw; }
 }
@@ -206,7 +206,7 @@ body[data-page="home"]:has(.chp) .nav { position: relative; background: #000; }
   .chp-foot { display: flex; align-items: center; gap: 20px; background: none; text-shadow: 0 1px 8px #0009; } .chp-when b { font-size: 1.1rem; } .chp-when span { color: #fff; }
   .chp-go { text-shadow: none; }
   .chp-art { --b: clamp(290px, 31vw, 450px); left: max(0px, calc((100vw - 1500px) / 2)); width: 62vw; max-width: 900px; bottom: 18px; }
-  .chp-b1 { left: 7%; bottom: 20px; --b: clamp(270px, 28.5vw, 415px); } .chp-b2 { left: 38%; }
+  .chp-art { --p1: 70%; --p2: -64%; } .chp-b1 { left: 7%; bottom: 20px; --b: clamp(270px, 28.5vw, 415px); } .chp-b2 { left: 38%; }
   .chp-near { height: 260px; background-size: 1100px 260px; }
   .chp.is-live { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); column-gap: 32px; }
   .chp.is-live .chp-say { align-self: end; } .chp.is-live h2 { font-size: clamp(3.4rem, 6vw, 5.6rem); } .chp.is-live .chp-foot { align-self: start; }
@@ -224,8 +224,8 @@ body[data-page="home"]:has(.chp) .nav { position: relative; background: #000; }
   .chp.is-off *, .chp.is-off *::before { animation-play-state: paused !important; } /* البوستر مش باين */
   @keyframes chp-in { from { transform: translateX(110%); } } @keyframes chp-far { to { transform: translateX(900px); } } @keyframes chp-near { to { transform: translateX(1100px); } }
   @keyframes chp-road { to { transform: translateX(260px); } } @keyframes chp-kerb { to { transform: translateX(64px); } } @keyframes chp-wheel { to { transform: rotate(1turn); } }
-  @keyframes chp-p1 { 0%, 100% { transform: translateX(0); } 18% { transform: translateX(-7%); } 46% { transform: translateX(50%); } 64% { transform: translateX(57%); } }
-  @keyframes chp-p2 { 0%, 100% { transform: translateX(0); } 18% { transform: translateX(3%); } 46% { transform: translateX(-62%); } 64% { transform: translateX(-70%); } } @keyframes chp-bob { from { transform: translateY(0); } to { transform: translateY(-1.5px) rotate(-.35deg); } }
+  @keyframes chp-p1 { 0%, 100% { transform: translateX(0); } 22% { transform: translateX(-5%); } 44%, 76% { transform: translateX(var(--p1)); } }
+  @keyframes chp-p2 { 0%, 100% { transform: translateX(0); } 22% { transform: translateX(3%); } 44%, 76% { transform: translateX(var(--p2)); } } @keyframes chp-bob { from { transform: translateY(0); } to { transform: translateY(-1.5px) rotate(-.35deg); } }
 }
 .hm-sec { margin-top: 36px; }
 .hm-sec:first-child { margin-top: 22px; }
@@ -835,17 +835,22 @@ button.ch-pic { display: block; width: 100%; padding: 0; border: 0; color: inher
 .ch-dlg .cd-name { margin-top: 14px; padding: 0; } .cd-big { margin-top: 48px; }
 .no-pic { display: grid; place-items: center; width: 100%; height: 100%; min-height: 44px; background: var(--s2); color: #8a6a1f; } .no-pic svg { width: 40%; max-width: 64px; }
 /* «بطل YJ»: دهبي، ومكانه فوق خالص */
-.champs { display: grid; min-height: 72px; background: #f7c65b; color: #1a1203; }
+.champs { display: grid; min-height: 92px; color: #fff; background: radial-gradient(74% 68% at 100% 32%, #6b4a0d99, #0000), linear-gradient(#000, #22060a); }
 .champs[hidden] { display: none; }
-.champs.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } .champs.two a + a { border-inline-start: 1px solid rgba(26, 18, 3, .25); }
-.champs a { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px max(14px, calc((100vw - 1240px) / 2)); color: inherit; }
-.champs.two a { padding-inline: 12px; } .champs.two a:first-child { padding-inline-start: max(12px, calc((100vw - 1240px) / 2)); }
-.champs img, .champs .no-pic { flex: none; width: 56px; height: 56px; min-height: 0; border-radius: 12px; object-fit: cover; object-position: 50% 65%; }
-.champs span { min-width: 0; } .champs small { display: flex; align-items: center; gap: 5px; font-size: .84rem; font-weight: 600; line-height: 1.6; } .champs small svg { flex: none; width: 15px; height: 15px; }
-.champs i { font-style: normal; }
-@media (max-width: 639px) { .champs.two i, .champs.two small svg { display: none; } .champs.two a { gap: 8px; } .champs.two img, .champs.two .no-pic { width: 48px; height: 48px; } .champs.two b { font-size: .94rem; } }
-.champs b { display: block; font-size: 1rem; font-weight: 800; line-height: 1.4; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ch .champs { margin-bottom: 18px; border-radius: 16px; overflow: hidden; } .ch .champs a { padding-inline: 12px; }
+.champs.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.champs a { position: relative; isolation: isolate; display: flex; align-items: center; gap: 16px; min-width: 0; padding: 12px max(16px, calc((100vw - 1240px) / 2)); color: inherit; }
+.champs a::after { content: ""; position: absolute; z-index: -1; inset: 0 auto 0 0; width: min(38%, 300px); background: conic-gradient(#f7c65b 25%, #0000 0 50%, #f7c65b 0 75%, #0000 0) 0 0 / 24px 24px; opacity: .62; -webkit-mask: radial-gradient(100% 72% at 0 36%, #000, #0000); mask: radial-gradient(100% 72% at 0 36%, #000, #0000); } /* علم النهاية بالدهبي */
+.cm-pic { position: relative; flex: none; width: 68px; height: 68px; border-radius: 15px; box-shadow: 0 0 0 2px #140b04, 0 0 0 4px #f7c65b; }
+.champs img, .champs .no-pic { width: 100%; height: 100%; min-height: 0; border-radius: 15px; object-fit: cover; object-position: 50% 65%; } .champs img { transform: scale(1.25); clip-path: inset(10% round 12px); } /* تقريب على البايك */
+.cm-pic em { position: absolute; bottom: -7px; left: -9px; display: grid; place-items: center; width: 27px; height: 25px; border-radius: 7px; background: #f7c65b; color: #1a1203; box-shadow: 0 0 0 3px #140b04; font: 900 1rem/1 "Alexandria", sans-serif; transform: skewX(-9deg); } /* رقم 1 زي نمرة السباق */
+.cm-txt { min-width: 0; }
+.champs small { display: block; color: #f7c65b; font-size: .98rem; font-weight: 700; line-height: 1.5; white-space: nowrap; } .champs i { font-style: normal; }
+.champs b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 1.18rem; font-weight: 800; line-height: 1.35; text-align: right; overflow-wrap: anywhere; }
+.champs.two a { gap: 14px; padding-inline: 16px 8px; } .champs.two a:first-child { padding-inline-start: max(16px, calc((100vw - 1240px) / 2)); } .champs.two a:first-child::after { display: none; }
+@media (max-width: 639px) { .champs.two .cm-pic { width: 54px; height: 54px; } .champs.two small { font-size: .86rem; } .champs.two b { font-size: .96rem; line-height: 1.3; } .champs.two a { gap: 13px; padding-inline: 14px 4px; } .ch .champs.two .cm-pic { width: 50px; height: 50px; } .ch .champs.two small { font-size: .8rem; } .champs.two a::after { display: none; } }
+@media (max-width: 419px) { .champs.two .cm-pic, .ch .champs.two .cm-pic { width: 46px; height: 46px; } .champs.two a { gap: 12px; } .champs.two small { font-size: .78rem; } .champs.two b { font-size: .88rem; } .ch .champs.two i { display: none; } .ch .champs.two a { padding-inline: 12px 2px; } }
+@media (max-width: 374px) { .champs b { font-size: 1.05rem; } .champs.two i { display: none; } .champs.two b { font-size: .8rem; } }
+.ch .champs { margin-bottom: 18px; border-radius: 18px; overflow: hidden; background: radial-gradient(90% 190% at 100% 40%, #6b4a0d8c, #0000 62%), #17100a; } .ch .champs a::after { width: 32%; -webkit-mask: linear-gradient(to right, #000, #0000); mask: linear-gradient(to right, #000, #0000); } .ch .champs a { padding-inline-start: 16px; }
 .champ-badge { display: inline-flex; align-items: center; gap: 6px; width: fit-content; min-height: 34px; margin-block: 8px 2px; padding: 0 12px; border-radius: 9px; background: #f7c65b; color: #1a1203; font-size: .95rem; font-weight: 800; } .champ-badge svg { width: 18px; height: 18px; }
 /* /champions */
 .cl-wrap { margin-top: 20px; } .cl-wrap h2 { margin: 28px 0 12px; font-size: 1.2rem; font-weight: 700; } .cl-wrap .ch-box h2 { margin: 0; }
