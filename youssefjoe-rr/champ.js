@@ -1,5 +1,5 @@
 // ====== «بطل YJ» ======
-// 1) الشريط الدهبي فوق في الرئيسية وصفحة التحدي: أبطال آخر يومين (القايمة بتيجي جاهزة من ch-state).
+// 1) شريط البطل فوق في الرئيسية وصفحة التحدي: أبطال آخر يومين (القايمة بتيجي جاهزة من ch-state).
 // 2) الشارة على صفحة البايك (/b/<كود>) وفي شباك البايك جوه الموقع.
 // 3) صفحة /champions: كل اللي كسبوا بالتاريخ.
 (function () {
@@ -20,7 +20,7 @@
     if (!el) return;
     el.hidden = !list.length;
     var h = list.slice(0, 2).map(function (e) {
-      return '<a href="' + href(e) + '">' + img(e) + '<span><small>' + CUP + '<span>بطل <bdi translate="no">YJ</bdi><i> ' + cairo(e.since, { weekday: "long" }) + '</i></span></small><b dir="ltr">' + esc(list.length > 1 ? short(e) : full(e)) + "</b></span></a>";
+      return '<a href="' + href(e) + '"><span class="cm-pic">' + img(e) + '<em aria-hidden="true">1</em></span><span class="cm-txt"><small>بطل <bdi translate="no">YJ</bdi><i> ' + cairo(e.since, { weekday: "long" }) + '</i></small><b dir="ltr">' + esc(list.length > 1 ? short(e) : full(e)) + "</b></span></a>";
     }).join("");
     if (el.chHtml !== h) { el.innerHTML = el.chHtml = h; el.className = "champs" + (list.length > 1 ? " two" : ""); }
   }
