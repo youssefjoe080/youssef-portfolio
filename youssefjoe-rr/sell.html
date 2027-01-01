@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>بيع بايكك | YJ</title>
-  <meta name="description" content="اعرض بايكك على YJ بنفسك: صفحة للبايك برقمك بـ100 جنيه، أو بفيديو على تيك توك وإنستجرام بـ200، والمشتري يكلمك إنت على طول." />
+  <meta name="description" content="اعرض بايكك على YJ بنفسك: صفحة للبايك برقمك وفيديو على تيك توك وإنستجرام، والمشتري يكلمك إنت على طول." />
   <link rel="canonical" href="https://www.yj-motor.space/sell" />
   <meta property="og:title" content="YJ — هنساعدك تركب الأنسب مش الأحسن" />
   <meta property="og:description" content="ابحث عن بايكك بالنوع، الموديل أو الميزانية — وإحنا نساعدك تختار الأنسب ليك." />
@@ -69,7 +69,7 @@
         <button type="button" data-tab="post" aria-pressed="false">اعرضه للبيع</button>
       </div>
       <h1 class="only-post">اعرض بايكك على YJ</h1>
-      <p class="only-post">اختار إعلانك: على الموقع بس، أو على الموقع وبفيديو على تيك توك وإنستجرام.</p>
+      <p class="only-post">بـ<span data-adp>100</span> جنيه بايكك يتعرض على الموقع وتيك توك وإنستجرام، والمشتري يكلمك إنت على طول.</p>
     </div>
   </section>
 
@@ -93,46 +93,33 @@
         </form>
       </div>
       <div id="calcOut" aria-live="polite"></div>
-      <button type="button" class="strip" data-post><span class="st-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="st-txt"><b>عايز تعرضه على طول؟</b><small>إعلانك من 100 جنيه، مرة واحدة لحد ما يتباع</small></span><span class="st-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span></button>
+      <button type="button" class="strip" data-post><span class="st-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="st-txt"><b>عايز تعرضه على طول؟</b><small>إعلانك بـ<span data-adp>100</span> جنيه مرة واحدة، لحد ما يتباع</small></span><span class="st-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span></button>
     </div>
   </section>
 
-  <!-- الإعلان نوعين: 100 على الموقع بس / 200 على الموقع وبفيديو (الأسعار في sell.js و api/_lib/ad-price.js). والعمولة متوقفة مؤقتًا -->
+  <!-- الاختيارين: YJ يبيعلك (عمولة) / تعرضه بنفسك (200 جنيه) -->
   <section class="section mode-sec" id="modeSec" aria-label="اختار طريقة العرض">
     <div class="container">
       <div class="mode-grid" role="radiogroup" aria-label="طريقة العرض">
-        <button type="button" class="mode-card ad" data-mode="ad" data-plan="web" role="radio" aria-checked="false">
+        <button type="button" class="mode-card ad" data-mode="ad" role="radio" aria-checked="false">
           <span class="mc-top"><span class="mc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="16" r="3"/><circle cx="19" cy="16" r="3"/><path d="M7.5 14h5l4-4H6m1.5 4l4-4"/><path d="M13 6h2l1.5 3l2 4"/></svg></span>
-            <span class="mc-h"><b>على الموقع بس</b><small>من غير فيديو</small></span></span>
-          <span class="mc-price"><b>100</b><span><span class="mc-unit">جنيه</span><small>مرة واحدة، قبل النشر</small></span></span>
+            <span class="mc-h"><b>عايز تعرضه بنفسك</b><small>إحنا بنعلن، وإنت اللي بتبيع</small></span></span>
+          <span class="mc-offer" data-offer>عرض لحد 1 يناير 2027</span>
+          <span class="mc-price"><b data-adp>100</b><span><span class="mc-unit">جنيه <s class="mc-was" data-offer aria-label="بدل 200">200</s></span><small>مرة واحدة، قبل النشر</small></span></span>
+          <span class="mc-proof-inline"><b data-count>—</b> بايك معروض على الموقع دلوقتي، والعدد بيزيد كل يوم</span>
           <span class="mc-list">
-            <span class="ok">صفحة لبايكك برقمك لحد ما يتباع</span>
-            <span class="no">فيديو على تيك توك وإنستجرام</span>
-          </span>
-          <span class="mc-go"><span>اعرض بايكك بـ100</span></span>
-        </button>
-        <button type="button" class="mode-card ad" data-mode="ad" data-plan="video" role="radio" aria-checked="false">
-          <span class="mc-top"><span class="mc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="4"/><path d="M10 9l5 3-5 3z"/></svg></span>
-            <span class="mc-h"><b>على الموقع وبفيديو</b><small>تيك توك وإنستجرام YJ</small></span></span>
-          <span class="mc-price"><b>200</b><span><span class="mc-unit">جنيه</span><small>مرة واحدة، قبل النشر</small></span></span>
-          <span class="mc-list">
-            <span class="ok">صفحة لبايكك برقمك لحد ما يتباع</span>
+            <span class="ok">صفحة لبايكك على الموقع برقمك، بتفضل معروضة لحد ما يتباع</span>
             <span class="ok">فيديو للبايك على تيك توك وإنستجرام YJ</span>
-          </span>
-          <span class="mc-go"><span>اعرض بايكك بـ200</span></span>
-        </button>
-        <div class="mc-both">
-          <p class="sc-h">في الإعلانين</p>
-          <div class="mc-list">
             <span class="ok">المشتري بيكلمك إنت على طول، ومفيش عمولة</span>
-            <span class="ok">بننشر خلال 48 ساعة، ولو ما نشرناش فلوسك بترجع كاملة</span>
+            <span class="ok">بننشر خلال 48 ساعة، ولو ما نشرناش الـ<span data-adp>100</span> بترجع كاملة</span>
             <span class="ok">إنت اللي بتحدد السعر وتتفق مع المشتري</span>
-          </div>
-          <p class="mc-proof-inline"><b data-count>—</b> بايك معروض على الموقع دلوقتي، والعدد بيزيد كل يوم</p>
-        </div>
+          </span>
+          <span class="mc-fit">مناسب لو عايز تتفق مع المشتري بنفسك</span>
+          <span class="mc-go"><span>اعرض بايكك بـ<span data-adp>100</span></span></span>
+        </button>
         <ol class="steps3" aria-label="الخطوات">
           <li><b>1</b>املا بيانات البايك والصور</li>
-          <li><b>2</b><span>حوّل سعر الإعلان على إنستاباي</span></li>
+          <li><b>2</b><span>حوّل <span data-adp>100</span> على إنستاباي</span></li>
           <li><b>3</b>ننشره خلال 48 ساعة</li>
         </ol>
         <div class="showcase" id="showcase" hidden>
@@ -141,8 +128,8 @@
         </div>
         <button type="button" class="mode-card paused" data-mode="commission" role="radio" aria-checked="false" aria-disabled="true">
           <span class="mc-pt">خدمة البيع الكامل — متوقفة مؤقتًا</span>
-          <span class="mc-fit mc-stop">عندنا موتوسيكلات كتير شغالين عليها دلوقتي، فوقفنا استلام بايكات جديدة بالعمولة مؤقتًا. اعرض بايكك بنفسك من 100 جنيه.</span>
-          <span class="mc-go"><span>اختار إعلان من اللي فوق</span></span>
+          <span class="mc-fit mc-stop">عندنا موتوسيكلات كتير شغالين عليها دلوقتي، فوقفنا استلام بايكات جديدة بالعمولة مؤقتًا. اعرض بايكك بنفسك بـ<span data-adp>100</span> جنيه.</span>
+          <span class="mc-go"><span>اعرضه بنفسك بـ<span data-adp>100</span> بدلها</span></span>
         </button>
       </div>
       <div class="mode-proof" aria-label="YJ بالأرقام">
@@ -150,7 +137,7 @@
         <a href="https://www.tiktok.com/@yj_motor" target="_blank" rel="noopener">فيديوهات البايكات على تيك توك <b dir="ltr">@yj_motor</b></a>
         <a href="https://www.instagram.com/yj_motorcycle/" target="_blank" rel="noopener">تابعنا على إنستجرام <b dir="ltr">@yj_motorcycle</b></a>
       </div>
-      <p class="mode-fine">الإعلان المدفوع للي أول مرة يعرض معانا. لو عندك بايك معروض عندنا بالعمولة، كلّمنا على واتساب.</p>
+      <p class="mode-fine">إعلان الـ<span data-adp>100</span> جنيه للي أول مرة يعرض معانا. لو عندك بايك معروض عندنا بالعمولة، كلّمنا على واتساب.</p>
     </div>
   </section>
 
@@ -167,8 +154,6 @@
         <ol class="sl-list" id="slList"></ol>
         <ul class="sl-trust" data-mode="ad" hidden>
           <li><b><span data-adp>100</span> جنيه مرة واحدة</b>، مش اشتراك. بايكك بيفضل معروض لحد ما يتباع، ومفيش عمولة على البيع.</li>
-          <li data-only="web"><b>على الموقع بس</b>، من غير فيديو على تيك توك وإنستجرام.</li>
-          <li data-only="video"><b>بفيديو للبايك</b> على تيك توك وإنستجرام YJ.</li>
           <li><b>رقمك بيظهر</b> على صفحة البايك، والمشتري بيكلمك إنت.</li>
           <li><b>بننشر خلال 48 ساعة</b> من تأكيد التحويل، ولو ما نشرناش الـ<span data-adp>100</span> بترجع كاملة.</li>
           <li><b>مش بنضمن البيع</b>: إحنا بنعلن عن البايك، والاتفاق بينك وبين المشتري.</li>
@@ -357,7 +342,7 @@
             <div class="pay-box">
               <p>حوّل <b><span data-adp>100</span> جنيه</b> إنستاباي على الرقم ده:</p>
               <div class="pay-num"><b dir="ltr" id="payNum">01065173490</b><button type="button" class="btn btn-ghost" id="payCopy">نسخ الرقم</button></div>
-              <p class="fh">مفيش نشر قبل ما نتأكد إن التحويل وصل. بعد التأكيد بننشر البايك <span data-only="web">على الموقع</span><span data-only="video">على الموقع وبفيديو</span> خلال 48 ساعة، ولو ما نشرناش، الـ<span data-adp>100</span> بترجعلك كاملة.</p>
+              <p class="fh">مفيش نشر قبل ما نتأكد إن التحويل وصل. بعد التأكيد بننشر البايك بالفيديو خلال 48 ساعة، ولو ما نشرناش، الـ<span data-adp>100</span> بترجعلك كاملة.</p>
             </div>
             <div class="fld" data-k="txn">
               <label for="f-txn">رقم العملية من إنستاباي</label>
@@ -390,7 +375,7 @@
               <p class="fe" id="e-show_phone"></p>
             </div>
             <div class="fld" data-k="agree">
-              <label class="consent agree"><input type="checkbox" name="agree" value="1" aria-describedby="e-agree" /><span data-mode="ad" hidden>فاهم إن YJ بيعلن عن البايك بس و<b>مش بيضمن إنه يتباع</b>، <span data-only="web">وإن الإعلان ده على الموقع بس من غير فيديو، </span>وإن الـ<span data-adp>100</span> جنيه مش بترجع بعد النشر، إلا لو ما اتنشرش خلال 48 ساعة من تأكيد التحويل. (<a href="/terms#ad200" target="_blank" rel="noopener">الشروط</a>)</span></label>
+              <label class="consent agree"><input type="checkbox" name="agree" value="1" aria-describedby="e-agree" /><span data-mode="ad" hidden>فاهم إن YJ بيعلن عن البايك بس و<b>مش بيضمن إنه يتباع</b>، وإن الـ<span data-adp>100</span> جنيه مش بترجع بعد النشر، إلا لو ما اتنشرش خلال 48 ساعة من تأكيد التحويل. (<a href="/terms#ad200" target="_blank" rel="noopener">الشروط</a>)</span></label>
               <p class="fe" id="e-agree"></p>
             </div>
             <label class="consent"><input type="checkbox" name="marketing_consent" value="1" /><span>موافق أستلم عروض من YJ على واتساب (اختياري)</span></label>
@@ -399,7 +384,7 @@
               <span data-mode="commission">سجّل البايك وانشره</span><span data-mode="ad" hidden>ابعت الإعلان</span>
             </button>
             <p class="s-note" data-mode="commission">البيانات بتتراجع أوتوماتيك قبل النشر. لو السعر بعيد عن السوق، الإعلان بيتراجع من فريق YJ الأول.</p>
-            <p class="s-note" data-mode="ad" hidden>هنتأكد من التحويل الأول، وبعدها بننشر البايك على الموقع برقمك<span data-only="video">، وبفيديو على تيك توك وإنستجرام</span>.</p>
+            <p class="s-note" data-mode="ad" hidden>هنتأكد من التحويل الأول، وبعدها بننشر البايك برقمك وبفيديو على تيك توك وإنستجرام.</p>
           </fieldset>
         </form>
         <div id="sellDone" hidden></div>

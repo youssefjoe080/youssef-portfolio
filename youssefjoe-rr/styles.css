@@ -2281,6 +2281,7 @@ body[data-page="bikes"] .page-head { padding: 30px 0 8px; }
 .mode-card.paused .mc-stop { font-size: .9375rem !important; font-weight: 500; color: var(--muted) !important; line-height: 1.8; }
 .mode-card.paused .mc-go { padding: 9px 12px; font-size: .95rem; }
 .mode-card.paused { align-self: start; }
+@media (min-width: 761px) { .mode-grid:has(.mode-card.paused) { grid-template-columns: 1.7fr 1fr; } }
 
 /* P6: إشارة الثقة جنب السعر */
 .mc-proof-inline { display: flex; align-items: center; gap: 6px; font-size: .875rem; color: var(--muted); font-weight: 600; }
@@ -2295,18 +2296,27 @@ body[data-page="bikes"] .page-head { padding: 30px 0 8px; }
 .sc-item { flex: none; width: 150px; scroll-snap-align: start; display: grid; gap: 6px; color: var(--muted); font-size: .85rem; font-weight: var(--w7); text-decoration: none; }
 .sc-item img { width: 150px; height: 150px; object-fit: cover; border-radius: 16px; border: 1px solid rgba(255,255,255,.12); background: #15151a; display: block; }
 .sc-item:hover span { color: var(--text); }
-@media (min-width: 761px) { .mode-grid .showcase, .mode-grid .steps3, .mode-grid .mc-both, .mode-grid .mode-card.paused { grid-column: 1 / -1; } }
+@media (min-width: 761px) { .mode-grid .showcase { grid-column: 1 / -1; grid-row: 2; } }
 .mode-sec.picked .showcase { display: none; }
 
-@media (max-width: 420px) { .page-head { padding-top: 26px; } }
+/* P2: الزرار فوق على الموبايلات الصغيرة */
+@media (max-width: 420px) {
+  .mode-card.ad .mc-go { order: 1; margin-top: 2px; }
+  .mode-card.ad .mc-list { order: 2; }
+  .mode-card.ad .mc-fit { order: 3; }
+  .page-head { padding-top: 26px; }
+}
 
-/* 3 خطوات تحت كروت الإعلان (بتقلل القلق قبل ما يدفع) */
+/* 3 خطوات تحت كارت الـ200 (بتقلل القلق قبل ما يدفع) */
 .steps3 { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-width: 0; }
 .steps3 li { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 12px 8px; border-radius: 14px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.1); font-size: .85rem; font-weight: var(--w7); color: #dcdce4; line-height: 1.5; }
 .steps3 b { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: rgba(240,180,41,.14); color: var(--gold); font-weight: var(--w9); font-size: .85rem; }
-.mode-sec.picked .steps3, .mode-sec.picked .mc-both { display: none; }
-/* اللي موجود في الإعلانين (100 و200) مكتوب مرة واحدة تحتهم */
-.mc-both { display: grid; gap: 8px; min-width: 0; padding: 4px 4px 0; }
-.mc-both p { margin: 0; }
+@media (min-width: 761px) { .mode-grid .steps3 { grid-column: 1 / -1; grid-row: 2; } .mode-grid .showcase { grid-row: 3; } }
+.mode-sec.picked .steps3 { display: none; }
 
+/* عرض الـ100 بدل 200 (لحد 1 يناير) */
+.mc-offer { align-self: flex-start; padding: 5px 14px; border-radius: 999px; background: rgba(229,33,49,.16); border: 1px solid rgba(248,113,113,.45); color: #fecaca; font-size: .9rem; font-weight: var(--w8); }
+.mc-offer[hidden], .mc-was[hidden] { display: none; }
 .mc-price .mc-unit { display: flex; align-items: baseline; gap: 8px; }
+.mc-was { font-size: 1.15rem; font-weight: var(--w8); color: var(--muted); text-decoration-thickness: 2px; text-decoration-color: #f87171; }
+.mc-list [data-adp] { padding: 0; }

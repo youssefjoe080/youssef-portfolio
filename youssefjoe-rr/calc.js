@@ -3,7 +3,7 @@
 // موديل إعلاناته أقل من 3؟ مش بنخمّن رقم، بنقول «منعرفش». بيتحمّل بعد app.js (بيستخدم bikes و norm و esc و waLink و BRAND_AR).
 (function () {
   const VALUES_URL = "/data/bike-values.json";
-  const AD_FROM = 100; // أرخص إعلان (زي sell.js و api/_lib/ad-price.js)
+  const AD_PRICE = Date.now() < Date.parse("2027-01-02T00:00:00+02:00") ? 100 : 200; // زي sell.js و api/_lib/ad-price.js
   const digits = (v) => String(v || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^\d]/g, "");
   let DATA = null, wait = null;
   const load = () => wait || (wait = fetch(VALUES_URL).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => (DATA = j && j.models ? j : { models: {} })).catch(() => { wait = null; return null; }));
@@ -162,7 +162,7 @@
       <div><b>${r.miss === "year" ? `بصراحة، منعرفش سعر موديل ${esc(c.year)}` : "بصراحة، منعرفش سعره لسه"}</b>
       <p>${r.miss === "year" ? `${yearsText(r, Number(c.year))} غير كده إعلاناته قليلة، ومش هنقولك رقم من دماغنا.` : `إعلانات ${bdi(c.model)} اللي شفناها مش كفاية، ومش هنقولك رقم من دماغنا.`}</p></div></div>
     <p class="cm-tip">إنت أدرى ببايكك: اعرضه بالسعر اللي يناسبك، أو ابعتلنا ونشوفه معاك.</p>
-    <div class="cm-act"><button type="button" class="btn btn-primary" data-go>اعرضه من ${AD_FROM} جنيه</button><a class="btn btn-ghost" target="_blank" rel="noopener" href="${esc(ask(c))}">اسألني على واتساب</a></div>`;
+    <div class="cm-act"><button type="button" class="btn btn-primary" data-go>اعرضه بـ${AD_PRICE} جنيه</button><a class="btn btn-ghost" target="_blank" rel="noopener" href="${esc(ask(c))}">اسألني على واتساب</a></div>`;
   const wireGo = (el) => { const g = el.querySelector("[data-go]"); if (g) g.onclick = toForm; };
 
   function showMiss(r, c) { missBox.innerHTML = missHTML(r, c); missBox.hidden = false; wireGo(missBox); out.innerHTML = ""; }
@@ -194,7 +194,7 @@
       <div class="cr-ends"><span>المعتاد من ${fmt(r.min)}</span><span>لـ ${fmt(r.max)}</span></div>
       <p class="cr-why">${why}</p>
       ${r.d.n < 5 ? `<p class="cr-few">إعلانات السنة دي قليلة (${r.d.n} بس)، فخد الرقم ده على إنه تقريبي.</p>` : ""}
-      <button type="button" class="btn btn-primary" data-go>اعرضه للبيع من ${AD_FROM} جنيه</button>
+      <button type="button" class="btn btn-primary" data-go>اعرضه للبيع بـ${AD_PRICE} جنيه</button>
       <p class="cr-src">مبني على ${r.d.n} ${r.d.n > 10 ? "إعلان" : "إعلانات"} بيع في مصر لنفس الموديل وسنين قريبة (${when()}). دي أسعار معروضة، مش أسعار اتباع بيها، ومش عرض سعر من YJ.</p>
     </div>`;
     wireGo(out);
