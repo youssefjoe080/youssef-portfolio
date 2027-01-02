@@ -58,8 +58,16 @@ input::placeholder { overflow-x: clip !important; overflow-y: visible !important
 .nav-links { gap: 28px; }
 .nav-links a { font-weight: 500; font-size: .95rem; padding: 8px 0; border-bottom: 2px solid transparent; }
 .nav-links a.active { color: var(--text); border-bottom-color: var(--accent); }
+/* قايمة اللابتوب زي شريط الموبايل: «بيع» بالأحمر في النص، و«التحدي» بالكاس */
+.nav-links { align-items: center; }
+.nav-links a { display: inline-flex; align-items: center; gap: 7px; }
+.nav-links svg { flex: none; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.nav-links .nl-sell a { min-height: 40px; padding: 0 14px 0 16px; border: 0; border-radius: 11px; background: var(--accent); color: #fff; font-weight: 700; }
+.nav-links .nl-sell a:hover { background: #c91828; } .nav-links .nl-sell svg { stroke-width: 2.6; }
+.nav-links a.active::after { content: none; }
 .nav .btn { min-height: 44px; padding: 0 16px; }
-@media (min-width: 901px) and (max-width: 1100px) { .nav-links { gap: 16px; } .nav-links a { font-size: .9rem; } }
+@media (min-width: 901px) and (max-width: 1160px) { .nav-links { gap: 15px; } .nav-links a { font-size: .9rem; } .nav-links .nl-sell a { padding-inline: 12px 11px; } }
+@media (min-width: 901px) and (max-width: 1000px) { .nav-links { gap: 12px; } .nav-links a { font-size: .875rem; } }
 @media (max-width: 900px) {
   .nav-inner { height: 58px; }
   .nav .btn-wa { width: 44px; padding: 0; background: var(--card); color: var(--text); border-color: var(--line); }
