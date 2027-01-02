@@ -18,20 +18,20 @@
   const regionOf = (loc) => Object.keys(REGIONS).find((k) => REGIONS[k].words.some((w) => String(loc).includes(w))) || null;
 
   const STEPS = [
-    { key: "budget", type: "range", q: "ميزانيتك قد إيه؟", sub: "اسحب وحدد أقصى مبلغ تقدر تدفعه — الأسعار قابلة للتفاوض",
+    { key: "budget", bg: "money", type: "range", q: "ميزانيتك قد إيه؟", sub: "اسحب وحدد أقصى مبلغ تقدر تدفعه — الأسعار قابلة للتفاوض",
       min: 50, max: 800, step: 5, def: 250, quick: [150, 200, 250, 300, 400, 600] },
-    { key: "exp", q: "خبرتك في السواقة؟", sub: "بصراحة — دي أهم إجابة علشان أمانك", opts: [
+    { key: "exp", bg: "exp", q: "خبرتك في السواقة؟", sub: "بصراحة — دي أهم إجابة علشان أمانك", opts: [
       { v: "new", t: "أول بايك ليا", d: "لسه هبدأ أو سايق قليل" }, { v: "mid", t: "سايق قبل كده", d: "سنة أو اتنين على بايك" },
       { v: "pro", t: "سواق متمرس", d: "سقت 600 أو أكبر كتير" } ] },
-    { key: "use", q: "هتستخدمه في إيه؟", sub: "اختار كل اللي ينطبق عليك", multi: true, required: true, opts: [
+    { key: "use", bg: "use", q: "هتستخدمه في إيه؟", sub: "اختار كل اللي ينطبق عليك", multi: true, required: true, opts: [
       { v: "city", t: "مشاوير يومية", d: "شغل وجامعة وزحمة" }, { v: "fun", t: "خروجات وتقفيل", d: "آخر الأسبوع مع الصحاب" },
       { v: "travel", t: "سفر ومسافات طويلة", d: "طرق سريعة وراحة" }, { v: "track", t: "سرعة وتراك", d: "أداء عالي" } ] },
-    { key: "cat", q: "شكل البايك اللي بتحبه؟", opts: [
+    { key: "cat", bg: "shape", q: "شكل البايك اللي بتحبه؟", opts: [
       { v: "naked", t: "نيكد", d: "قاعدة مريحة — زي الهورنت" }, { v: "sport", t: "سبورت", d: "فيرنج وشكل سباق — زي 600RR" },
       { v: "scooter", t: "سكوتر", d: "أوتوماتيك ومريح" }, { v: "any", t: "مش فارق معايا", d: "رشحلي انت" } ] },
-    { key: "region", q: "انت منين؟", sub: "علشان أقرّبلك مكان المعاينة", opts: [
+    { key: "region", bg: "egypt", q: "انت منين؟", sub: "علشان أقرّبلك مكان المعاينة", opts: [
       ...Object.entries(REGIONS).map(([v, r]) => ({ v, t: r.label, d: r.hint })), { v: "any", t: "مش فارق", d: "أروح أعاين في أي مكان" } ] },
-    { key: "needs", q: "إيه اللي لازم يكون في البايك؟", sub: "اختار اللي يهمك — أو كمّل على طول", multi: true, opts: [
+    { key: "needs", bg: "needs", q: "إيه اللي لازم يكون في البايك؟", sub: "اختار اللي يهمك — أو كمّل على طول", multi: true, opts: [
       { v: "license", t: "رخصة سارية" }, { v: "engine", t: "موتور ما اتحلش" }, { v: "noexp", t: "مش محتاج مصاريف" },
       { v: "fabrika", t: "فابريكا / مش راشة" }, { v: "abs", t: "فرامل ABS" }, { v: "lowkm", t: "عداد قليل" } ] },
   ];
@@ -141,8 +141,34 @@
   const bar = root.querySelector(".quiz-bar i");
   let step = 0, ans = { needs: [], use: [] }, lastResults = [], releaseTrap = null;
 
+  // صورة الخلفية: بتتحمّل لما الكويز يتفتح بس، والسؤال الجاي بيجهز بعد ما الحالي يظهر. لو صورة فشلت، الكويز بيكمل عادي.
+  const PIC = "/images/quiz/", BG = {};
+  const bgEl = document.createElement("div");
+  bgEl.className = "quiz-bg"; bgEl.setAttribute("aria-hidden", "true");
+  root.querySelector(".quiz-box").prepend(bgEl);
+  const loadBg = (st) => {
+    if (!st || !st.bg) return null;
+    if (!BG[st.bg]) {
+      const im = BG[st.bg] = new Image();
+      im.alt = ""; im.decoding = "async";
+      im.onload = () => im.classList.add("ready");
+      im.onerror = () => im.remove();
+      im.src = PIC + st.bg + ".webp"; bgEl.append(im);
+    }
+    return BG[st.bg];
+  };
+  function paintBg(st) {
+    const cur = loadBg(st), nx = st && STEPS[STEPS.indexOf(st) + 1];
+    Object.values(BG).forEach((im) => im.classList.toggle("on", im === cur));
+    root.classList.toggle("has-bg", !!cur);
+    if (!nx) return;
+    const next = () => loadBg(nx);
+    if (cur && !cur.complete) { cur.addEventListener("load", next, { once: true }); cur.addEventListener("error", next, { once: true }); } else next();
+  }
+
 
   function open() {
+    window.__afterBike = null;
     step = 0; ans = { needs: [], use: [] };
     root.classList.add("open"); root.setAttribute("aria-hidden", "false"); document.body.style.overflow = "hidden";
     renderStep();
@@ -158,6 +184,7 @@
     const st = STEPS[step];
     bar.style.width = `${(step / STEPS.length) * 100}%`;
     const isLast = step === STEPS.length - 1;
+    paintBg(st);
     const head = `
       <div class="q-count">سؤال ${step + 1} من ${STEPS.length}</div>
       <h3 class="q-title">${st.q}</h3>
@@ -195,7 +222,7 @@
         </div>
         <div class="q-nav">${back}${st.multi ? `<button class="btn btn-primary q-next">${nextLabel()}</button>` : ""}</div>`;
       const next = body.querySelector(".q-next");
-      const refresh = () => { if (!next) return; next.textContent = nextLabel(); next.dataset.block = st.required && !sel.length ? "1" : ""; next.style.opacity = next.dataset.block ? .45 : 1; };
+      const refresh = () => { if (!next) return; next.textContent = nextLabel(); next.dataset.block = st.required && !sel.length ? "1" : ""; };
       refresh();
       body.querySelectorAll(".q-opt").forEach((btn) => btn.onclick = () => {
         const v = btn.dataset.v;
@@ -227,18 +254,32 @@
       <div class="r-media"><span class="r-rank">${i === 0 ? "الأنسب ليك" : "#" + (i + 1)}</span></div>
       <div class="r-body">
         <div class="r-top"><h4>${esc(title(b))} <span>${b.year || ""}</span></h4><span class="r-pct">${r.pct}%</span></div>
-        <div class="r-price">${fmt(b.price)} <small>ألف ج.م</small> · <small>📍 ${esc(b.location)}</small></div>
+        <div class="r-price">${fmt(b.price)} <small>ألف ج.م</small> · <small>${esc(b.location)}</small></div>
         ${r.why.length ? `<ul class="r-why">${r.why.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
         ${r.met.length ? `<div class="r-met">${r.met.map((m) => `<span>✓ ${esc(m)}</span>`).join("")}</div>` : ""}
         ${r.warn.length ? `<ul class="r-warn">${r.warn.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
         <div class="r-actions">
           <button class="btn btn-ghost r-view">التفاصيل والصور</button>
-          <a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(`السلام عليكم، عملت "اخترلي بايك" وطلعلي بايك كود ${b.code} — ${title(b)} ${b.year || ""}. عايز أعرف تفاصيل أكتر`)}">عايزه</a>
+          ${b.ad ? `<button type="button" class="btn btn-wa r-ad">كلّم صاحبه</button>` : `<a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(`السلام عليكم، عملت "اخترلي بايك" وطلعلي بايك كود ${b.code} — ${title(b)} ${b.year || ""}. عايز أعرف تفاصيل أكتر`)}">عايزه</a>`}
         </div>
       </div></article>`;
   }
 
+  // «التفاصيل والصور»: نقفل النتيجة مؤقتًا ونفتح البايك، ولما البايك يتقفل (× أو رجوع أو زرار الرجوع في الموبايل)
+  // نرجع لنفس النتيجة ونفس مكان السكرول — من غير ما يعيد الـ6 أسئلة
+  function viewBike(code) {
+    const st = body.scrollTop;
+    close();
+    window.__afterBike = () => {
+      root.classList.add("open"); root.setAttribute("aria-hidden", "false"); document.body.style.overflow = "hidden";
+      releaseTrap = trapFocus(root.querySelector(".quiz-box"));
+      body.scrollTop = st;
+    };
+    openBike(code);
+  }
+
   function showResults() {
+    paintBg(null);
     bar.style.width = "100%";
     const all = bikes.map((b) => score(b, ans)).filter(Boolean).sort((x, y) => y.s - x.s || x.b.price - y.b.price);
     lastResults = all;
@@ -250,12 +291,12 @@
       <div class="q-count">النتيجة</div>
       <h3 class="q-title">دول أنسب ${top.length === 1 ? "بايك" : top.length + " بايكات"} ليك</h3>
       <p class="q-sub">مش الأغلى — الأنسب لخبرتك واستخدامك وميزانيتك.</p>
-      ${newbieBig ? `<div class="r-note">💡 نصيحة بصراحة: ميزانيتك كبيرة، بس كأول بايك الأحسن تبدأ بـ 600 نيكد وتحوّش الباقي للعدة (خوذة، جاكيت، جوانتي) والصيانة.</div>` : ""}
+      ${newbieBig ? `<div class="r-note">نصيحة بصراحة: ميزانيتك كبيرة، بس كأول بايك الأحسن تبدأ بـ 600 نيكد وتحوّش الباقي للعدة (خوذة، جاكيت، جوانتي) والصيانة.</div>` : ""}
       <div class="r-list">${top.map(resultCard).join("")}</div>
       ${all.length > 3 ? `<button class="btn btn-ghost r-more">اعرض كمان ${Math.min(3, all.length - 3)} مناسبين</button><div class="r-list r-extra" hidden>${all.slice(3, 6).map((r, i) => resultCard(r, i + 3)).join("")}</div>` : ""}
       <form class="r-lead" novalidate>
         <h4>عايز أكلمك وأساعدك تختار؟</h4>
-        <p>سيب اسمك ورقمك وهكلمك بنفسي على واتساب بالتفاصيل ومعاد المعاينة.</p>
+        <p>اكتب اسمك ورقمك، وواتساب هيفتح برسالة جاهزة فيها إجاباتك. <b>دوس إرسال</b> وهرد عليك بنفسي بالتفاصيل ومعاد المعاينة.</p>
         <div class="row">
           <input name="name" required maxlength="60" autocomplete="name" placeholder="اسمك" aria-label="اسمك" />
           <input name="phone" required type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:right" aria-label="رقم موبايلك" />
@@ -268,7 +309,7 @@
     : `
       <div class="q-count">النتيجة</div>
       <h3 class="q-title">مفيش بايك على الموقع مطابق دلوقتي</h3>
-      <p class="q-sub">بس بيجيلي بايكات كل يوم ومش كلها بتتنزل. سيب رقمك وأنا أدوّرلك على الأنسب ليك.</p>
+      <p class="q-sub">بس بيجيلي بايكات كل يوم ومش كلها بتتنزل. اكتب اسمك ورقمك، وواتساب هيفتح برسالة جاهزة. <b>دوس إرسال</b> وأنا أدوّرلك على الأنسب ليك.</p>
       <form class="r-lead" novalidate>
         <div class="row">
           <input name="name" required maxlength="60" autocomplete="name" placeholder="اسمك" aria-label="اسمك" />
@@ -284,13 +325,13 @@
       const b = bikes.find((x) => x.code === +c.dataset.code);
       const media = c.querySelector(".r-media");
       media.prepend(imgWithFallback(b, 1, (img) => img.replaceWith(Object.assign(document.createElement("div"), { innerHTML: placeholder(b) }).firstElementChild)));
-      c.querySelector(".r-view").onclick = () => { close(); openBike(b.code); };
+      c.querySelector(".r-view").onclick = () => viewBike(b.code); const ra = c.querySelector(".r-ad"); if (ra) ra.onclick = () => viewBike(b.code);
     });
     const more = body.querySelector(".r-more");
     if (more) more.onclick = () => { body.querySelector(".r-extra").hidden = false; more.remove(); body.querySelectorAll(".r-extra .r-card").forEach((c) => {
       const b = bikes.find((x) => x.code === +c.dataset.code);
       c.querySelector(".r-media").prepend(imgWithFallback(b, 1, (img) => img.replaceWith(Object.assign(document.createElement("div"), { innerHTML: placeholder(b) }).firstElementChild)));
-      c.querySelector(".r-view").onclick = () => { close(); openBike(b.code); };
+      c.querySelector(".r-view").onclick = () => viewBike(b.code); const ra = c.querySelector(".r-ad"); if (ra) ra.onclick = () => viewBike(b.code);
     }); };
     body.querySelector(".q-restart").onclick = () => { step = 0; ans = { needs: [], use: [] }; renderStep(); };
     body.querySelector(".r-lead").onsubmit = (e) => submitLead(e, top, a);
@@ -312,9 +353,17 @@
       marketing_consent: f.get("marketing_consent") === "1",
     };
     lead.consent_at = lead.marketing_consent ? new Date().toISOString() : null;
+    // السيرفر بيفحص الطلب ويعدّه، وبيكتبه في Notion ويبعت إشعار (إلا لو QUIZ_TO_NOTION = off، شوف api/lead.js). واتساب مش بيستنى الرد
     try { fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lead), keepalive: true }).catch(() => {}); } catch (err) { /* ignore */ }
-    const msg = `السلام عليكم، أنا ${name}. عملت "اخترلي بايك":\nالميزانية: ${a.budget}\nالخبرة: ${a.exp}\nالاستخدام: ${a.use}\nالشكل: ${a.cat}\nالمكان: ${a.region}\nمحتاج: ${a.needs}` + (picks ? `\n\nالنتيجة: ${picks}` : "");
-    sendWA(WHATSAPP, msg);
+    const local = "0" + phone.replace(/^(\+?20)?0?/, "");
+    const msg = [
+      `السلام عليكم، أنا ${name}. عملت "اخترلي بايك" على الموقع.`, "",
+      `الاسم: ${name}`, `الموبايل: ${local}`, "",
+      `الميزانية: ${a.budget}`, `الخبرة: ${a.exp}`, `الاستخدام: ${a.use}`, `الشكل: ${a.cat}`, `المكان: ${a.region}`, `محتاج: ${a.needs}`, "",
+      ...(top.length ? ["البايكات اللي اترشحتلي:", ...top.map((r) => `- كود ${r.b.code}: ${title(r.b)} ${r.b.year || ""} (${fmt(r.b.price)} ألف)`)] : ["مفيش بايك مطابق دلوقتي، دوّرلي على واحد."]),
+      ...(lead.marketing_consent ? ["", "موافق أستلم عروض على واتساب."] : []),
+    ].join("\n");
+    sendWA(WHATSAPP, msg, { show: true });
   }
 
   // ---------- wiring ----------

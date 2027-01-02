@@ -2,6 +2,7 @@
 // الترتيب: متغيرات البيئة في Vercel الأول، ولو مش موجودة → القيم العامة اللي تحت.
 //   NEXT_PUBLIC_SUPABASE_URL       رابط مشروع Supabase
 //   NEXT_PUBLIC_SUPABASE_ANON_KEY  المفتاح العام (publishable) — مسموح يبقى ظاهر في المتصفح
+// نفس القيمتين مكتوبين في login.js (الدخول بجوجل). لو المشروع اتغيّر، غيّرهم هناك كمان.
 // القيمتين دول عامّين (publishable) ومسموح يبقوا في الكود. أي مفتاح سري (service_role / Notion) مكانه Vercel بس.
 const DEFAULTS = {
   url: "https://ekazjzznphxcyevtigac.supabase.co",

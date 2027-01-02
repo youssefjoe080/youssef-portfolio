@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /admin
 
-Sitemap: https://youssefjoe-rr.vercel.app/sitemap.xml
+Sitemap: https://www.yj-motor.space/sitemap.xml

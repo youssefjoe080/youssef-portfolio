@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>التحدي | أدمن YJ</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0a0a0c" />
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="preload" href="/fonts/alexandria-arabic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    body { padding-bottom: 40px !important; }
+    .adm { max-width: 880px; padding-top: 22px; }
+    .adm-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+    .adm-top h1 { font-size: 1.4rem; font-weight: 900; }
+    .adm-top small { display: block; color: var(--muted); font-size: .85rem; font-weight: 600; }
+    .adm-top .btn { min-height: 40px; padding: 0 14px; font-size: .88rem; }
+    .adm-login { max-width: 420px; margin: 40px auto; padding: 20px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); }
+    .adm-login h1 { font-size: 1.3rem; font-weight: 900; margin-bottom: 6px; }
+    .adm-login p { color: var(--muted); font-size: .9rem; margin-bottom: 12px; }
+    .adm-login .btn { justify-content: center; min-height: 50px; }
+    .adm-check { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .88rem; }
+    .adm-check input { width: 18px; height: 18px; min-height: 0; }
+    .adm h2 { font-size: 1.1rem; font-weight: 900; margin: 22px 0 10px; display: flex; align-items: center; gap: 8px; }
+    .adm h2 .n { font-size: .8rem; padding: 2px 10px; border-radius: 999px; background: rgba(240,180,41,.15); color: var(--gold); }
+    .tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: .75rem; font-weight: 800; }
+    .tag.ok { color: #4ade80; background: rgba(34,197,94,.12); }
+    .tag.warn { color: #fbbf24; background: rgba(251,191,36,.12); }
+    .tag.bad { color: #fb7185; background: rgba(244,63,94,.12); }
+    .btn-no { border: 1px solid rgba(244,63,94,.45); background: none; color: #fb7185; }
+    .empty { padding: 22px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 16px; }
+    .hist { width: 100%; border-collapse: collapse; font-size: .85rem; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+    .hist th, .hist td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; }
+    .hist th { color: var(--muted); font-weight: 800; background: rgba(255,255,255,.03); }
+    .hist td.e { direction: ltr; text-align: right; overflow-wrap: anywhere; }
+    .hist a { color: var(--gold); font-weight: 800; }
+    .hist-wrap { overflow-x: auto; }
+    .adm-msg { position: fixed; inset: auto 16px 16px; z-index: 50; max-width: 520px; margin: 0 auto; padding: 12px 14px; border-radius: 14px; font-weight: 800; text-align: center; background: #14532d; color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+    .adm-msg.err { background: #7f1d1d; }
+    .adm-msg[hidden] { display: none; }
+    .adm-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+    .adm-tabs a { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-weight: 800; font-size: .88rem; }
+    .adm-tabs a.on { color: #1a1203; background: var(--gold); border-color: transparent; }
+    .adm-tabs { overflow-x: auto; } .adm-tabs a { flex: none; }
+    .cbox { margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+    .cbox .btn { justify-content: center; min-height: 48px; }
+    .cbox h2 { margin-top: 0; }
+    .cnow { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+    .cnow li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+    .cnow img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; }
+    .cnow small { display: block; color: var(--muted); font-size: .85rem; }
+    .cnow .v { font-size: 1.3rem; font-weight: 900; text-align: center; }
+    .cnow .gone { opacity: .45; }
+    .cdays { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+    .cdays button { flex: none; min-width: 104px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text); font: inherit; font-weight: 800; font-size: .9rem; line-height: 1.6; cursor: pointer; }
+    .cdays small { display: block; color: #fb7185; font-weight: 700; } .cdays .ok small { color: #4ade80; }
+    .cdays [aria-pressed="true"] { border-color: var(--gold); }
+    .cbar { position: sticky; z-index: 5; top: 0; display: grid; gap: 8px; margin: 12px 0; padding: 12px 0; background: var(--bg); }
+    .cbar > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .cbar .btn { justify-content: center; min-height: 48px; padding: 0 10px; } .cbar .btn:disabled { opacity: .5; }
+    .cbar input { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); font: inherit; font-size: 1rem; }
+    .cpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+    .cpick label { position: relative; display: grid; gap: 2px; align-content: start; padding: 5px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); cursor: pointer; font-size: .8rem; }
+    .cpick label:has(input:checked) { border-color: var(--gold); }
+    .cpick input { position: absolute; top: 10px; inset-inline-start: 10px; width: 24px; height: 24px; min-height: 0; accent-color: var(--gold); }
+    .cpick img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 9px; background: var(--bg); }
+    .cpick b { overflow-wrap: anywhere; line-height: 1.45; } .cpick small { color: var(--muted); }
+    .lnk { padding: 6px; border: 0; background: none; color: #fb7185; font: inherit; text-decoration: underline; cursor: pointer; }
+    .empty a { color: var(--gold); font-weight: 800; text-decoration: underline; }
+    .hist .btn { min-height: 36px; padding: 0 10px; font-size: .8rem; }
+  </style>
+</head>
+<body data-page="admin">
+  <main class="container adm" id="adm">
+    <section class="adm-login" id="login">
+      <h1>تحدي YJ</h1>
+      <p>الصفحة دي ليوسف بس. اكتب مفتاح الأدمن (ADMIN_KEY).</p>
+      <form class="form" id="loginForm" autocomplete="off">
+        <label>مفتاح الأدمن<input name="key" type="password" required autocomplete="current-password" dir="ltr" /></label>
+        <label class="adm-check"><input type="checkbox" name="remember" checked /> افتكرني على الجهاز ده</label>
+        <p class="form-err" id="loginErr" role="alert" hidden></p>
+        <button class="btn btn-primary" type="submit">دخول</button>
+      </form>
+    </section>
+    <div id="dash" hidden>
+      <nav class="adm-tabs" aria-label="أقسام الأدمن"><a href="/admin/subscriptions">الاشتراكات</a><a href="/admin/mechanics">الميكانيكية</a><a href="/admin/ads">الإعلانات</a><a class="on" href="/admin/challenge">التحدي</a></nav>
+      <div class="adm-top">
+        <div><h1>تحدي YJ</h1><small id="lastSync"></small></div>
+        <div style="display:flex;gap:8px"><button class="btn btn-ghost" type="button" id="reload">تحديث</button><button class="btn btn-ghost" type="button" id="logout">خروج</button></div>
+      </div>
+      <section id="now"></section>
+      <section id="picker">
+        <h2>اختار الـ8 بتوع كل يوم</h2>
+        <div class="cdays" id="days"></div>
+        <div class="cbar">
+          <input type="search" id="find" placeholder="دوّر بالاسم أو الكود" aria-label="دوّر على بايك" />
+          <div><button class="btn btn-ghost" type="button" id="auto">اختارلي 8</button><button class="btn btn-primary" type="button" id="save" disabled>اختار 8</button></div>
+        </div>
+        <div class="cpick" id="grid"></div>
+        <button class="lnk" type="button" id="clear" hidden>فضّي اليوم ده</button>
+      </section>
+      <h2>اللي سجّلوا بايكاتهم</h2>
+      <div class="hist-wrap"><table class="hist"><thead><tr><th>كود</th><th>البايك</th><th>الاسم</th><th>الرقم</th><th>الحالة</th><th></th></tr></thead><tbody id="all"></tbody></table></div>
+    </div>
+  </main>
+  <div class="adm-msg" id="msg" role="status" aria-live="polite" hidden></div>
+  <script src="/bikes.js"></script>
+  <script src="/live.js"></script>
+  <script src="challenge.js"></script>
+</body>
+</html>

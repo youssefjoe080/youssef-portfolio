@@ -4,6 +4,12 @@
 //   - new phone → create a new row (exactly like before)
 // Needs the NOTION_TOKEN environment variable in Vercel (a Notion internal integration
 // that has access to the Motorcycle CRM database).
+//
+// QUIZ_TO_NOTION (متغير بيئة في Vercel) بيتحكم في كويز «اخترلي بايك» بس:
+//   فاضي أو on    → الكويز بيتسجل في Notion في الخلفية، وواتساب بيفتح برضه
+//   off           → الطلب بيعدّي على نفس الفحص هنا، بس مش بيتكتب في Notion. العميل بيبعت الرسالة بنفسه على واتساب
+// فورم «دوّرلي على بايك» مالوش دعوة بالمفتاح ده وبيتسجل دايمًا. وأي تغيير في المفتاح محتاج Redeploy.
+const events = require("./_lib/events"); // عدّاد الضغطات والفورمات (click_events)
 const DATA_SOURCE_ID = "748e4b91-b0a2-47e3-9b3a-23de564d3213";
 const NOTION = "https://api.notion.com/v1";
 const HEADERS = () => ({
@@ -23,6 +29,9 @@ const P = {
   consent: "موافقة تسويق",
   consentAt: "تاريخ الموافقة",
 };
+
+const QUIZ = "اخترلي بايك"; // قيمة source اللي quiz.js بيبعتها
+const quizToNotion = () => !/^(off|0|false)$/i.test(String(process.env.QUIZ_TO_NOTION || "").trim());
 
 const text = (v) => ({ rich_text: [{ text: { content: String(v || "").slice(0, 500) } }] });
 
@@ -123,7 +132,7 @@ function writable(rt) {
 const chunks = (s, n = 1900) => { const out = []; for (let i = 0; i < s.length; i += n) out.push(s.slice(i, i + n)); return out; };
 
 // ---------- validation ----------
-const ALLOWED_ORIGINS = ["https://youssefjoe-rr.vercel.app"];
+const ALLOWED_ORIGINS = ["https://www.yj-motor.space"];
 const PREVIEW_ORIGIN = /^https:\/\/youssefjoe-rr-[a-z0-9-]+-yyjj2054-6316s-projects\.vercel\.app$/; // لينكات الـ preview بتاعتنا
 const MAX_BODY = 2048;          // bytes
 const MAX_NAME = 60;
@@ -138,6 +147,7 @@ function originOk(req) {
   if (!o && h.referer) { try { o = new URL(h.referer).origin; } catch (e) { o = ""; } }
   return !!o && (ALLOWED_ORIGINS.includes(o) || PREVIEW_ORIGIN.test(o));
 }
+const quizSeen = new Map(); // رقم → آخر مرة اتعدّ (والمفتاح مقفول مفيش Notion نسأله عن التكرار)
 const fail = (res, code) => res.status(code).json({ ok: false, error: "حصلت مشكلة، جرّب تاني." }); // رسالة عامة بس
 
 // بترجع { data } لو سليم، أو null لو فيه أي حاجة غلط
@@ -175,7 +185,9 @@ module.exports = async (req, res) => {
   if (!originOk(req)) return fail(res, 403);
   const len = Number((req.headers || {})["content-length"] || 0);
   if (len > MAX_BODY) return fail(res, 413);
-  if (!process.env.NOTION_TOKEN) { console.error("[lead] NOTION_TOKEN missing"); return fail(res, 500); }
+  if (req.query && req.query.op === "click") return events.handleClick(req, res); // ضغطة واتساب (clicks.js)
+  if (req.query && req.query.op === "view") return events.handleView(req, res); // صفحة بايك اتفتحت (clicks.js)
+  if (req.query && req.query.op === "stats") return events.handleStats(req, res); // صفحة /stats
 
   let b = req.body || {};
   if (typeof b === "string") { if (Buffer.byteLength(b) > MAX_BODY) return fail(res, 413); try { b = JSON.parse(b); } catch { return fail(res, 400); } }
@@ -185,6 +197,18 @@ module.exports = async (req, res) => {
   const v = validate(b);
   if (!v) return fail(res, 400);
   const { name, phone } = v;
+  // فورم «اخترلي بايك» اتسجل فعلًا؟ → lead_form_submit (التكرار خلال 10 دقايق مش بيتعد)
+  const countLead = () => (v.source === QUIZ ? events.logEvent("lead_form_submit", "quiz", events.pathOf(req)) : null);
+
+  if (v.source === QUIZ && !quizToNotion()) {
+    const last = quizSeen.get(phone) || 0;
+    if (quizSeen.size > 2000) quizSeen.clear();
+    quizSeen.set(phone, Date.now());
+    if (Date.now() - last > DEDUPE_MS) await countLead();
+    console.log(`[lead] QUIZ whatsapp-only phone=${mask(phone)} (QUIZ_TO_NOTION off)`);
+    return res.status(200).json({ ok: true, result: "whatsapp_only" });
+  }
+  if (!process.env.NOTION_TOKEN) { console.error("[lead] NOTION_TOKEN missing"); return fail(res, 500); }
 
   const line = (label, x) => (x ? `${label}: ${x}` : null);
   const notes = [
@@ -202,6 +226,8 @@ module.exports = async (req, res) => {
   // موافقة التسويق اختيارية — بنسجّلها بس لو العميل علّم عليها (ووقتها بوقت السيرفر)
   const consent = v.consent;
   const consentProps = consent ? { [P.consent]: { checkbox: true }, [P.consentAt]: { date: { start: new Date().toISOString() } } } : {};
+
+  // من غير إشعار على الموبايل (بطلب يوسف): الطلب بيتسجل في Notion بس. الإشعارات للإعلانات المدفوعة بس (sell.js)
 
   try {
     const { rows, via } = await findByPhone(phone, v.rawPhone);
@@ -237,6 +263,7 @@ module.exports = async (req, res) => {
 
       await notion(`/pages/${page.id}`, "PATCH", { properties: props });
       console.log(`[lead] UPDATED existing row ${page.id} phone=${mask(phone)} via=${via} matches=${rows.length} filled=[${Object.keys(props).filter((k) => k !== P.notes).join(", ")}] + appended notes`);
+      await countLead();
       return res.status(200).json({ ok: true, result: "updated" });
     }
 
@@ -256,6 +283,7 @@ module.exports = async (req, res) => {
       },
     });
     console.log(`[lead] CREATED new row ${created.id} phone=${mask(phone)}`);
+    await countLead();
     return res.status(200).json({ ok: true, result: "created" });
   } catch (e) {
     console.error("[lead] notion error", e.message, (e.detail && e.detail.code) || "");

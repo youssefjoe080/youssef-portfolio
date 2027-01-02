@@ -21,7 +21,7 @@ const PARTS = [
   { code: 274, name: "خوذة LS2 Rapid II", category: "سيفتي", fits: "فول فيس — يونيفرسال", location: "", price: 3599, qty: 100, status: "in", photos: 4, notes: "شهادة أمان ECE 22.06 · زجاج ضد الخدش وUV · جاهزة لإنتركوم Cardo — اسأل على المقاسات" },
   { code: 275, name: "خوذة LS2 Cosmos — زجاج سموكي", category: "سيفتي", fits: "فول فيس — يونيفرسال", location: "", price: 4199, qty: 100, status: "in", photos: 4, notes: "شهادة أمان ECE 22.06 · سبويلر خلفي · المقاس في الصور XL — اسأل على باقي المقاسات" },
   { code: 276, name: "خوذة MRC فليب أب (الدقن بتتفتح)", category: "سيفتي", fits: "فول فيس / مودولار — يونيفرسال", location: "", price: 3199, qty: 100, status: "in", photos: 8, notes: "شهادة أمان ECE 22.06 · لونين: أبيض×موف وأبيض×أحمر×أصفر · زجاج شمس داخلي — اسأل على المقاسات" },
-  { code: 277, name: "ركب سيفتي VEMAR (حماية ركبة)", category: "إكسسوارات", fits: "يونيفرسال — مقاس L", location: "", price: 999, qty: 100, status: "in", photos: 2, notes: "جوز ركب · مقاومة للصدمات · عاكسة للضوء" },
+  { code: 277, name: "ركب سيفتي VEMAR (حماية ركبة)", category: "سيفتي", fits: "يونيفرسال — مقاس L", location: "", price: 999, qty: 100, status: "in", photos: 2, notes: "جوز ركب · مقاومة للصدمات · عاكسة للضوء" },
   { code: 278, name: "مرايات موتوسيكل (جوز)", category: "إكسسوارات", fits: "يونيفرسال — اسأل على المقاس والقلاووظ", location: "", price: 1399, qty: 100, status: "in", photos: 1, notes: "موديلات وأشكال مختلفة زي الصور — اسأل على المتاح" },
   { code: 279, name: "مرايات بإشارة LED (جوز)", category: "إكسسوارات", fits: "يونيفرسال سبورت — اسأل على التثبيت", location: "", price: 2049, qty: 100, status: "in", photos: 2, notes: "إشارة LED مدمجة في المراية · موديلات مختلفة زي الصور — اسأل على المتاح" },
   { code: 280, name: "مرايات تعديل (جوز)", category: "إكسسوارات", fits: "يونيفرسال سبورت — اسأل على التثبيت", location: "", price: 1399, qty: 100, status: "in", photos: 1, notes: "أشكال تعديل مختلفة (منها شكل الهيكل العظمي) — اسأل على المتاح" },
@@ -38,14 +38,28 @@ const PARTS = [
   { code: 300, name: "لمبة LED أمامي للفانوس (طقم)", category: "كهربا", fits: "يونيفرسال — اسأل على نوع الكلوب", location: "", price: 799, qty: 100, status: "in", photos: 2, notes: "إضاءة 3500 لومن · عمر 30,000 ساعة · معاها حلقات تركيب" },
   { code: 301, name: "كوفر رادياتير هورنت 600 (ستانلس)", category: "إكسسوارات", fits: "Honda Hornet 600", location: "", price: 1049, qty: 100, status: "in", photos: 1, notes: "حماية للرادياتير من الطوب والحصى · مكتوب عليه Hornet 600" },
   { code: 302, name: "اسطوانة فرامل أمامي MTX (فلوتنج)", category: "عجل وفرامل", fits: "Honda CBR900RR 919", location: "", price: 7699, qty: 100, status: "in", photos: 2, notes: "MTX · ديسك فلوتنج CNC · اسأل لو السعر للفردة ولا للجوز" },
-  { code: 303, name: "جوانتي SUOMY SU-18", category: "إكسسوارات", fits: "مقاس M في الصورة — اسأل على باقي المقاسات", location: "", price: 1299, qty: 100, status: "in", photos: 1, notes: "جوانتي موتوسيكل بحماية للصوابع والكف" },
-  { code: 304, name: "جوانتي موتوسيكل بحماية (موديلات)", category: "إكسسوارات", fits: "اسأل على المقاسات المتاحة", location: "", price: 1049, qty: 100, status: "in", photos: 3, notes: "حماية للمفاصل والصوابع · كف مانع للانزلاق · موديلين زي الصور — اسأل على المتاح" },
-  { code: 305, name: "جوانتي كاربون (أسود × أحمر)", category: "إكسسوارات", fits: "اسأل على المقاسات المتاحة", location: "", price: 1249, qty: 100, status: "in", photos: 1, notes: "حماية مفاصل شكل كاربون · حماية للصوابع · كف مانع للانزلاق" },
+  { code: 303, name: "جوانتي SUOMY SU-18", category: "سيفتي", fits: "مقاس M في الصورة — اسأل على باقي المقاسات", location: "", price: 1299, qty: 100, status: "in", photos: 1, notes: "جوانتي موتوسيكل بحماية للصوابع والكف" },
+  { code: 304, name: "جوانتي موتوسيكل بحماية (موديلات)", category: "سيفتي", fits: "اسأل على المقاسات المتاحة", location: "", price: 1049, qty: 100, status: "in", photos: 3, notes: "حماية للمفاصل والصوابع · كف مانع للانزلاق · موديلين زي الصور — اسأل على المتاح" },
+  { code: 305, name: "جوانتي كاربون (أسود × أحمر)", category: "سيفتي", fits: "اسأل على المقاسات المتاحة", location: "", price: 1249, qty: 100, status: "in", photos: 1, notes: "حماية مفاصل شكل كاربون · حماية للصوابع · كف مانع للانزلاق" },
   { code: 306, name: "مقبض تانك تعديل (حلقة تانك)", category: "إكسسوارات", fits: "بيتركب على غطا التانك — اسأل على التوافق", location: "", price: 1199, qty: 100, status: "in", photos: 1, notes: "مقبض للراكب اللي ورا · بيتركب على غطا البنزين" },
   { code: 307, name: "علبة شكمان شكل SC Project — سليب أون", category: "شكمانات", fits: "يونيفرسال — اسأل على مقاس الوصلة", location: "", price: 2299, qty: 100, status: "in", photos: 1, notes: "تيتانيوم مطفي · طرف أسود · حامل تثبيت معاها" },
   { code: 308, name: "علبة شكمان شكل Yoshimura — سليب أون", category: "شكمانات", fits: "يونيفرسال — اسأل على مقاس الوصلة", location: "", price: 2199, qty: 100, status: "in", photos: 2, notes: "ستانلس مطفي · صوت قوي · حامل تثبيت معاها" },
   { code: 309, name: "جوان وش سلندر Honda CBR600RR", category: "موتور", fits: "Honda CBR600RR", location: "", price: 1849, qty: 100, status: "in", photos: 1, notes: "جوان معدن (MLS) · اسأل على سنة الموديل المناسبة" }
 ];
+
+// البايك المناسب لكل قطعة (من خانة fits) — بيستخدمه المتجر وصفحة «حسابي»
+// model: بيتطابق على موديل موتوسيكل العميل في «حسابي»
+const PART_BIKES = [
+  { key: "vr300", label: "فيجوري VR300", test: (f) => /vigory|فيجوري/i.test(f), model: /vigor|vr\s*-?300|فيجوري/i },
+  { key: "gsr600", label: "سوزوكي GSR600", test: (f) => /gsr|suzuki/i.test(f), model: /gsr\s*-?600/i },
+  { key: "hornet", label: "هوندا هورنت 600", test: (f) => /hornet|هورنت/i.test(f), model: /hornet\s*-?600|هورنت\s*600|^\s*(honda\s+)?hornet\s*$/i },
+  { key: "cbr1000", label: "هوندا CBR1000RR", test: (f) => /cbr1000/i.test(f), model: /cbr\s*-?1000|fireblade|فاير\s*بليد/i },
+  { key: "cbr600", label: "هوندا CBR600RR", test: (f) => /cbr600/i.test(f), model: /cbr\s*-?600\s*rr|600\s*rr/i },
+  { key: "uni", label: "يونيفرسال (أي بايك)", test: () => true },
+];
+const partBikeOf = (p) => PART_BIKES.find((b) => b.test(p.fits || "")).key;
+// سيفتي (للرايدر) ولا قطع غيار (للبايك) — من خانة category بس
+const partDept = (p) => (p.category === "سيفتي" ? "safety" : "parts");
 
 (function () {
   const WA = "201041322971";
@@ -61,17 +75,38 @@ const PARTS = [
 
   // الأقسام بالترتيب اللي بتظهر بيه + أيقونة لكل قسم
   const CATS = [
-    { key: "سيفتي", icon: "🛡️" },
-    { key: "إكسسوارات", icon: "✨" },
-    { key: "شكمانات", icon: "🔥" },
-    { key: "فيبر", icon: "🎨" },
-    { key: "عجل وفرامل", icon: "🛞" },
-    { key: "موتور", icon: "⚙️" },
-    { key: "كهربا", icon: "⚡" },
-    { key: "مساعدين", icon: "🔩" },
+    { key: "سيفتي", icon: "" },
+    { key: "إكسسوارات", icon: "" },
+    { key: "شكمانات", icon: "" },
+    { key: "فيبر", icon: "" },
+    { key: "عجل وفرامل", icon: "" },
+    { key: "موتور", icon: "" },
+    { key: "كهربا", icon: "" },
+    { key: "مساعدين", icon: "" },
   ];
-  const catIcon = (c) => (CATS.find((x) => x.key === c) || {}).icon || "🔧";
+  // أيقونات خطوط بدل الإيموجي
+  const svgI = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICON_SAFE = svgI('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>');
+  const ICON_PART = svgI('<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/>');
+  const catIcon = (c) => (CATS.find((x) => x.key === c) || {}).icon || "";
   const catRank = (c) => { const i = CATS.findIndex((x) => x.key === c); return i < 0 ? 99 : i; };
+
+  // قسمين كبار: سيفتي (للرايدر) · قطع غيار (للبايك)
+  const DEPTS = {
+    safety: { label: "سيفتي", sub: "خوذ · جوانتيات · حماية", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>` },
+    parts: { label: "قطع غيار", sub: "شكمانات · فرامل · كهربا", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>` },
+  };
+  const SAFETY_SUBS = [
+    { key: "خوذ", icon: "", re: /^خوذة/ },
+    { key: "جوانتيات", icon: "", re: /^جوانتي/ },
+    { key: "حماية", icon: "", re: /^(ركب|ماسك)/ },
+    { key: "سماعات", icon: "", re: /^سماعة/ },
+  ];
+  const safeSub = (p) => SAFETY_SUBS.find((s) => s.re.test(p.name || ""));
+  const deptOf = partDept;
+  const subOf = (p, d) => d === "safety" ? (safeSub(p) || { key: "حماية" }).key : (p.category || "أخرى");
+  const subIcon = (s) => (SAFETY_SUBS.find((x) => x.key === s) || {}).icon || catIcon(s);
+  const subRank = (s) => { const i = SAFETY_SUBS.findIndex((x) => x.key === s); return i >= 0 ? i : 10 + catRank(s); };
 
   // 🔥 الأكثر مبيعًا (حسب كلام يوسف) · ⭐ ترشيح YJ (اختيارات المحل)
   const BEST = [276, 332, 344];
@@ -96,28 +131,21 @@ const PARTS = [
     }
     sizeBox.innerHTML = `<div class="ss-card" role="dialog" aria-label="${d.title}">
       <button class="ss-x" aria-label="قفل">×</button>
-      <span class="ss-tag">📏 دليل المقاسات</span>
+      <span class="ss-tag">دليل المقاسات</span>
       <h3>${d.title}</h3>
       <p class="ss-how">${d.how}</p>
       <table class="ss-table"><thead><tr><th>المقاس</th><th>${d.unit} (سم)</th></tr></thead>
         <tbody>${d.rows.map(([sz, cm]) => `<tr><td><b>${sz}</b></td><td dir="ltr">${cm}</td></tr>`).join("")}</tbody></table>
-      <p class="ss-tip">💡 ${d.tip}</p>
-      <p class="ss-note">المقاسات تقريبية وبتختلف شوية من موديل للتاني. ابعتلنا القياس وإحنا نأكدلك المقاس المتاح.<br><b>مهم:</b> افحص القطعة واتأكد من المقاس وقت الاستلام. مفيش استرجاع أو استبدال بعد الاستلام، إلا لو القطعة فيها عيب صناعة خلال 7 أيام من الاستلام.</p>
+      <p class="ss-tip">${d.tip}</p>
+      <p class="ss-note">المقاسات تقريبية وبتختلف شوية من موديل للتاني. ابعتلنا القياس وإحنا نأكدلك المقاس المتاح.<br><b>مهم:</b> المقاس مسؤولية العميل، وفريق YJ بيأكد المقاس معاك كتابةً على واتساب قبل الشحن. ومفيش استرجاع لو القطعة رجعت مستعملة أو مش بحالتها الأصلية أو من غير علبتها وتاجها.</p>
       <a class="btn btn-wa" target="_blank" rel="noopener" href="${wa(`السلام عليكم، عايز ${p.name} (كود ${p.code}).\nقياس ${d.unit}: ___ سم\nإيه المقاس المناسب ليا ومتاح؟`)}">${WA_ICON} ابعت القياس على واتساب</a>
     </div>`;
     sizeBox.classList.add("open");
   }
 
-  // البايك المناسب: من خانة fits
-  const BIKES = [
-    { key: "vr300", label: "فيجوري VR300", test: (f) => /vigory|فيجوري/i.test(f) },
-    { key: "gsr600", label: "سوزوكي GSR600", test: (f) => /gsr|suzuki/i.test(f) },
-    { key: "hornet", label: "هوندا هورنت 600", test: (f) => /hornet|هورنت/i.test(f) },
-    { key: "cbr1000", label: "هوندا CBR1000RR", test: (f) => /cbr1000/i.test(f) },
-    { key: "cbr600", label: "هوندا CBR600RR", test: (f) => /cbr600/i.test(f) },
-    { key: "uni", label: "يونيفرسال (أي بايك)", test: () => true },
-  ];
-  const bikeOf = (p) => BIKES.find((b) => b.test(p.fits || "")).key;
+  // البايك المناسب: من خانة fits (متعرّف فوق برّه علشان صفحة «حسابي» تستخدمه)
+  const BIKES = PART_BIKES;
+  const bikeOf = partBikeOf;
 
   const ICON = `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M40 10a12 12 0 0 0-11 16L12 43a5 5 0 0 0 7 7l17-17a12 12 0 0 0 16-11l-7 7-6-2-2-6 7-7a12 12 0 0 0-4-4z"/></svg>`;
   const WA_ICON = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>`;
@@ -126,7 +154,8 @@ const PARTS = [
   const CAT_SALE = { cat: "سيفتي", pct: 10, until: "2000-01-01T00:00:00Z" };
   const saleOn = Date.now() < Date.parse(CAT_SALE.until);
   const parts = PARTS.filter((p) => p && p.name).map((p) => {
-    const q = { ...p, _bike: bikeOf(p), _hay: norm([p.code, p.name, p.category, p.fits, p.location, p.notes].join(" ")) };
+    const _dept = deptOf(p);
+    const q = { ...p, _dept, _sub: subOf(p, _dept), _bike: bikeOf(p), _hay: norm([p.code, p.name, p.category, p.fits, p.location, p.notes].join(" ")) };
     if (saleOn && p.category === CAT_SALE.cat && p.price) {
       const cut = (v) => Math.round(v * (1 - CAT_SALE.pct / 100) / 50) * 50;
       q.was = p.price; q.price = cut(p.price);
@@ -135,9 +164,18 @@ const PARTS = [
     return q;
   });
   const params = new URLSearchParams(location.search);
+  // روابط قديمة (?cat=سيفتي / ?cat=شكمانات) لسه شغالة
+  let dept0 = params.get("d"), sub0 = params.get("sub") || "";
+  const legacy = params.get("cat") || "";
+  if (!DEPTS[dept0]) {
+    if (legacy && legacy !== "سيفتي") { dept0 = SAFETY_SUBS.some((s) => s.key === legacy) ? "safety" : "parts"; sub0 = sub0 || legacy; }
+    else dept0 = "safety";
+  }
+  if (sub0 && !parts.some((p) => p._dept === dept0 && p._sub === sub0)) sub0 = "";
   const state = {
     q: params.get("q") || "",
-    cat: params.get("cat") || "",
+    dept: dept0,
+    sub: sub0,
     bike: BIKES.some((b) => b.key === params.get("bike")) ? params.get("bike") : "",
     sort: params.get("sort") || "new",
   };
@@ -147,8 +185,8 @@ const PARTS = [
   if (saleOn) {
     const bn = document.createElement("a");
     bn.className = "cat-sale";
-    bn.href = "?cat=" + encodeURIComponent(CAT_SALE.cat);
-    bn.innerHTML = `<span>🛡️ <b>خصم ${CAT_SALE.pct}% على كل السيفتي</b> · خوذ وجوانتيات وماسكات</span><span class="cs-timer">باقي <b id="csLeft">—</b></span>`;
+    bn.href = "?d=safety";
+    bn.innerHTML = `<span><b>خصم ${CAT_SALE.pct}% على كل السيفتي</b> · خوذ وجوانتيات وماسكات</span><span class="cs-timer">باقي <b id="csLeft">—</b></span>`;
     root.parentNode.insertBefore(bn, root);
     const left = () => {
       const ms = Date.parse(CAT_SALE.until) - Date.now();
@@ -164,7 +202,7 @@ const PARTS = [
     box.className = "part-media";
     const last = p.status === "in" && p.qty === 1;
     const bd = badgeOf(p);
-    box.innerHTML = `${bd ? `<span class="part-badge ${bd}">${bd === "best" ? "🔥 الأكثر مبيعًا" : "⭐ ترشيح YJ"}</span>` : ""}<span class="pill pill-code">#${p.code}</span>${p.was ? `<span class="part-sale">🔥 خصم ${CAT_SALE.pct}%</span>` : ""}${last ? `<span class="part-flag">آخر قطعة</span>` : p.status === "out" ? `<span class="part-flag out">خلصت</span>` : p.status === "order" ? `<span class="part-flag order">تحت الطلب</span>` : ""}<div class="part-ph">${ICON}<small>${esc(p.category || "قطعة غيار")}</small></div>`;
+    box.innerHTML = `${bd ? `<span class="part-badge ${bd}">${bd === "best" ? "الأكثر مبيعًا" : "ترشيح YJ"}</span>` : ""}<span class="pill pill-code">#${p.code}</span>${p.was ? `<span class="part-sale">خصم ${CAT_SALE.pct}%</span>` : ""}${last ? `<span class="part-flag">آخر قطعة</span>` : p.status === "out" ? `<span class="part-flag out">خلصت</span>` : p.status === "order" ? `<span class="part-flag order">تحت الطلب</span>` : ""}<div class="part-ph">${ICON}<small>${esc(p.category || "قطعة غيار")}</small></div>`;
     if (p.photos > 0) {
       const img = new Image();
       img.alt = p.name;
@@ -175,7 +213,7 @@ const PARTS = [
         box.querySelector(".part-ph").replaceWith(img);
       };
       img.src = src(p, 1);
-      if (p.photos > 1) box.insertAdjacentHTML("beforeend", `<span class="part-count">📷 ${p.photos}</span>`);
+      if (p.photos > 1) box.insertAdjacentHTML("beforeend", `<span class="part-count">${p.photos} صور</span>`);
       box.classList.add("has-photos");
       box.addEventListener("click", () => openViewer(p));
     }
@@ -203,8 +241,8 @@ const PARTS = [
     tr.innerHTML = Array.from({ length: p.photos }, (_, i) => `<div class="pv-slide"><img src="${src(p, i + 1)}" alt="${esc(p.name)}" loading="lazy" /></div>`).join("");
     viewer.querySelector(".pv-title").textContent = `#${p.code} — ${p.name}`;
     viewer.querySelector(".pv-n").textContent = `1 / ${p.photos}`;
-    viewer.querySelector(".pv-cta").innerHTML = `<b>${p.was ? `<s class="was">${fmt(p.was)}</s> ` : ""}${p.price ? (p.priceMax ? "من " + fmt(p.price) + " لـ " + fmt(p.priceMax) : fmt(p.price)) + " ج.م" : ""}</b><a class="btn btn-wa" target="_blank" rel="noopener" href="${wa(`السلام عليكم، عايز قطعة غيار كود ${p.code} — ${p.name}`)}">${WA_ICON} اطلبها على واتساب</a>${sizeKind(p) ? `<button type="button" class="btn btn-ghost pv-size">📏 المقاس</button>` : ""}`;
-    viewer.querySelector(".pv-cta").insertAdjacentHTML("beforeend", `<small class="pv-policy">🔒 افحص القطعة واتأكد من المقاس وقت الاستلام. مفيش استرجاع أو استبدال بعد الاستلام، إلا لو القطعة فيها عيب صناعة خلال 7 أيام من الاستلام.</small>`);
+    viewer.querySelector(".pv-cta").innerHTML = `<b>${p.was ? `<s class="was">${fmt(p.was)}</s> ` : ""}${p.price ? (p.priceMax ? "من " + fmt(p.price) + " لـ " + fmt(p.priceMax) : fmt(p.price)) + " ج.م" : ""}</b><a class="btn btn-wa" target="_blank" rel="noopener" href="${wa(`السلام عليكم، عايز قطعة غيار كود ${p.code} — ${p.name}`)}">${WA_ICON} اطلبها على واتساب</a>${sizeKind(p) ? `<button type="button" class="btn btn-ghost pv-size">المقاس</button>` : ""}`;
+    viewer.querySelector(".pv-cta").insertAdjacentHTML("beforeend", `<small class="pv-policy">عيب الصناعة: من حقك تستبدل القطعة أو ترجّعها خلال 30 يوم من تاريخ الاستلام. ومن غير ما تقول سبب: من حقك ترجّعها أو تستبدلها خلال 14 يوم من تاريخ الاستلام، مع مراعاة الاستثناءات اللي في القانون. المقاس مسؤولية العميل، وفريق YJ بيأكد المقاس معاك كتابةً على واتساب قبل الشحن. ومفيش استرجاع لو القطعة رجعت مستعملة أو مش بحالتها الأصلية أو من غير علبتها وتاجها.</small>`);
     const pvs = viewer.querySelector(".pv-size");
     if (pvs) pvs.onclick = () => openSize(p);
     viewer.classList.add("open");
@@ -228,9 +266,9 @@ const PARTS = [
     body.className = "part-body";
     body.innerHTML = `
       <h3 title="${esc(p.name)}">${esc(p.name)}</h3>
-      <div class="part-fit">🏍️ ${esc(shortFits(p))}${p.location ? ` · 📍 ${esc(p.location)}` : ""}</div>
+      <div class="part-fit">${esc(shortFits(p))}${p.location ? ` · ${esc(p.location)}` : ""}</div>
       ${p.notes ? `<p class="part-notes">${esc(p.notes)}</p>` : ""}
-      ${sizeKind(p) ? `<button type="button" class="size-link">📏 دليل المقاسات</button>` : ""}
+      ${sizeKind(p) ? `<button type="button" class="size-link">دليل المقاسات</button>` : ""}
       <div class="part-foot">
         <div class="price">${p.was ? `<s class="was">${fmt(p.was)}</s>` : ""}${p.price ? (p.priceMax ? "<small>من</small> " + fmt(p.price) + "–" + fmt(p.priceMax) : fmt(p.price)) + "<small>ج.م</small>" : "<small>السعر على واتساب</small>"}</div>
         <a class="part-buy" target="_blank" rel="noopener" aria-label="اطلب ${esc(p.name)} على واتساب" href="${wa(`السلام عليكم، عايز قطعة غيار كود ${p.code} — ${p.name}`)}">${WA_ICON}<span>${p.status === "out" ? "اسأل" : "اطلب"}</span></a>
@@ -245,7 +283,7 @@ const PARTS = [
     const req = document.createElement("article");
     req.className = "part-card part-request";
     req.innerHTML = `
-      <div class="part-req-icon">🔍</div>
+      <div class="part-req-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
       <div><h3>مش لاقي القطعة؟</h3>
       <p>ابعتلي اسم القطعة وموديل البايك، وأنا أدورلك عليها وأجيبهالك بأحسن سعر.</p></div>
       <a class="btn btn-primary" target="_blank" rel="noopener" href="${wa("السلام عليكم، بدور على قطعة غيار:\nالقطعة: \nالبايك والموديل: ")}">اطلب قطعة</a>`;
@@ -258,17 +296,27 @@ const PARTS = [
     high: (a, b) => (b.price || 0) - (a.price || 0),
   };
 
-  function filtered(ignore) {
-    const tokens = norm(state.q).split(" ").filter(Boolean);
+  // الناس بتسمّي القطعة بكذا اسم، فبنضيف الأسماء التانية على كل قطعة. الغلط الإملائي بيتولّاه finder (app.js)
+  const SYN = [["خوذه", "helmet كاسك هيلمت خوزه خوده"], ["جوانتي", "gloves قفاز قفازات جلفز"], ["شكمان", "exhaust عادم"], ["بطاري", "battery بطاريه"], ["جنزير", "chain سلسله كاتينه"], ["ترس", "sprocket تروس"], ["تيل", "brake pads فرامل"], ["كاوتش", "tire tyre اطار اطارات"], ["مراي", "mirror mirrors مرايه"], ["منفاخ", "pump طلمبه"], ["انتركوم", "intercom سماعه بلوتوث"], ["ركب", "knee"], ["رادياتير", "radiator ردياتير"], ["كشاف", "light كشافات"], ["فانوس", "headlight كشاف"]];
+  parts.forEach((p) => { p._hay += " " + SYN.filter(([k]) => p._hay.split(" ").some((w) => w.startsWith(k))).map((x) => x[1]).join(" "); });
+  const PF = finder(parts);
+  let nearHit = false; // true = مفيش قطعة بالكلام ده بالظبط، فبنعرض الأقرب
+
+  // o.dept: قسم تاني بدل الحالي · o.near: أقرب حاجة · o.noSub / o.noBike: تجاهل الفلتر ده
+  function filtered(o = {}) {
+    const all = norm(state.q).split(" ").filter(Boolean), tokens = all.filter((t) => !STOP.has(t));
+    const d = o.dept || state.dept;
     return parts.filter((p) =>
-      (ignore === "cat" || !state.cat || p.category === state.cat) &&
-      (ignore === "bike" || !state.bike || p._bike === state.bike) &&
-      tokens.every((t) => p._hay.includes(t)));
+      p._dept === d &&
+      (o.noSub || o.dept || !state.sub || p._sub === state.sub) &&
+      (o.noBike || o.dept || !state.bike || p._bike === state.bike) &&
+      (o.near ? tokens.some((t) => PF.hit(p, t, true)) : tokens.every((t) => PF.hit(p, t))));
   }
 
   function syncUrl() {
     const u = new URLSearchParams();
-    if (state.cat) u.set("cat", state.cat);
+    if (state.dept !== "safety") u.set("d", state.dept);
+    if (state.sub) u.set("sub", state.sub);
     if (state.bike) u.set("bike", state.bike);
     if (state.sort !== "new") u.set("sort", state.sort);
     const qs = u.toString();
@@ -276,13 +324,45 @@ const PARTS = [
   }
 
   const catsEl = document.getElementById("partsChips");
+  const deptEl = document.getElementById("partsDept");
+
+  function setDept(d) {
+    if (d === state.dept) return;
+    state.dept = d; state.sub = ""; state.bike = "";
+    update();
+    const top = document.getElementById("parts").getBoundingClientRect().top;
+    if (top < 0) document.getElementById("parts").scrollIntoView({ behavior: "smooth" });
+  }
+
+  // صورة حقيقية لكل تصنيف (من القطع المختارة الأول) بدل الإيموجي
+  function subThumb(c) {
+    const items = parts.filter((p) => p._dept === state.dept && p._sub === c && p.photos > 0);
+    const pick = [...BEST, ...PICKS].map((k) => items.find((p) => p.code === k)).find(Boolean) || items[0];
+    return pick ? `<img class="gi-img" src="${src(pick, 1)}" alt="" loading="lazy" decoding="async" />` : subIcon(c);
+  }
+
+  function renderDept() {
+    if (!deptEl) return;
+    deptEl.innerHTML = "";
+    Object.entries(DEPTS).forEach(([k, d]) => {
+      const n = filtered({ dept: k }).length;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "dept-btn dept-" + k + (state.dept === k ? " active" : "");
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", state.dept === k ? "true" : "false");
+      b.innerHTML = `<span class="dp-ico" aria-hidden="true">${d.icon}</span><span class="dp-txt"><b>${d.label}</b><small>${d.sub}</small></span><span class="dp-n">${n}<small>قطعة</small></span>`;
+      b.onclick = () => setDept(k);
+      deptEl.appendChild(b);
+    });
+  }
   const bikeSel = document.getElementById("partsBike");
   const sortEl = document.getElementById("partsSort");
 
   // أقسام كـ"كروت" صغيرة بصف واحد بيتسحب
   function renderChips() {
     if (catsEl) {
-      const pool = filtered("cat");
+      const pool = filtered({ noSub: true });
       catsEl.innerHTML = "";
       const tile = (icon, label, n, active, onClick) => {
         const t = document.createElement("button");
@@ -292,19 +372,19 @@ const PARTS = [
         t.onclick = onClick;
         catsEl.appendChild(t);
       };
-      tile("🧰", "الكل", pool.length, !state.cat, () => { state.cat = ""; update(); });
-      [...new Set(parts.map((p) => p.category).filter(Boolean))].sort((a, b) => catRank(a) - catRank(b)).forEach((c) => {
-        const n = pool.filter((p) => p.category === c).length;
-        if (!n && state.cat !== c) return;
-        tile(catIcon(c), esc(c), n, state.cat === c, () => { state.cat = state.cat === c ? "" : c; update(); });
+      tile(state.dept === "safety" ? ICON_SAFE : ICON_PART, "الكل", pool.length, !state.sub, () => { state.sub = ""; update(); });
+      [...new Set(parts.filter((p) => p._dept === state.dept).map((p) => p._sub))].sort((a, b) => subRank(a) - subRank(b)).forEach((c) => {
+        const n = pool.filter((p) => p._sub === c).length;
+        if (!n && state.sub !== c) return;
+        tile(subThumb(c), esc(c), n, state.sub === c, () => { state.sub = state.sub === c ? "" : c; update(); });
       });
       const a = catsEl.querySelector(".active");
       if (a && userActed) catsEl.scrollTo({ left: a.offsetLeft - catsEl.clientWidth / 2 + a.offsetWidth / 2, behavior: "smooth" });
     }
     if (bikeSel) {
-      const pool = filtered("bike");
+      const pool = filtered({ noBike: true });
       const opts = BIKES.filter((b) => b.key !== "uni").map((b) => [b, pool.filter((p) => p._bike === b.key).length]).filter(([, n]) => n);
-      bikeSel.innerHTML = `<option value="">🏍️ كل البايكات</option>` + opts.map(([b, n]) => `<option value="${b.key}">${b.label} (${n})</option>`).join("");
+      bikeSel.innerHTML = `<option value="">كل البايكات</option>` + opts.map(([b, n]) => `<option value="${b.key}">${b.label} (${n})</option>`).join("");
       bikeSel.value = state.bike;
       bikeSel.hidden = !opts.length;
     }
@@ -337,7 +417,7 @@ const PARTS = [
         <img src="${src(h, 1)}" alt="" loading="lazy" /><img src="${src(g, 1)}" alt="" loading="lazy" /><img src="${src(m, 1)}" alt="" loading="lazy" />
       </div>
       <div class="gk-text">
-        <span class="gk-tag">🛡️ طقم الرايدر</span>
+        <span class="gk-tag">طقم الرايدر</span>
         <h2>خوذة + جوانتي + ماسك</h2>
         <p>كل اللي محتاجه قبل ما تركب، في طلب واحد. اختار الموديلات اللي تعجبك.</p>
         <div class="gk-price"><small>يبدأ من</small> ${fmt(total)} <small>ج.م</small></div>
@@ -346,37 +426,46 @@ const PARTS = [
           <button type="button" class="btn btn-ghost gk-browse">اختار بنفسك</button>
         </div>
       </div>`;
-    el.querySelector(".gk-browse").onclick = () => { state.cat = "سيفتي"; update(); document.getElementById("parts").scrollIntoView({ behavior: "smooth" }); };
+    el.querySelector(".gk-browse").onclick = () => { state.sub = "خوذ"; update(); document.getElementById("parts").scrollIntoView({ behavior: "smooth" }); };
     return el;
   }
 
   function render() {
-    const list = filtered().sort(SORTS[state.sort] || SORTS.new);
+    const other = state.dept === "safety" ? "parts" : "safety", typed = !!state.q.trim();
+    let list = filtered(), n = 0; nearHit = false;
+    if (!list.length && typed) {
+      n = filtered({ dept: other }).length;
+      if (!n) { list = filtered({ near: true }); nearHit = list.length > 0; }
+      if (!n && !list.length) n = filtered({ dept: other, near: true }).length;
+    }
+    list.sort(SORTS[state.sort] || SORTS.new);
     root.innerHTML = "";
     root.className = "parts-results";
-    const grouped = !state.cat && !state.q.trim() && !state.bike && state.sort === "new";
+    const grouped = !state.sub && !state.q.trim() && !state.bike && state.sort === "new";
     const c = document.getElementById("partsCount");
-    if (c) c.innerHTML = grouped ? "" : `<b>${list.length}</b> قطعة${state.cat ? ` في ${esc(state.cat)}` : ""}${state.q.trim() ? ` لـ "${esc(state.q.trim())}"` : ""}`;
+    if (c) c.innerHTML = grouped ? "" : `<b>${list.length}</b> قطعة في ${esc(state.sub || DEPTS[state.dept].label)}${state.q.trim() ? ` لـ "${esc(state.q.trim())}"` : ""}${nearHit ? ` <span class="relaxed">· مش لاقيين الكلام ده بالظبط، دول الأقرب</span>` : ""}`;
     if (!list.length) {
-      root.insertAdjacentHTML("beforeend", `<div class="parts-empty">مفيش قطع بالبحث ده. جرّب كلمة تانية، أو اطلبها مني وأنا أجيبهالك.</div>`);
+      root.insertAdjacentHTML("beforeend", `<div class="parts-empty">مفيش قطع بالبحث ده في ${DEPTS[state.dept].label}.${n ? `<br><button type="button" class="btn btn-ghost pe-switch">لقينا ${n} في ${DEPTS[other].label} ←</button>` : " جرّب كلمة تانية، أو اطلبها مني وأنا أجيبهالك."}</div>`);
+      const sw = root.querySelector(".pe-switch");
+      if (sw) sw.onclick = () => setDept(other);
     } else if (grouped) {
-      const kit = kitCard();
+      const kit = state.dept === "safety" ? kitCard() : null;
       if (kit) root.appendChild(kit);
       const featured = [...BEST, ...PICKS].map((c) => list.find((p) => p.code === c)).filter(Boolean);
-      if (featured.length) {
+      if (featured.length > 1) {
         const sec = document.createElement("section");
         sec.className = "parts-group";
-        sec.innerHTML = `<div class="parts-group-head"><h2>⭐ مختارات YJ</h2></div>`;
+        sec.innerHTML = `<div class="parts-group-head"><h2>مختارات YJ</h2></div>`;
         sec.appendChild(rail(featured));
         root.appendChild(sec);
       }
-      const cats = [...new Set(list.map((p) => p.category || "أخرى"))].sort((a, b) => catRank(a) - catRank(b));
+      const cats = [...new Set(list.map((p) => p._sub))].sort((a, b) => subRank(a) - subRank(b));
       cats.forEach((cat) => {
-        const items = list.filter((p) => (p.category || "أخرى") === cat);
+        const items = list.filter((p) => p._sub === cat);
         const sec = document.createElement("section");
         sec.className = "parts-group";
-        sec.innerHTML = `<div class="parts-group-head"><h2>${catIcon(cat)} ${esc(cat)}</h2><button type="button" class="parts-more">الكل (${items.length}) ←</button></div>`;
-        sec.querySelector(".parts-more").onclick = () => { state.cat = cat; update(); document.getElementById("parts").scrollIntoView({ behavior: "smooth" }); };
+        sec.innerHTML = `<div class="parts-group-head"><h2>${subIcon(cat)} ${esc(cat)}</h2><button type="button" class="parts-more">الكل (${items.length}) ←</button></div>`;
+        sec.querySelector(".parts-more").onclick = () => { state.sub = cat; update(); document.getElementById("parts").scrollIntoView({ behavior: "smooth" }); };
         sec.appendChild(rail(items));
         root.appendChild(sec);
       });
@@ -389,7 +478,7 @@ const PARTS = [
 
   let userActed = false;
   const PREVIEW = 4;
-  function update() { renderChips(); render(); syncUrl(); userActed = true; }
+  function update() { renderDept(); renderChips(); render(); syncUrl(); userActed = true; }
 
   const q = document.getElementById("partsQ");
   if (q) {

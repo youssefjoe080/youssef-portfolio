@@ -3,20 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>بيع بايكك | YJ</title>
-  <meta name="description" content="عايز تبيع بايكك؟ ابعت التفاصيل والصور على واتساب وأنا أوصّله لمشترين جادين." />
-  <meta property="og:title" content="YJ — هساعدك تركب الأنسب مش الأحسن" />
-  <meta property="og:description" content="ابحث عن بايكك بالنوع، الموديل أو الميزانية — وأنا أساعدك تختار الأنسب ليك." />
-  <meta property="og:image" content="https://youssefjoe-rr.vercel.app/images/og.jpg" />
+  <title>بيع موتوسيكلك | YJ</title>
+  <meta name="description" content="اعرض موتوسيكلك للبيع على YJ — يتعرض على الموقع وتيك توك وإنستجرام، والمشتري يكلمك إنت على طول." />
+  <link rel="canonical" href="https://www.yj-motor.space/sell" />
+  <meta property="og:title" content="YJ — هنساعدك تركب الأنسب مش الأحسن" />
+  <meta property="og:description" content="ابحث عن بايكك بالنوع، الموديل أو الميزانية — وإحنا نساعدك تختار الأنسب ليك." />
+  <meta property="og:image" content="https://www.yj-motor.space/images/og.jpg?v=2" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://youssefjoe-rr.vercel.app/sell.html" />
+  <meta property="og:url" content="https://www.yj-motor.space/sell" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="theme-color" content="#0a0a0c" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%23e11d2e%27/%3E%3Ctext x=%2732%27 y=%2744%27 font-size=%2730%27 font-family=%27Arial%27 font-weight=%27900%27 font-style=%27italic%27 fill=%27white%27 text-anchor=%27middle%27%3EYJ%3C/text%3E%3C/svg%3E" />
-  <link rel="preload" href="/fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin />
+  <meta name="theme-color" content="#0b0b0d" />
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="preload" href="/fonts/alexandria-arabic.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="/look.css" />
   <!-- Analytics: Vercel Web Analytics (visits) + Microsoft Clarity (heatmaps & session recordings) -->
   <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -24,6 +30,14 @@
     if (CLARITY_ID) (function (c, l, a, r, i, t, y) { c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); }; t = l.createElement(r); t.async = 1; t.src = "https://www.clarity.ms/tag/" + i; y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y); })(window, document, "clarity", "script", CLARITY_ID);
   </script>
   <script defer src="/_vercel/insights/script.js"></script>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-L2K180S13Q"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-L2K180S13Q');
+  </script>
 </head>
 <body data-page="sell">
 
@@ -32,16 +46,16 @@
     <div class="container nav-inner">
       <a href="/" class="logo" aria-label="YJ"><span class="logo-mark">YJ</span><span class="logo-sub">MOTORCYCLES</span></a>
       <ul class="nav-links">
-        <li><a href="/" data-nav="home">الرئيسية</a></li>
-        <li><a href="bikes.html" data-nav="bikes">البايكات</a></li>
-        <li><a href="#quiz" data-quiz>اخترلي بايك</a></li>
-        <li><a href="parts.html" data-nav="parts">قطع الغيار</a></li>
-        <li><a href="sell.html" data-nav="sell">بيع بايكك</a></li>
-        <li><a href="/#about">عنّي</a></li>
+        <li><a href="/">الرئيسية</a></li>
+        <li><a href="/bikes">البايكات</a></li>
+        <li><a href="/bikes#quiz">اخترلي بايك</a></li>
+        <li class="nl-sell"><a href="/sell" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>بيع بايكك</a></li>
+        <li><a href="/challenge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5A3.5 3.5 0 0 0 8 10M16 6h3.5A3.5 3.5 0 0 1 16 10M12 13v4M8 20h8M9.5 17h5"/></svg>التحدي</a></li>
+        <li><a href="/mechanics">عايز مكانيكي</a></li>
+        <li><a href="/account">بايكي</a></li>
       </ul>
       <div class="nav-actions">
-        <a class="nav-acc" href="account.html" data-nav="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>حسابي</span></a>
-      <a class="btn btn-wa" data-wa="السلام عليكم، عايز أستفسر عن بايك" target="_blank" rel="noopener" aria-label="كلّمنا على واتساب">
+      <a class="btn btn-wa" data-wa="السلام عليكم، عايز أستفسر عن بيع بايكي" target="_blank" rel="noopener" aria-label="كلّمنا على واتساب">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.52 3.48A11.9 11.9 0 0 0 12.04 0C5.5 0 .2 5.3.2 11.84c0 2.08.54 4.12 1.58 5.92L0 24l6.4-1.68a11.8 11.8 0 0 0 5.64 1.44h.01c6.53 0 11.84-5.3 11.84-11.84 0-3.16-1.23-6.13-3.37-8.44zM12.05 21.6h-.01a9.8 9.8 0 0 1-5-1.37l-.36-.21-3.8 1 1.02-3.7-.24-.38a9.78 9.78 0 0 1-1.5-5.2c0-5.42 4.41-9.83 9.84-9.83 2.63 0 5.1 1.03 6.96 2.88a9.77 9.77 0 0 1 2.88 6.96c0 5.43-4.42 9.85-9.8 9.85zm5.39-7.36c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.79-1.47-1.76-1.64-2.05-.17-.3-.02-.46.13-.6.13-.14.3-.35.44-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.6-.91-2.2-.24-.57-.49-.5-.67-.5h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.08.15.2 2.1 3.2 5.08 4.49.71.3 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.75-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35z"/></svg>
         <span class="wa-label">كلمني</span>
       </a>
@@ -49,86 +63,364 @@
     </div>
   </header>
 
-  <section class="page-head green">
+  <section class="page-head sellh">
     <div class="container">
-      <h1>عايز تبيع بايكك؟</h1>
-      <p>املا التفاصيل وابعتها على واتساب مع صور البايك، وأنا أوصّله لمشترين جادين.</p>
+      <div class="segm sell-tabs" id="sellTabs" role="group" aria-label="بيع بايكك">
+        <button type="button" data-tab="calc" aria-pressed="true">يساوي كام؟</button>
+        <button type="button" data-tab="post" aria-pressed="false">اعرضه للبيع</button>
+      </div>
+      <h1 class="only-post">بيع موتوسيكلك</h1>
+      <p class="only-post">بـ<span data-adp>100</span> جنيه بايكك يتعرض على الموقع وتيك توك وإنستجرام، والمشتري يكلمك إنت على طول.</p>
     </div>
   </section>
 
-  <section class="section" style="padding-top:10px">
-    <div class="container sell-grid">
-      <div class="sell-card">
-        <h2>تفاصيل البايك</h2>
-        <p>كل ما التفاصيل تبقى أوضح، البايك بيتباع أسرع.</p>
-        <form class="form" id="sellForm" novalidate>
-          <label>اسمك
-            <input name="name" required maxlength="60" autocomplete="name" placeholder="مثال: أحمد محمد" />
-          </label>
-          <div class="row">
-            <label>نوع البايك والماركة
-              <input name="bike" required maxlength="80" placeholder="مثال: هوندا هورنت 600" />
-            </label>
-            <label>الموديل (السنة)
-              <input name="year" required inputmode="numeric" maxlength="4" placeholder="مثال: 2006" />
-            </label>
+  <!-- بايكك يساوي كام؟ (calc.js + data/bike-values.json) -->
+  <section class="calc" id="calcSec" aria-labelledby="calcH">
+    <div class="container calc-in">
+      <div class="calc-box">
+        <h2 id="calcH">بايكك يساوي كام؟</h2>
+        <p class="calc-sub">تقدير مجاني من أسعار بايكات شبهه.</p>
+        <form class="calc-form" id="calcForm" novalidate>
+          <div class="pickm"><label class="fl"><span>الموديل</span><input name="model" id="cModel" autocomplete="off" maxlength="40" placeholder="اكتب: هورنت، CBR، Keeway" /></label></div>
+          <div class="calc-miss" id="calcMiss" hidden></div>
+          <div class="two">
+            <label class="fl"><span>السنة</span><input name="year" inputmode="numeric" maxlength="4" placeholder="2006" dir="ltr" /></label>
+            <label class="fl"><span>العداد (كم)</span><input name="km" inputmode="numeric" maxlength="7" placeholder="40000" dir="ltr" /></label>
           </div>
-          <div class="row">
-            <label>العداد (كم)
-              <input name="km" inputmode="numeric" maxlength="12" placeholder="مثال: 35000" />
-            </label>
-            <label>مكان المعاينة
-              <input name="city" required maxlength="60" placeholder="مثال: مدينة نصر" />
-            </label>
-          </div>
-          <div class="field">البايك حالل حاجة؟
-            <div class="seg">
-              <label><input type="radio" name="opened" value="مش حالل حاجة" checked /><span>مش حالل</span></label>
-              <label><input type="radio" name="opened" value="حالل" /><span>حالل</span></label>
-            </div>
-          </div>
-          <label>لو حالل، حالل إيه؟ (اختياري)
-            <input name="opened_what" maxlength="120" placeholder="مثال: وش السلندر بس" />
-          </label>
-          <div class="row">
-            <label>الرخصة
-              <select name="license">
-                <option>سنة</option>
-                <option>سنتين</option>
-                <option>3 سنين</option>
-                <option>منتهية</option>
-                <option>إفراج / من غير رخصة</option>
-              </select>
-            </label>
-            <div class="field">محتاج مصاريف؟
-              <div class="seg">
-                <label><input type="radio" name="needs" value="مش محتاج حاجة" checked /><span>لأ</span></label>
-                <label><input type="radio" name="needs" value="محتاج" /><span>محتاج</span></label>
-              </div>
-            </div>
-          </div>
-          <label>لو محتاج، محتاج إيه؟ (اختياري)
-            <input name="needs_what" maxlength="120" placeholder="مثال: فردة كاوتش + بطارية" />
-          </label>
-          <label>السعر النهائي (بالألف جنيه)
-            <input name="price" required inputmode="numeric" maxlength="12" placeholder="مثال: 220 (يعني 220 ألف)" />
-          </label>
-          <label>أي تفاصيل تانية (اختياري)
-            <textarea name="notes" maxlength="500" placeholder="شكمان تعديل، كاوتش جديد، أول مالك..."></textarea>
-          </label>
-          <label class="consent"><input type="checkbox" name="marketing_consent" value="1" /><span>موافق تستلم مننا عروض على واتساب — اختياري</span></label>
-          <button class="btn btn-wa" type="submit">ابعت التفاصيل على واتساب</button>
+          <fieldset class="ask"><legend>الرخصة</legend><div class="segm"><label><input type="radio" name="lic" value="ok" checked /><span>سارية</span></label><label><input type="radio" name="lic" value="rel" /><span>إفراج</span></label><label><input type="radio" name="lic" value="bad" /><span>منتهية</span></label></div></fieldset>
+          <fieldset class="ask"><legend>الدهان</legend><div class="segm"><label><input type="radio" name="paint" value="fab" checked /><span>فابريكا</span></label><label><input type="radio" name="paint" value="re" /><span>مرشوش</span></label></div></fieldset>
+          <fieldset class="ask"><legend>المصاريف</legend><div class="segm"><label><input type="radio" name="fix" value="no" checked /><span>مش محتاج</span></label><label><input type="radio" name="fix" value="few" /><span>حاجات بسيطة</span></label><label><input type="radio" name="fix" value="yes" /><span>محتاج مصاريف</span></label></div></fieldset>
+          <button class="btn btn-primary" type="submit">احسب السعر</button>
         </form>
       </div>
+      <div id="calcOut" aria-live="polite"></div>
+      <button type="button" class="strip" data-post><span class="st-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="st-txt"><b>عايز تعرضه على طول؟</b><small>إعلانك بـ<span data-adp>100</span> جنيه مرة واحدة، لحد ما يتباع</small></span><span class="st-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span></button>
+    </div>
+  </section>
 
-      <div class="steps">
-        <div class="info"><div class="num">1</div><h3>املا التفاصيل</h3><p>نوع البايك، الموديل، حالته، الرخصة، والسعر النهائي.</p></div>
-        <div class="info"><div class="num">2</div><h3>ابعت على واتساب</h3><p>الرسالة بتتكتب لوحدها، انت بس دوس "إرسال".</p></div>
-        <div class="info"><div class="num">3</div><h3>ابعت الصور</h3><p>في نفس الشات ابعت 4–6 صور واضحة للبايك وفيديو للموتور وهو شغال.</p></div>
-        <div class="photo-tip"><b>📸 نصيحة للصور:</b> صوّر بالنهار، البايك كله في الصورة (من الجنب، قدام، ورا)، والعداد وهو شغال. البايكات اللي صورها حلوة بتتباع أسرع.</div>
+  <!-- الاختيارين: YJ يبيعلك (عمولة) / تعرضه بنفسك (200 جنيه) -->
+  <section class="section mode-sec" id="modeSec" aria-label="اختار طريقة العرض">
+    <div class="container">
+      <div class="mode-grid" role="radiogroup" aria-label="طريقة العرض">
+        <button type="button" class="mode-card ad" data-mode="ad" role="radio" aria-checked="false">
+          <span class="mc-top"><span class="mc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="16" r="3"/><circle cx="19" cy="16" r="3"/><path d="M7.5 14h5l4-4H6m1.5 4l4-4"/><path d="M13 6h2l1.5 3l2 4"/></svg></span>
+            <span class="mc-h"><b>عايز تعرضه بنفسك</b><small>إحنا بنعلن، وإنت اللي بتبيع</small></span></span>
+          <span class="mc-offer" data-offer>عرض لحد 10 يناير 2027</span>
+          <span class="mc-price"><b data-adp>100</b><span><span class="mc-unit">جنيه <s class="mc-was" data-offer aria-label="بدل 200">200</s></span><small>مرة واحدة، قبل النشر</small></span></span>
+          <span class="mc-proof-inline"><b data-count>—</b> بايك معروض على الموقع دلوقتي، والعدد بيزيد كل يوم</span>
+          <span class="mc-list">
+            <span class="ok">صفحة لبايكك على الموقع برقمك، بتفضل معروضة لحد ما يتباع</span>
+            <span class="ok">فيديو للبايك على تيك توك وإنستجرام YJ</span>
+            <span class="ok">المشتري بيكلمك إنت على طول، ومفيش عمولة</span>
+            <span class="ok">بننشر خلال 48 ساعة، ولو ما نشرناش الـ<span data-adp>100</span> بترجع كاملة</span>
+            <span class="ok">إنت اللي بتحدد السعر وتتفق مع المشتري</span>
+          </span>
+          <span class="mc-fit">مناسب لو عايز تتفق مع المشتري بنفسك</span>
+          <span class="mc-go"><span>اعرض بايكك بـ<span data-adp>100</span></span></span>
+        </button>
+        <ol class="steps3" aria-label="الخطوات">
+          <li><b>1</b>املا بيانات البايك والصور</li>
+          <li><b>2</b><span>حوّل <span data-adp>100</span> على إنستاباي</span></li>
+          <li><b>3</b>ننشره خلال 48 ساعة</li>
+        </ol>
+        <div class="showcase" id="showcase" hidden>
+          <p class="sc-h">دي بايكات اتنشرت عندنا على الموقع</p>
+          <div class="sc-row" id="scRow" dir="rtl"></div>
+        </div>
+        <button type="button" class="mode-card paused" data-mode="commission" role="radio" aria-checked="false" aria-disabled="true">
+          <span class="mc-pt">خدمة البيع الكامل — متوقفة مؤقتًا</span>
+          <span class="mc-fit mc-stop">عندنا موتوسيكلات كتير شغالين عليها دلوقتي، فوقفنا استلام بايكات جديدة بالعمولة مؤقتًا. اعرض بايكك بنفسك بـ<span data-adp>100</span> جنيه.</span>
+          <span class="mc-go"><span>اعرضه بنفسك بـ<span data-adp>100</span> بدلها</span></span>
+        </button>
+      </div>
+      <div class="mode-proof" aria-label="YJ بالأرقام">
+        <span>وصلنا لأكتر من <b>1,000</b> زائر في يوم واحد</span>
+        <a href="https://www.tiktok.com/@yj_motor" target="_blank" rel="noopener">فيديوهات البايكات على تيك توك <b dir="ltr">@yj_motor</b></a>
+        <a href="https://www.instagram.com/yj_motorcycle/" target="_blank" rel="noopener">تابعنا على إنستجرام <b dir="ltr">@yj_motorcycle</b></a>
+      </div>
+      <p class="mode-fine">إعلان الـ<span data-adp>100</span> جنيه للي أول مرة يعرض معانا. لو عندك بايك معروض عندنا بالعمولة، كلّمنا على واتساب.</p>
+    </div>
+  </section>
+
+  <section class="section sell-sec" id="sellSec" hidden>
+    <div class="container mode-bar-wrap"><div class="mode-bar" id="modeBar"><span>اخترت: <b id="modeName"></b></span><button type="button" id="modeChange">غيّر</button></div></div>
+    <div class="container sell2">
+      <!-- الشيك ليست: إيه اللي اتملى وإيه اللي ناقص -->
+      <aside class="sl" id="sl" aria-label="البيانات المطلوبة">
+        <button type="button" class="sl-head" id="slHead" aria-expanded="false" aria-controls="slList">
+          <span class="sl-ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" class="sl-track"/><circle cx="18" cy="18" r="15.5" class="sl-bar" id="slBar"/></svg></span>
+          <span class="sl-txt"><b id="slTitle">كمّل البيانات</b><small id="slSub" aria-live="polite"></small></span>
+          <span class="sl-caret" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+        </button>
+        <ol class="sl-list" id="slList"></ol>
+        <ul class="sl-trust" data-mode="ad" hidden>
+          <li><b><span data-adp>100</span> جنيه مرة واحدة</b>، مش اشتراك. بايكك بيفضل معروض لحد ما يتباع، ومفيش عمولة على البيع.</li>
+          <li><b>رقمك بيظهر</b> على صفحة البايك، والمشتري بيكلمك إنت.</li>
+          <li><b>بننشر خلال 48 ساعة</b> من تأكيد التحويل، ولو ما نشرناش الـ<span data-adp>100</span> بترجع كاملة.</li>
+          <li><b>مش بنضمن البيع</b>: إحنا بنعلن عن البايك، والاتفاق بينك وبين المشتري.</li>
+        </ul>
+      </aside>
+
+      <div class="sell-card sc2">
+        <form class="form sform" id="sellForm" novalidate>
+          <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp" />
+
+          <aside class="tips" aria-labelledby="tipsH">
+            <h2 id="tipsH">علشان بايكك يتباع أسرع</h2>
+            <ul>
+              <li><span class="ti-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg></span><div><b>السعر يكون قريب من السوق</b><small>البايك اللي سعره عالي بيقعد كتير ومحدش بيسأل عليه. شوف بايكات زيه على الموقع قبل ما تحط السعر.</small></div></li>
+              <li><span class="ti-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><div><b>صور واضحة بالنهار</b><small>البايك كله باين: من الجنبين وقدّام وورا، وصورة للعداد. الصورة الحلوة بتجيب مكالمات أكتر.</small></div></li>
+              <li><span class="ti-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><div><b>التفاصيل بالظبط</b><small>العداد الحقيقي، والرخصة، ولو محتاج مصاريف اكتبها. المشتري اللي بيلاقي البايك زي ما اتكتب بيقفل أسرع.</small></div></li>
+              <li data-mode="ad" hidden><span class="ti-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><div><b>رد بسرعة على اللي بيكلمك</b><small>المشتري بيكلم كذا بياع في نفس الوقت. اللي بيرد الأول بيبيع الأول.</small></div></li>
+            </ul>
+          </aside>
+
+          <fieldset class="fs">
+            <legend><span class="fs-n">1</span>بياناتك</legend>
+            <div class="fld" data-k="name">
+              <label for="f-name">اسمك</label>
+              <input id="f-name" name="name" maxlength="60" autocomplete="name" placeholder="مثال: أحمد محمد" />
+              <p class="fe" id="e-name"></p>
+            </div>
+            <div class="fld" data-k="phone">
+              <label for="f-phone">رقم موبايلك</label>
+              <input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="01xxxxxxxxx" dir="ltr" />
+              <p class="fe" id="e-phone"></p>
+              <p class="fh" data-mode="ad" hidden>ده الرقم اللي هيظهر للمشترين ويكلموك عليه.</p>
+            </div>
+          </fieldset>
+
+          <fieldset class="fs">
+            <legend><span class="fs-n">2</span>البايك</legend>
+            <div class="row">
+              <div class="fld" data-k="brand">
+                <label for="f-brand">الماركة</label>
+                <select id="f-brand" name="brand">
+                  <option value="">اختار الماركة</option>
+                  <optgroup label="ياباني وأوروبي"><option>Honda</option><option>Kawasaki</option><option>Suzuki</option><option>Yamaha</option><option>BMW</option><option>KTM</option><option>Ducati</option><option>Triumph</option><option>Harley-Davidson</option><option>Aprilia</option><option>Vespa</option><option>Piaggio</option></optgroup>
+                  <optgroup label="صيني"><option value="Hojan">Hojan — هوجن</option><option value="Haojue">Haojue — هاوجي</option><option value="Dayun">Dayun — دايون</option><option value="Halawa">Halawa — حلاوة</option><option value="Benelli">Benelli — بينيلي</option><option value="Zontes">Zontes — زونتس</option><option value="Keeway">Keeway — كيواي</option><option value="Vigorey">Vigorey — فيجوري</option><option value="Jieda">Jieda — جيدا</option><option value="CFMoto">CFMoto — سي إف موتو</option><option value="QJ Motor">QJ Motor — كيو جي</option><option value="Voge">Voge — فوج</option><option value="Lifan">Lifan — ليفان</option><option value="Loncin">Loncin — لونسين</option><option value="Zongshen">Zongshen — زونجشن</option><option value="Qingqi">Qingqi — تشينجي</option><option value="Jincheng">Jincheng — جينشنج</option><option value="Jialing">Jialing — جيالينج</option></optgroup>
+                  <optgroup label="هندي وتايواني"><option value="Bajaj">Bajaj — بجاج</option><option value="TVS">TVS — تي في إس</option><option value="Hero">Hero — هيرو</option><option value="SYM">SYM — إس واي إم</option><option value="Kymco">Kymco — كيمكو</option></optgroup>
+                  <option value="other">ماركة تانية</option>
+                </select>
+                <p class="fe" id="e-brand"></p>
+              </div>
+              <div class="fld" data-k="model">
+                <label for="f-model">الموديل</label>
+                <input id="f-model" name="model" maxlength="40" placeholder="مثال: Hornet 600" autocomplete="off" />
+                <p class="fe" id="e-model"></p>
+              </div>
+            </div>
+            <div class="fld" data-k="brand_other" hidden>
+              <label for="f-brand_other">اسم الماركة</label>
+              <input id="f-brand_other" name="brand_other" maxlength="24" placeholder="مثال: MV Agusta" />
+            </div>
+            <div class="fld" data-k="type">
+              <span class="lbl" id="l-type">نوع البايك</span>
+              <div class="seg seg-5" role="radiogroup" aria-labelledby="l-type">
+                <label><input type="radio" name="type" value="sport" /><span>سبورت</span></label>
+                <label><input type="radio" name="type" value="naked" /><span>نيكد</span></label>
+                <label><input type="radio" name="type" value="cruiser" /><span>كروزر</span></label>
+                <label><input type="radio" name="type" value="scooter" /><span>سكوتر</span></label>
+                <label><input type="radio" name="type" value="touring" /><span>تورينج</span></label>
+              </div>
+              <p class="fe" id="e-type"></p>
+            </div>
+            <div class="row row-3">
+              <div class="fld" data-k="year">
+                <label for="f-year">سنة الموديل</label>
+                <input id="f-year" name="year" inputmode="numeric" maxlength="4" placeholder="2008" dir="ltr" />
+                <p class="fe" id="e-year"></p>
+              </div>
+              <div class="fld" data-k="cc">
+                <label for="f-cc">السعة (cc)</label>
+                <input id="f-cc" name="cc" inputmode="numeric" maxlength="4" placeholder="600" dir="ltr" />
+                <p class="fe" id="e-cc"></p>
+              </div>
+              <div class="fld" data-k="km">
+                <label for="f-km">العداد (كم)</label>
+                <input id="f-km" name="km" inputmode="numeric" maxlength="9" placeholder="35000" dir="ltr" />
+                <p class="fe" id="e-km"></p>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="fs">
+            <legend><span class="fs-n">3</span>الحالة والورق</legend>
+            <div class="fld" data-k="license">
+              <span class="lbl" id="l-license">حالة الرخصة</span>
+              <div class="seg" role="radiogroup" aria-labelledby="l-license">
+                <label><input type="radio" name="license" value="سنة" /><span>سنة</span></label>
+                <label><input type="radio" name="license" value="سنتين" /><span>سنتين</span></label>
+                <label><input type="radio" name="license" value="3 سنين" /><span>3 سنين</span></label>
+                <label><input type="radio" name="license" value="منتهية" /><span>منتهية</span></label>
+                <label><input type="radio" name="license" value="إفراج" /><span>إفراج / من غير رخصة</span></label>
+              </div>
+              <p class="fe" id="e-license"></p>
+            </div>
+            <div class="fld" data-k="painted">
+              <span class="lbl" id="l-painted">البايك مرشوش؟</span>
+              <div class="seg" role="radiogroup" aria-labelledby="l-painted">
+                <label><input type="radio" name="painted" value="none" /><span>لأ، فابريكا</span></label>
+                <label><input type="radio" name="painted" value="part" /><span>رش جزئي</span></label>
+                <label><input type="radio" name="painted" value="full" /><span>مرشوش كله</span></label>
+              </div>
+              <p class="fe" id="e-painted"></p>
+            </div>
+            <div class="row">
+              <div class="fld" data-k="opened">
+                <span class="lbl" id="l-opened">البايك حالل حاجة؟</span>
+                <div class="seg" role="radiogroup" aria-labelledby="l-opened">
+                  <label><input type="radio" name="opened" value="no" /><span>مش حالل</span></label>
+                  <label><input type="radio" name="opened" value="yes" /><span>حالل</span></label>
+                </div>
+                <p class="fe" id="e-opened"></p>
+              </div>
+              <div class="fld" data-k="needs">
+                <span class="lbl" id="l-needs">محتاج مصاريف؟</span>
+                <div class="seg" role="radiogroup" aria-labelledby="l-needs">
+                  <label><input type="radio" name="needs" value="no" /><span>لأ</span></label>
+                  <label><input type="radio" name="needs" value="yes" /><span>محتاج</span></label>
+                </div>
+                <p class="fe" id="e-needs"></p>
+              </div>
+            </div>
+            <div class="fld" data-k="opened_what" hidden>
+              <label for="f-opened_what">حالل إيه؟</label>
+              <input id="f-opened_what" name="opened_what" maxlength="100" placeholder="مثال: وش السلندر بس" />
+              <p class="fe" id="e-opened_what"></p>
+            </div>
+            <div class="fld" data-k="needs_what" hidden>
+              <label for="f-needs_what">محتاج إيه؟</label>
+              <input id="f-needs_what" name="needs_what" maxlength="100" placeholder="مثال: فردة كاوتش ورا" />
+              <p class="fe" id="e-needs_what"></p>
+            </div>
+            <div class="fld" data-k="city">
+              <label for="f-city">مكان المعاينة</label>
+              <input id="f-city" name="city" maxlength="40" placeholder="المنطقة بس، مثال: مدينة نصر" />
+              <p class="fe" id="e-city"></p>
+            </div>
+          </fieldset>
+
+          <fieldset class="fs">
+            <legend><span class="fs-n">4</span>السعر</legend>
+            <div class="fld" data-k="price">
+              <label for="f-price">السعر النهائي (بالجنيه)</label>
+              <div class="price-in"><input id="f-price" name="price" inputmode="numeric" maxlength="9" placeholder="175000" dir="ltr" /><span>جنيه</span></div>
+              <p class="price-prev" id="pricePrev" aria-live="polite"></p>
+              <p class="fh" data-mode="ad" hidden>ده نفس السعر اللي هيتعرض بيه البايك على الموقع بالظبط، والتفاوض بينك وبين المشتري.</p>
+              <p class="fe" id="e-price"></p>
+            </div>
+          </fieldset>
+
+          <fieldset class="fs">
+            <legend><span class="fs-n">5</span>الصور</legend>
+            <div class="fld" data-k="hide_plate">
+              <span class="lbl" id="l-hide_plate">تحب نخفي نمرة اللوحة؟</span>
+              <div class="seg" role="radiogroup" aria-labelledby="l-hide_plate">
+                <label><input type="radio" name="hide_plate" value="yes" checked /><span>أيوه، اخفيها</span></label>
+                <label><input type="radio" name="hide_plate" value="no" /><span>لأ، سيبها</span></label>
+              </div>
+              <p class="fh" id="plateHint">بعد ما تضيف كل صورة، اسحب بصباعك على مكان اللوحة وإحنا بنطمسها على موبايلك قبل ما الصورة تترفع. الصورة الأصلية مش بتخرج من موبايلك.</p>
+              <p class="fe" id="e-hide_plate"></p>
+            </div>
+            <div class="fld" data-k="photos">
+              <div class="ph-grid" id="phGrid"></div>
+              <label class="ph-add" id="phAdd">
+                <input type="file" id="phInput" accept="image/*" multiple class="vh" aria-describedby="e-photos ph-tips" />
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+                <b id="phAddTxt">ضيف صور البايك</b><small id="phCount">3 صور على الأقل، ولحد 8</small>
+              </label>
+              <p class="fe" id="e-photos"></p>
+              <ul class="ph-tips" id="ph-tips">
+                <li>صوّر بالنهار، والبايك كله باين (جنب، قدّام، ورا، والعداد).</li>
+                <li>من غير ناس أو وشوش في الصورة.</li>
+              </ul>
+            </div>
+          </fieldset>
+
+          <fieldset class="fs fs-pay" data-mode="ad" hidden>
+            <legend><span class="fs-n">6</span><span>الدفع: <span data-adp>100</span> جنيه</span></legend>
+            <div class="pay-box">
+              <p>حوّل <b><span data-adp>100</span> جنيه</b> إنستاباي على الرقم ده:</p>
+              <div class="pay-num"><b dir="ltr" id="payNum">01065173490</b><button type="button" class="btn btn-ghost" id="payCopy">نسخ الرقم</button></div>
+              <p class="fh">مفيش نشر قبل ما نتأكد إن التحويل وصل. بعد التأكيد بننشر البايك بالفيديو خلال 48 ساعة، ولو ما نشرناش، الـ<span data-adp>100</span> بترجعلك كاملة.</p>
+            </div>
+            <div class="fld" data-k="txn">
+              <label for="f-txn">رقم العملية من إنستاباي</label>
+              <input id="f-txn" name="txn" maxlength="40" autocomplete="off" dir="ltr" placeholder="آخر 4 أرقام من رقم العملية" />
+              <p class="fh">مثال: 4821</p>
+              <p class="fe" id="e-txn"></p>
+            </div>
+            <div class="fld" data-k="proof">
+              <span class="lbl" id="l-proof">سكرين التحويل</span>
+              <div class="proof-box" id="proofBox">
+                <label class="ph-add proof-add" id="proofAdd">
+                  <input type="file" id="proofInput" accept="image/*" class="vh" aria-labelledby="l-proof" aria-describedby="e-proof" />
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M10 18.5h4"/></svg>
+                  <b>ارفع سكرين التحويل</b><small>صورة من تطبيق إنستاباي</small>
+                </label>
+              </div>
+              <p class="fe" id="e-proof"></p>
+            </div>
+          </fieldset>
+
+          <fieldset class="fs">
+            <legend><span class="fs-n" id="confirmN">6</span>تأكيد ونشر</legend>
+            <div class="fld" data-k="extras">
+              <label for="f-extras">إضافات أو تفاصيل تانية (اختياري)</label>
+              <textarea id="f-extras" name="extras" maxlength="300" placeholder="شكمان تعديل، كاوتش جديد، أول مالك…"></textarea>
+              <p class="fe" id="e-extras"></p>
+            </div>
+            <div class="fld" data-k="show_phone" data-mode="ad" hidden>
+              <label class="consent agree"><input type="checkbox" name="show_phone" value="1" aria-describedby="e-show_phone" /><span>موافق إن <b>رقمي يظهر للمشترين</b> على صفحة البايك علشان يكلموني.</span></label>
+              <p class="fe" id="e-show_phone"></p>
+            </div>
+            <div class="fld" data-k="agree">
+              <label class="consent agree"><input type="checkbox" name="agree" value="1" aria-describedby="e-agree" /><span data-mode="ad" hidden>فاهم إن YJ بيعلن عن البايك بس و<b>مش بيضمن إنه يتباع</b>، وإن الـ<span data-adp>100</span> جنيه مش بترجع بعد النشر، إلا لو ما اتنشرش خلال 48 ساعة من تأكيد التحويل. (<a href="/terms#ad200" target="_blank" rel="noopener">الشروط</a>)</span></label>
+              <p class="fe" id="e-agree"></p>
+            </div>
+            <label class="consent"><input type="checkbox" name="marketing_consent" value="1" /><span>موافق أستلم عروض من YJ على واتساب (اختياري)</span></label>
+            <button class="btn btn-primary s-submit" type="submit" id="sSubmit">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+              <span data-mode="commission">سجّل البايك وانشره</span><span data-mode="ad" hidden>ابعت الإعلان</span>
+            </button>
+            <p class="s-note" data-mode="commission">البيانات بتتراجع أوتوماتيك قبل النشر. لو السعر بعيد عن السوق، الإعلان بيتراجع من فريق YJ الأول.</p>
+            <p class="s-note" data-mode="ad" hidden>هنتأكد من التحويل الأول، وبعدها بننشر البايك برقمك وبفيديو على تيك توك وإنستجرام.</p>
+          </fieldset>
+        </form>
+        <div id="sellDone" hidden></div>
       </div>
     </div>
   </section>
+
+  <!-- محرر اللوحة -->
+  <div class="pe" id="pe" hidden>
+    <div class="pe-box" role="dialog" aria-modal="true" aria-labelledby="peTitle">
+      <div class="pe-top">
+        <div><b id="peTitle">اخفي نمرة اللوحة</b><small id="peStep"></small></div>
+        <button type="button" class="pe-close" id="peClose" aria-label="قفل">×</button>
+      </div>
+      <p class="pe-help">اسحب بصباعك مربع على مكان اللوحة، وهتتطمس على طول. تقدر تعمل أكتر من مربع.</p>
+      <div class="pe-stage" id="peStage"><canvas id="peCanvas" aria-label="الصورة — اسحب على مكان اللوحة"></canvas></div>
+      <div class="pe-actions">
+        <button type="button" class="btn btn-primary" id="peOk" disabled>تمام ✓</button>
+        <div class="pe-row">
+          <button type="button" class="btn btn-ghost" id="peUndo" disabled>رجّع آخر مربع</button>
+          <button type="button" class="btn btn-ghost" id="peNone">مفيش لوحة في الصورة دي</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- شاشة الإرسال -->
+  <div class="sx" id="sx" hidden role="dialog" aria-modal="true" aria-labelledby="sxTitle">
+    <div class="sx-card">
+      <div class="sx-spin" aria-hidden="true"></div>
+      <b id="sxTitle">بنسجّل بايكك…</b>
+      <small id="sxSub">ثواني وهيبقى جاهز</small>
+      <div class="sx-bar"><i id="sxBar"></i></div>
+    </div>
+  </div>
 
   <footer>
     <div class="container">
@@ -150,17 +442,17 @@
     </div>
   </footer>
 
-  <a class="fab" data-wa="السلام عليكم، عايز أستفسر عن بايك" target="_blank" rel="noopener" aria-label="واتساب">
+  <a class="fab" data-wa="السلام عليكم، عايز أستفسر عن بيع بايكي" target="_blank" rel="noopener" aria-label="واتساب">
     <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.52 3.48A11.9 11.9 0 0 0 12.04 0C5.5 0 .2 5.3.2 11.84c0 2.08.54 4.12 1.58 5.92L0 24l6.4-1.68a11.8 11.8 0 0 0 5.64 1.44h.01c6.53 0 11.84-5.3 11.84-11.84 0-3.16-1.23-6.13-3.37-8.44zM12.05 21.6h-.01a9.8 9.8 0 0 1-5-1.37l-.36-.21-3.8 1 1.02-3.7-.24-.38a9.78 9.78 0 0 1-1.5-5.2c0-5.42 4.41-9.83 9.84-9.83 2.63 0 5.1 1.03 6.96 2.88a9.77 9.77 0 0 1 2.88 6.96c0 5.43-4.42 9.85-9.8 9.85zm5.39-7.36c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.79-1.47-1.76-1.64-2.05-.17-.3-.02-.46.13-.6.13-.14.3-.35.44-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.6-.91-2.2-.24-.57-.49-.5-.67-.5h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.08.15.2 2.1 3.2 5.08 4.49.71.3 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.75-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35z"/></svg>
   </a>
 
   <!-- MOBILE TAB BAR -->
   <nav class="tabbar" aria-label="التنقل">
-    <a href="/" data-nav="home"><span class="ti">🏠</span>الرئيسية</a>
-    <a href="bikes.html" data-nav="bikes"><span class="ti">🏍️</span>البايكات</a>
-    <button type="button" class="tab-quiz" data-quiz><span class="ti">🎯</span>اخترلي</button>
-    <a href="parts.html" data-nav="parts"><span class="ti">🔧</span>قطع غيار</a>
-    <a href="sell.html" data-nav="sell"><span class="ti">💰</span>بيع بايكك</a>
+    <a href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>الرئيسية</a>
+    <a href="/bikes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5l4-6h6l3 6M9.5 10.5L12 16h3M14 7h3l1.5 3.5M7 9h3"/></svg>البايكات</a>
+    <a href="/sell" class="tab-sell" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>بيع</a>
+    <a href="/challenge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5A3.5 3.5 0 0 0 8 10M16 6h3.5A3.5 3.5 0 0 1 16 10M12 13v4M8 20h8M9.5 17h5"/></svg>التحدي</a>
+    <a href="/account"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3zM8 20v-6h8v6M8 17h8"/></svg>بايكي</a>
   </nav>
 
   <!-- QUIZ -->
@@ -186,54 +478,12 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="bikes.js"></script>
+  <script src="/live.js"></script>
+  <script src="/send-wa.js"></script>
   <script src="app.js"></script>
+  <script src="calc.js"></script>
   <script src="quiz.js"></script>
-  <script>
-    (function () {
-      const f = document.getElementById("sellForm");
-      if (!f) return;
-      const digits = (s) => String(s || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
-      // يقبل 240 أو 240000 أو 240,000 أو "240 الف" ويرجعها بالألف
-      const priceK = (v) => { const n = Number(digits(v).replace(/[^\d.]/g, "")); if (!n) return digits(v).trim(); return String(n >= 1000 ? Math.round(n / 1000) : n); };
-      f.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const d = Object.fromEntries(new FormData(f).entries());
-        const need = ["name", "bike", "year", "city", "price"];
-        for (const k of need) {
-          if (!String(d[k] || "").trim()) return fieldError(f.elements[k], "الخانة دي مطلوبة — كمّلها علشان نقدر نبعت");
-        }
-        const lines = [
-          "السلام عليكم، عندي بايك عايز أبيعه:",
-          `- الاسم: ${d.name.trim()}`,
-          `- النوع: ${d.bike.trim()}`,
-          `- الموديل: ${digits(d.year).trim()}`,
-          `- العداد: ${d.km ? digits(d.km).trim() + " كم" : "—"}`,
-          `- مكان المعاينة: ${d.city.trim()}`,
-          `- الحالة: ${d.opened}${d.opened === "حالل" && d.opened_what ? " — " + d.opened_what.trim() : ""}`,
-          `- الرخصة: ${d.license}`,
-          `- مصاريف: ${d.needs}${d.needs === "محتاج" && d.needs_what ? " — " + d.needs_what.trim() : ""}`,
-          `- السعر النهائي: ${priceK(d.price)} ألف`,
-        ];
-        if (d.notes && d.notes.trim()) lines.push(`- تفاصيل: ${d.notes.trim()}`);
-        if (d.marketing_consent === "1") lines.push("- موافق أستلم عروض على واتساب: أيوه");
-        lines.push("", "هبعتلك صور البايك دلوقتي.");
-        // بعد الإرسال: رسالة شكر + زرار «كلمنا على واتساب» (نفس الرسالة الجاهزة)
-        const msg = lines.join("\n");
-        let done = document.getElementById("sellDone");
-        if (!done) { done = document.createElement("div"); done.id = "sellDone"; done.className = "sell-done"; f.after(done); }
-        done.innerHTML = `<div class="sd-ico">✓</div>
-          <h3>شكرًا يا ${esc(d.name.trim().split(/\s+/)[0])}!</h3>
-          <p>فتحنالك واتساب والرسالة مكتوبة فيها كل بيانات البايك. دوس «إرسال» وابعت الصور في نفس الشات، ونرد عليك في أسرع وقت.</p>
-          <p class="sd-small">واتساب ما فتحش؟ دوس الزرار ده:</p>
-          <button class="btn btn-wa" type="button" id="sellWA">كلمنا على واتساب</button>
-          <button class="sd-edit" type="button" id="sellEdit">عدّل البيانات</button>`;
-        f.hidden = true; done.hidden = false;
-        done.scrollIntoView({ behavior: "smooth", block: "center" });
-        document.getElementById("sellWA").onclick = () => sendWA(SELL_WHATSAPP, msg);
-        sendWA(SELL_WHATSAPP, msg); // زرار الإرسال نفسه بيفتح واتساب والبيانات جوه الرسالة
-        document.getElementById("sellEdit").onclick = () => { done.hidden = true; f.hidden = false; f.scrollIntoView({ behavior: "smooth" }); };
-      });
-    })();
-  </script>
+  <script src="sell.js"></script>
+  <script src="/clicks.js"></script>
 </body>
 </html>
