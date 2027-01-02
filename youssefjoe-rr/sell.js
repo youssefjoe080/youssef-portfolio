@@ -20,9 +20,9 @@
   const CS_WA = typeof SELL_WHATSAPP !== "undefined" ? SELL_WHATSAPP : "201065173490"; // استفسارات البيع بتروح ليوسف
   const MIN_PHOTOS = 3, MAX_PHOTOS = 8;
 
-  // سعر الإعلان: 200 جنيه، وعرض 100 لحد 1 يناير 2027 (اليوم كله بتوقيت القاهرة) — وبعدها بيرجع 200 لوحده.
+  // سعر الإعلان: 200 جنيه، وعرض 100 لحد 10 يناير 2027 (اليوم كله بتوقيت القاهرة) — وبعدها بيرجع 200 لوحده.
   // نفس القيم في api/_lib/ad-price.js. الـHTML مكتوب بسعر العرض، ولما يخلص بنبدّله هنا.
-  const AD_FULL = 200, AD_OFFER = 100, AD_OFFER_END = Date.parse("2027-01-02T00:00:00+02:00");
+  const AD_FULL = 200, AD_OFFER = 100, AD_OFFER_END = Date.parse("2027-01-11T00:00:00+02:00");
   const AD_PRICE = Date.now() < AD_OFFER_END ? AD_OFFER : AD_FULL;
   $$("[data-adp]").forEach((el) => { el.textContent = AD_PRICE; });
   if (AD_PRICE === AD_FULL) $$("[data-offer]").forEach((el) => { el.hidden = true; });
