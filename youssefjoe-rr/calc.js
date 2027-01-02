@@ -3,7 +3,7 @@
 // موديل إعلاناته أقل من 3؟ مش بنخمّن رقم، بنقول «منعرفش». بيتحمّل بعد app.js (بيستخدم bikes و norm و esc و waLink و BRAND_AR).
 (function () {
   const VALUES_URL = "/data/bike-values.json";
-  const AD_PRICE = Date.now() < Date.parse("2027-01-02T00:00:00+02:00") ? 100 : 200; // زي sell.js و api/_lib/ad-price.js
+  const AD_PRICE = Date.now() < Date.parse("2027-01-11T00:00:00+02:00") ? 100 : 200; // زي sell.js و api/_lib/ad-price.js
   const digits = (v) => String(v || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^\d]/g, "");
   let DATA = null, wait = null;
   const load = () => wait || (wait = fetch(VALUES_URL).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => (DATA = j && j.models ? j : { models: {} })).catch(() => { wait = null; return null; }));
